@@ -1666,7 +1666,10 @@ class GameState:
                     self._in_counter_window = False
                 if countered:
                     # Spell cost was paid but the spell does nothing.
-                    # Move to graveyard, skip resolution.
+                    # Move to graveyard, skip resolution. It must LEAVE the hand
+                    # (cast_spell only casts from hand): leaving it there gave the
+                    # caster a free re-cast (tests/test_countered_spell_zone.py).
+                    self.zones.remove_from_hand(card)
                     self.zones.graveyard.append(card)
                     self._log(f"  [COUNTERED] {card.name}")
                     self.check_state_based_actions()

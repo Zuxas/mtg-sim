@@ -1627,6 +1627,20 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
     # SCAPESHIFT DETERMINISTIC KILL
     # ══════════════════════════════════════════════════════════════════
 
+    def _sac_lands_for_shift(self, bf_lands, gs) -> int:
+        """Scapeshift's sacrifice, applied at RESOLUTION. bf_lands is captured
+        before gs.cast_spell(), and casting can move a land off the battlefield
+        (e.g. the legend rule sacrificing a second Boseiju). Sacrifice only lands
+        still on the battlefield (by identity), remove each BEFORE it enters the
+        graveyard, and return the count -- Scapeshift searches for that many."""
+        sacked = [sl for sl in bf_lands if any(sl is x for x in gs.zones.battlefield)]
+        sac_ids = {id(sl) for sl in sacked}
+        gs.zones.battlefield = [x for x in gs.zones.battlefield if id(x) not in sac_ids]
+        for sl in sacked:
+            gs.zones.graveyard.append(sl)
+            self._track_land_to_gy(sl.name)
+        return len(sacked)
+
     def _try_scapeshift(self, gs: GameState) -> bool:
         """
         Scapeshift ({2}{G}{G}): sacrifice lands → fetch that many from library.
@@ -1670,12 +1684,8 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                 if can_full_chain or can_direct:
                     if gs.cast_spell(c):
                         gs._log("  *** SCAPESHIFT DETERMINISTIC KILL ***")
-                        # Sac all lands
-                        for sl in bf_lands:
-                            if sl in gs.zones.battlefield:
-                                gs.zones.battlefield.remove(sl)
-                            gs.zones.graveyard.append(sl)
-                            self._track_land_to_gy(sl.name)
+                        # Sac all lands (still on the battlefield at resolution)
+                        n_lands = self._sac_lands_for_shift(bf_lands, gs)
 
                         # Fetch: 2xLotus + bounce + TWest
                         fetch_order = []
@@ -1845,12 +1855,8 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
             has_grazer_or_spelunk = any(h.name in {GRAZER, SPELUNKING} for h in gs.zones.hand)
             if n_lands >= 2 and am >= 1 and has_titan_hand and not can_reach_6_naturally and not has_grazer_or_spelunk:
                 if gs.cast_spell(c):
+                    n_lands = self._sac_lands_for_shift(bf_lands, gs)
                     gs._log(f"  Scapeshift ramp: sac {n_lands} lands for Titan mana")
-                    sac_ids = {id(sl) for sl in bf_lands}
-                    for sl in bf_lands:
-                        gs.zones.graveyard.append(sl)
-                        self._track_land_to_gy(sl.name)
-                    gs.zones.battlefield = [x for x in gs.zones.battlefield if id(x) not in sac_ids]
                     # Fetch Lotus + bounce for 6+ mana
                     self._skip_lotus_sac = True
                     fetched = 0
@@ -1880,12 +1886,8 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                 # 3 lands is risky — Lotus sac can eat the other 2, leaving 1 land.
                 if n_lotus_lib >= 1 and n_lands >= 4:
                     if gs.cast_spell(c):
+                        n_lands = self._sac_lands_for_shift(bf_lands, gs)
                         gs._log(f"  Scapeshift ramp (no Titan): sac {n_lands} lands → find threat")
-                        sac_ids = {id(sl) for sl in bf_lands}
-                        for sl in bf_lands:
-                            gs.zones.graveyard.append(sl)
-                            self._track_land_to_gy(sl.name)
-                        gs.zones.battlefield = [x for x in gs.zones.battlefield if id(x) not in sac_ids]
                         # Fetch Lotus + bounces for mana
                         self._skip_lotus_sac = True
                         fetched = 0

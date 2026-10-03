@@ -123,12 +123,12 @@ def test_gratuitous_violence_buffs_our_creatures():
     assert a.counters == 2 and b.counters == 2
 
 
-# --- known second defect: keyword attributes on the wrong enum ---------------
-# ~30 handlers use Tag.FLYING / DEATHTOUCH / HASTE / ... but those exist only on
-# engine.keywords.KWTag, so they raise AttributeError (swallowed outside strict
-# mode). Fixing it changes card behaviour -> separate sign-off (harness
-# IMPERFECTIONS handlers-tag-keyword-attrs). strict xfail: these start FAILING
-# the suite (XPASS) the day that is fixed, so the marker gets removed.
+# --- keyword attributes must come from KWTag -----------------------------------
+# ~30 handlers used Tag.FLYING / DEATHTOUCH / HASTE / ..., which exist only on
+# engine.keywords.KWTag -> AttributeError, swallowed outside strict mode, so the
+# keyword grant (and anything after it) never happened. The engine reads keywords
+# as KWTag members in card.tags (e.g. match_runner: `KWTag.DEATHTOUCH in atk.tags`).
+# harness IMPERFECTIONS handlers-tag-keyword-attrs.
 
 def _missing_tag_attrs():
     from data.card import Tag
@@ -138,20 +138,43 @@ def _missing_tag_attrs():
                    and n.value.id in ("Tag", "_Tag") and not hasattr(Tag, n.attr)})
 
 
-@pytest.mark.xfail(strict=True, reason="IMPERFECTIONS handlers-tag-keyword-attrs")
 def test_no_keyword_attrs_on_tag():
     assert _missing_tag_attrs() == []
 
 
-@pytest.mark.xfail(strict=True, reason="Tag.DEATHTOUCH: handlers-tag-keyword-attrs")
-def test_vraska_joins_up_grants_deathtouch():
+def _etb(name, gs, card_name, type_line):
     from data.card import Card
-    from engine.keywords import KWTag
     from engine.card_handlers_verified import _ETB_HANDLERS
+    _ETB_HANDLERS[name](gs, Card(name=card_name, mana_cost="{1}", cmc=1, type_line=type_line))
+
+
+def test_vraska_joins_up_grants_deathtouch():
+    from engine.keywords import KWTag
     from engine.game_state import GameState
     gs = GameState([], on_play=True)
-    a = _creature("A", 2)
-    gs.zones.battlefield = [a]
-    _ETB_HANDLERS["Vraska Joins Up"](gs, Card(name="Vraska Joins Up", mana_cost="{B}{G}", cmc=2,
-                                              type_line="Legendary Enchantment"))
-    assert KWTag.DEATHTOUCH in a.tags
+    a, b = _creature("A", 2), _creature("B", 3)
+    gs.zones.battlefield = [a, b]
+    _etb("Vraska Joins Up", gs, "Vraska Joins Up", "Legendary Enchantment")
+    assert KWTag.DEATHTOUCH in a.tags and KWTag.DEATHTOUCH in b.tags
+
+
+def test_barbed_bloodletter_equips_best_creature():
+    from engine.keywords import KWTag
+    from engine.game_state import GameState
+    gs = GameState([], on_play=True)
+    small, big = _creature("Small", 1), _creature("Big", 4)
+    gs.zones.battlefield = [small, big]
+    _etb("Barbed Bloodletter", gs, "Barbed Bloodletter", "Artifact - Equipment")
+    assert {KWTag.DEATHTOUCH, KWTag.LIFELINK} <= big.tags
+    assert KWTag.DEATHTOUCH not in small.tags
+
+
+def test_tannuk_gives_every_other_creature_haste_and_a_counter():
+    # Before: buffed the FIRST creature, then crashed -- partial effect.
+    from engine.keywords import KWTag
+    from engine.game_state import GameState
+    gs = GameState([], on_play=True)
+    a, b = _creature("A", 2), _creature("B", 3)
+    gs.zones.battlefield = [a, b]
+    _etb("Tannuk, Steadfast Second", gs, "Tannuk, Steadfast Second", "Legendary Creature - Kavu")
+    assert all(KWTag.HASTE in c.tags and c.counters == 1 for c in (a, b))

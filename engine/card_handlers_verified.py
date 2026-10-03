@@ -31,6 +31,7 @@ from __future__ import annotations
 # raised NameError (swallowed outside strict mode). data.card imports only the
 # stdlib, so this cannot create an import cycle. tests/test_handlers_tag_imports.py
 from data.card import Tag
+from engine.keywords import KWTag  # keyword grants/checks (handlers-tag-keyword-attrs)
 from engine.effect_primitives import run_effects
 from engine.card_effects import ETB_EFFECTS, SPELL_EFFECTS
 
@@ -29209,7 +29210,7 @@ def _lavaleaper_etb(gs, card):
     from data.card import Tag as _Tag
     for c in gs.zones.battlefield:
         if not c.is_land() and c.has(_Tag.CREATURE):
-            c.tags.add(Tag.HASTE)
+            c.tags.add(KWTag.HASTE)
     gs._log("  Lavaleaper ETB: all creatures get haste + +1 mana proxy")
 
 
@@ -29682,7 +29683,7 @@ def _tannuk_etb(gs, card):
     for c in gs.zones.battlefield:
         if not c.is_land() and c.has(_Tag.CREATURE) and c is not card:
             c.counters = (c.counters or 0) + 1
-            c.tags.add(Tag.HASTE)
+            c.tags.add(KWTag.HASTE)
     gs._log("  Tannuk ETB: haste + +1/+1 to all other creatures")
 
 
@@ -30076,7 +30077,7 @@ def _gruff_triplets_etb(gs, card):
                    cmc=0, type_line="Creature — Sheep", oracle_text="Trample",
                    power="3", toughness="3", colors=["G"])
         tok.tags.add(Tag.CREATURE)
-        tok.tags.add(Tag.TRAMPLE)
+        tok.tags.add(KWTag.TRAMPLE)
         gs.zones.battlefield.append(tok)
     gs._log("  Gruff Triplets ETB: create 2 token copies (3x 3/3 trample board)")
 
@@ -30302,7 +30303,7 @@ def _empyrean_eagle_etb(gs, card):
     ETB proxy: +1/+1 to all our other flying creatures."""
     from data.card import Tag as _Tag
     for c in gs.zones.battlefield:
-        if c is not card and not c.is_land() and c.has(_Tag.CREATURE) and c.has(_Tag.FLYING):
+        if c is not card and not c.is_land() and c.has(_Tag.CREATURE) and c.has(KWTag.FLYING):
             c.counters = (c.counters or 0) + 1
     gs._log("  Empyrean Eagle ETB: +1/+1 to all friendly fliers")
 
@@ -31338,7 +31339,7 @@ def _eternal_student_spell(gs, card):
                    type_line="Creature — Inkling", oracle_text="Flying",
                    power="1", toughness="1", colors=["W","B"])
         tok.tags.add(Tag.CREATURE)
-        tok.tags.add(Tag.FLYING)
+        tok.tags.add(KWTag.FLYING)
         gs.zones.battlefield.append(tok)
     gs._log("  Eternal Student: create 2 Inkling 1/1 flying tokens")
 
@@ -31583,8 +31584,8 @@ def _horrid_vigor_spell(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(Tag.DEATHTOUCH)
-        best.tags.add(Tag.INDESTRUCTIBLE)
+        best.tags.add(KWTag.DEATHTOUCH)
+        best.tags.add(KWTag.INDESTRUCTIBLE)
         gs._log(f"  Horrid Vigor: {best.name} gets deathtouch + indestructible until EOT")
 
 def _cryptid_inspector_etb(gs, card):
@@ -31921,7 +31922,7 @@ def _malamet_scythe_etb(gs, card):
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
         best.counters = (best.counters or 0) + 1
-        best.tags.add(Tag.DEATHTOUCH)
+        best.tags.add(KWTag.DEATHTOUCH)
     gs._log("  Malamet Scythe ETB: attach deathtouch+pump to best creature")
 
 def _the_belligerent_etb(gs, card):
@@ -32899,7 +32900,7 @@ def _pain_101_spell(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(Tag.DEATHTOUCH)
+        best.tags.add(KWTag.DEATHTOUCH)
         gs._log(f"  Pain 101: {best.name} gets deathtouch + death-recursion until EOT")
 
 def _raphael_attitude_etb(gs, card):
@@ -32991,7 +32992,7 @@ def _water_wings_spell(gs, card):
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
         best.power = "4"; best.toughness = "4"
-        best.tags.add(Tag.FLYING)
+        best.tags.add(KWTag.FLYING)
         gs._log(f"  Water Wings: {best.name} becomes 4/4 flying indestructible until EOT")
 
 def _ash_party_crasher_etb(gs, card):
@@ -33259,7 +33260,7 @@ def _knight_of_doves_etb(gs, card):
     from data.card import Card, Tag
     tok = Card(name="Bird", mana_cost="", cmc=0, type_line="Creature — Bird", oracle_text="Flying", power="1", toughness="1", colors=["W"])
     tok.tags.add(Tag.CREATURE)
-    tok.tags.add(Tag.FLYING)
+    tok.tags.add(KWTag.FLYING)
     gs.zones.battlefield.append(tok)
     gs._log("  Knight of Doves ETB: enchantment-GY Bird (1/1 fly proxy on ETB)")
 
@@ -33530,7 +33531,7 @@ def _vraska_joins_up_etb(gs, card):
     from data.card import Tag as _Tag
     for c in gs.zones.battlefield:
         if not c.is_land() and c.has(_Tag.CREATURE):
-            c.tags.add(Tag.DEATHTOUCH)
+            c.tags.add(KWTag.DEATHTOUCH)
     gs._log("  Vraska Joins Up ETB: deathtouch to all our creatures + kill-draw trigger active")
 
 def _jace_reawakened_etb(gs, card):
@@ -34063,7 +34064,7 @@ def _mischievous_mystic_etb(gs, card):
     from data.card import Card, Tag
     tok = Card(name="Faerie", mana_cost="", cmc=0, type_line="Creature — Faerie", oracle_text="Flying", power="1", toughness="1", colors=["U"])
     tok.tags.add(Tag.CREATURE)
-    tok.tags.add(Tag.FLYING)
+    tok.tags.add(KWTag.FLYING)
     gs.zones.battlefield.append(tok)
     gs._log("  Mischievous Mystic ETB: flying + 2nd-draw Faerie token (draw 1 proxy)")
 
@@ -34283,8 +34284,8 @@ def _barbed_bloodletter_etb(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(Tag.DEATHTOUCH)
-        best.tags.add(Tag.LIFELINK)
+        best.tags.add(KWTag.DEATHTOUCH)
+        best.tags.add(KWTag.LIFELINK)
     gs._log("  Barbed Bloodletter ETB: flash equip deathtouch+lifelink proxy")
 
 def _reluctant_dounguard_etb(gs, card):
@@ -34378,7 +34379,7 @@ def _gilt_leafs_embrace_etb(gs, card):
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
         best.counters = (best.counters or 0) + 2
-        best.tags.add(Tag.TRAMPLE)
+        best.tags.add(KWTag.TRAMPLE)
     gs._log("  Gilt-Leaf's Embrace ETB: flash aura +2 trample indestructible proxy")
 
 def _temporal_cleansing_spell(gs, card):
@@ -34563,7 +34564,7 @@ def _protective_response_spell(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(Tag.INDESTRUCTIBLE)
+        best.tags.add(KWTag.INDESTRUCTIBLE)
         gs._log(f"  Protective Response: {best.name} gets damage prevention (indestructible proxy)")
 
 def _blight_rot_spell(gs, card):
@@ -34684,8 +34685,8 @@ def _lotusguard_disciple_etb(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE) and c is not card]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(Tag.LIFELINK)
-        best.tags.add(Tag.INDESTRUCTIBLE)
+        best.tags.add(KWTag.LIFELINK)
+        best.tags.add(KWTag.INDESTRUCTIBLE)
     gs._log("  Lotusguard Disciple ETB: flying + lifelink+indestructible grant proxy")
 
 def _lightwheel_enhancements_etb(gs, card):
@@ -34754,7 +34755,7 @@ def _kolodin_etb(gs, card):
     from data.card import Tag as _Tag
     for c in gs.zones.battlefield:
         if not c.is_land() and c.has(_Tag.CREATURE):
-            c.tags.add(Tag.HASTE)
+            c.tags.add(KWTag.HASTE)
     gs.mana_pool.floating = gs.mana_pool.floating + 2
     gs._log("  Kolodin ETB: haste to all + Mount-enter saddled (+2 mana proxy)")
 
@@ -34774,7 +34775,7 @@ def _rangers_aetherhive_etb(gs, card):
     from data.card import Card, Tag
     tok = Card(name="Thopter", mana_cost="", cmc=0, type_line="Artifact Creature — Thopter", oracle_text="Flying", power="1", toughness="1", colors=[])
     tok.tags.add(Tag.CREATURE)
-    tok.tags.add(Tag.FLYING)
+    tok.tags.add(KWTag.FLYING)
     gs.zones.battlefield.append(tok)
     gs._log("  Rangers' Aetherhive ETB: vigilance + exhaust-Thopter (1/1 fly proxy)")
 
@@ -34837,7 +34838,7 @@ def _thopter_fabricator_etb(gs, card):
     from data.card import Card, Tag
     tok = Card(name="Thopter", mana_cost="", cmc=0, type_line="Artifact Creature — Thopter", oracle_text="Flying", power="1", toughness="1", colors=[])
     tok.tags.add(Tag.CREATURE)
-    tok.tags.add(Tag.FLYING)
+    tok.tags.add(KWTag.FLYING)
     gs.zones.battlefield.append(tok)
     gs._log("  Thopter Fabricator ETB: flying + 2nd-draw Thopter 1/1 proxy")
 
@@ -34970,7 +34971,7 @@ def _basri_dft_etb(gs, card):
     from data.card import Card, Tag
     tok = Card(name="Cat", mana_cost="", cmc=0, type_line="Creature — Cat", oracle_text="Lifelink", power="1", toughness="1", colors=["W"])
     tok.tags.add(Tag.CREATURE)
-    tok.tags.add(Tag.LIFELINK)
+    tok.tags.add(KWTag.LIFELINK)
     gs.zones.battlefield.append(tok)
     gs._log("  Basri DFT ETB: exert {T} Cat lifelink token proxy")
 
@@ -35365,8 +35366,8 @@ def _alethas_legacy_spell(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(Tag.DEATHTOUCH)
-        best.tags.add(Tag.INDESTRUCTIBLE)
+        best.tags.add(KWTag.DEATHTOUCH)
+        best.tags.add(KWTag.INDESTRUCTIBLE)
         gs._log(f"  Alesha's Legacy: {best.name} gets deathtouch + indestructible until EOT")
 
 def _descendant_of_storms_etb(gs, card):
@@ -35415,7 +35416,7 @@ def _all_out_assault_etb(gs, card):
     for c in gs.zones.battlefield:
         if not c.is_land() and c.has(_Tag.CREATURE):
             c.counters = (c.counters or 0) + 1
-            c.tags.add(Tag.DEATHTOUCH)
+            c.tags.add(KWTag.DEATHTOUCH)
     gs._log("  All-Out Assault ETB: +1/+1 + deathtouch to all our creatures")
 
 def _flamehold_grappler_etb(gs, card):
@@ -35554,7 +35555,7 @@ def _convenient_target_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            target.tags.add(Tag.MENACE)
+            target.tags.add(KWTag.MENACE)
             gs._log(f"  Convenient Target ETB: suspect {target.name} (menace proxy)")
 
 def _candlestick_etb(gs, card):
@@ -35572,7 +35573,7 @@ def _yarus_etb(gs, card):
     from data.card import Tag as _Tag
     for c in gs.zones.battlefield:
         if not c.is_land() and c.has(_Tag.CREATURE):
-            c.tags.add(Tag.HASTE)
+            c.tags.add(KWTag.HASTE)
             c.counters = (c.counters or 0) + 2
     gs._log("  Yarus ETB: haste + Disguise-flip pump +2 to all creatures")
 
@@ -35712,7 +35713,7 @@ def _marketwatch_phantom_etb(gs, card):
     """'When another power<=2 enters, this gains flying until EOT.'
     ETB proxy: +1 (flying trigger proxy)."""
     from data.card import Tag as _Tag
-    card.tags.add(Tag.FLYING)
+    card.tags.add(KWTag.FLYING)
     gs._log("  Marketwatch Phantom ETB: power<=2-enter flying-gain (flying proxy)")
 
 def _sumala_sentry_etb(gs, card):
@@ -35770,7 +35771,7 @@ def _krovod_haunch_etb(gs, card):
 def _rune_brand_juggler_etb(gs, card):
     """'ETB: suspect up to one creature you control (gains menace, can't block).'
     ETB proxy: self-suspect for menace."""
-    card.tags.add(Tag.MENACE) if hasattr(card, 'tags') else None
+    card.tags.add(KWTag.MENACE) if hasattr(card, 'tags') else None
     gs._log("  Rune-Brand Juggler ETB: suspect creature trigger active")
 
 def _magnetic_snuffler_etb(gs, card):
@@ -35900,7 +35901,7 @@ def _curious_cadaver_etb(gs, card):
 def _frantic_scapegoat_etb(gs, card):
     """Haste. 'ETB: suspect it. Whenever another creature dies: unsuspect.'
     ETB proxy: haste + menace (suspect self)."""
-    card.tags.add(Tag.MENACE) if hasattr(card, 'tags') else None
+    card.tags.add(KWTag.MENACE) if hasattr(card, 'tags') else None
     gs._log("  Frantic Scapegoat ETB: haste + self-suspect menace proxy")
 
 def _voja_etb(gs, card):
@@ -36031,7 +36032,7 @@ def _rufus_shinra_etb(gs, card):
     from data.card import Card, Tag
     tok = Card(name="Darkstar", mana_cost="", cmc=0, type_line="Creature — Nightmare", oracle_text="Flying", power="3", toughness="3", colors=["B"])
     tok.tags.add(Tag.CREATURE)
-    tok.tags.add(Tag.FLYING)
+    tok.tags.add(KWTag.FLYING)
     gs.zones.battlefield.append(tok)
     gs._log("  Rufus Shinra ETB: attack-create Darkstar 3/3 flying proxy")
 
@@ -36042,7 +36043,7 @@ def _magitek_scythe_etb(gs, card):
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
         best.counters = (best.counters or 0) + 2
-        best.tags.add(Tag.DEATHTOUCH)
+        best.tags.add(KWTag.DEATHTOUCH)
     gs._log("  Magitek Scythe ETB: +2/+0 deathtouch equip proxy")
 
 def _ultima_weapon_etb(gs, card):
@@ -36184,8 +36185,8 @@ def _vincents_limit_break_spell(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(Tag.DEATHTOUCH)
-        best.tags.add(Tag.TRAMPLE)
+        best.tags.add(KWTag.DEATHTOUCH)
+        best.tags.add(KWTag.TRAMPLE)
         gs._log(f"  Vincent's Limit Break: {best.name} gets deathtouch + trample until EOT")
 
 def _quistis_etb(gs, card):
@@ -36360,7 +36361,7 @@ def _firion_etb(gs, card):
     from data.card import Tag as _Tag
     for c in gs.zones.battlefield:
         if not c.is_land() and c.has(_Tag.CREATURE):
-            c.tags.add(Tag.HASTE)
+            c.tags.add(KWTag.HASTE)
     if gs.zones.library: gs.zones.hand.append(gs.zones.library.pop(0))
     gs._log("  Firion ETB: equipped-haste + Equipment-enter draw 1")
 
@@ -36553,10 +36554,10 @@ def _enter_avatar_state_spell(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(Tag.FLYING)
-        best.tags.add(Tag.TRAMPLE)
-        best.tags.add(Tag.HASTE)
-        best.tags.add(Tag.INDESTRUCTIBLE)
+        best.tags.add(KWTag.FLYING)
+        best.tags.add(KWTag.TRAMPLE)
+        best.tags.add(KWTag.HASTE)
+        best.tags.add(KWTag.INDESTRUCTIBLE)
         gs._log(f"  Enter the Avatar State: {best.name} gains flying+trample+haste+indestructible")
 
 def _sun_warriors_etb(gs, card):

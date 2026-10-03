@@ -27,6 +27,10 @@ This file grows deck by deck — currently covers:
 """
 
 from __future__ import annotations
+# Module-level Tag: 29 handlers below referenced Tag with no import in scope and
+# raised NameError (swallowed outside strict mode). data.card imports only the
+# stdlib, so this cannot create an import cycle. tests/test_handlers_tag_imports.py
+from data.card import Tag
 from engine.effect_primitives import run_effects
 from engine.card_effects import ETB_EFFECTS, SPELL_EFFECTS
 

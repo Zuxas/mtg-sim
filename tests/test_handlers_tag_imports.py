@@ -1,0 +1,157 @@
+"""tests/test_handlers_tag_imports.py -- no card handler references Tag/KWTag unbound.
+
+Bug (harness IMPERFECTIONS handlers-unimported-tag-29, 2026-10-03): 30 handlers in
+engine/card_handlers_verified.py used Tag with no import in scope. Each raised
+NameError when it reached that line, and non-strict mode swallowed it, so the card
+silently did nothing. Vibrant Outburst was fixed first (6450ac2); this test covers
+the whole module so the defect class cannot come back.
+
+Static check: for every function, Tag/KWTag must be bound by a module-level import,
+an import in the function itself, or an import in an enclosing function (closure).
+Run: python -m pytest tests/test_handlers_tag_imports.py -q
+"""
+import ast
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+MODULES = ["engine/card_handlers_verified.py"]
+NAMES = ("Tag", "KWTag")
+FUNC = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+
+def _scope_nodes(body):
+    """Nodes in this scope, not descending into nested functions/classes."""
+    stack = list(body)
+    while stack:
+        n = stack.pop()
+        if isinstance(n, FUNC + (ast.ClassDef,)):
+            continue
+        yield n
+        stack.extend(ast.iter_child_nodes(n))
+
+
+def _bound_by_import(nodes):
+    out = set()
+    for n in nodes:
+        if isinstance(n, (ast.Import, ast.ImportFrom)):
+            for a in n.names:
+                out.add(a.asname or a.name.split(".")[0])
+    return out
+
+
+def unbound_tag_uses(path):
+    tree = ast.parse(open(path, encoding="utf-8").read())
+    module = _bound_by_import(_scope_nodes(tree.body))
+    module |= {t.id for n in _scope_nodes(tree.body) if isinstance(n, ast.Assign)
+               for t in n.targets if isinstance(t, ast.Name)}
+    bad = []
+
+    def visit(node, inherited):
+        for ch in ast.iter_child_nodes(node):
+            if isinstance(ch, FUNC):
+                avail = inherited | _bound_by_import(_scope_nodes(ch.body))
+                used = {n.id for n in _scope_nodes(ch.body)
+                        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+                for name in NAMES:
+                    if name in used and name not in avail and name not in module:
+                        bad.append(f"{ch.name} (line {ch.lineno}) uses {name}")
+                visit(ch, avail)
+            else:
+                visit(ch, inherited)
+
+    visit(tree, set())
+    return bad
+
+
+def test_no_unbound_tag_in_handlers():
+    bad = []
+    for rel in MODULES:
+        bad += [f"{rel}: {b}" for b in unbound_tag_uses(os.path.join(ROOT, rel))]
+    assert not bad, f"{len(bad)} handler(s) reference Tag/KWTag with no import:\n" + "\n".join(bad)
+
+
+def test_checker_catches_the_defect():
+    # guard against the checker silently passing everything
+    import tempfile
+    src = "def f(c):\n    return c.has(Tag.CREATURE)\n\ndef g(c):\n    from data.card import Tag\n    return Tag\n"
+    with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as fh:
+        fh.write(src)
+    try:
+        assert unbound_tag_uses(fh.name) == ["f (line 1) uses Tag"]
+    finally:
+        os.unlink(fh.name)
+
+
+# --- runtime smokes ------------------------------------------------------------
+import pytest  # noqa: E402
+
+
+def _creature(name, power):
+    from data.card import Card
+    return Card(name=name, mana_cost="{1}{G}", cmc=2, type_line="Creature - Beast",
+                power=str(power), toughness=str(power))
+
+
+def _spell(name, type_line):
+    from data.card import Card
+    return Card(name=name, mana_cost="{1}{U}", cmc=2, type_line=type_line)
+
+
+def test_flow_state_takes_two_with_instant_and_sorcery_in_graveyard():
+    # Flow State: top 3, put one in hand -- or two if the graveyard has an instant
+    # AND a sorcery. Raised NameError on its first line before the module import.
+    from engine.card_handlers_verified import _SPELL_HANDLERS
+    from engine.game_state import GameState
+    gs = GameState([], on_play=True)
+    gs.zones.graveyard = [_spell("I", "Instant"), _spell("S", "Sorcery")]
+    gs.zones.library = [_creature(f"L{i}", i) for i in range(5)]
+    gs.zones.hand = []
+    _SPELL_HANDLERS["Flow State"](gs, _spell("Flow State", "Sorcery"))
+    assert len(gs.zones.hand) == 2 and len(gs.zones.library) == 3
+
+
+def test_gratuitous_violence_buffs_our_creatures():
+    from engine.card_handlers_verified import _ETB_HANDLERS
+    from engine.game_state import GameState
+    gs = GameState([], on_play=True)
+    a, b = _creature("A", 2), _creature("B", 3)
+    gs.zones.battlefield = [a, b]
+    _ETB_HANDLERS["Gratuitous Violence"](gs, _spell("Gratuitous Violence", "Enchantment"))
+    assert a.counters == 2 and b.counters == 2
+
+
+# --- known second defect: keyword attributes on the wrong enum ---------------
+# ~30 handlers use Tag.FLYING / DEATHTOUCH / HASTE / ... but those exist only on
+# engine.keywords.KWTag, so they raise AttributeError (swallowed outside strict
+# mode). Fixing it changes card behaviour -> separate sign-off (harness
+# IMPERFECTIONS handlers-tag-keyword-attrs). strict xfail: these start FAILING
+# the suite (XPASS) the day that is fixed, so the marker gets removed.
+
+def _missing_tag_attrs():
+    from data.card import Tag
+    tree = ast.parse(open(os.path.join(ROOT, MODULES[0]), encoding="utf-8").read())
+    return sorted({n.attr for n in ast.walk(tree)
+                   if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)
+                   and n.value.id in ("Tag", "_Tag") and not hasattr(Tag, n.attr)})
+
+
+@pytest.mark.xfail(strict=True, reason="IMPERFECTIONS handlers-tag-keyword-attrs")
+def test_no_keyword_attrs_on_tag():
+    assert _missing_tag_attrs() == []
+
+
+@pytest.mark.xfail(strict=True, reason="Tag.DEATHTOUCH: handlers-tag-keyword-attrs")
+def test_vraska_joins_up_grants_deathtouch():
+    from data.card import Card
+    from engine.keywords import KWTag
+    from engine.card_handlers_verified import _ETB_HANDLERS
+    from engine.game_state import GameState
+    gs = GameState([], on_play=True)
+    a = _creature("A", 2)
+    gs.zones.battlefield = [a]
+    _ETB_HANDLERS["Vraska Joins Up"](gs, Card(name="Vraska Joins Up", mana_cost="{B}{G}", cmc=2,
+                                              type_line="Legendary Enchantment"))
+    assert KWTag.DEATHTOUCH in a.tags

@@ -178,3 +178,50 @@ def test_tannuk_gives_every_other_creature_haste_and_a_counter():
     gs.zones.battlefield = [a, b]
     _etb("Tannuk, Steadfast Second", gs, "Tannuk, Steadfast Second", "Legendary Creature - Kavu")
     assert all(KWTag.HASTE in c.tags and c.counters == 1 for c in (a, b))
+
+
+# --- any unbound global (not just Tag) -----------------------------------------
+# symtable = the compiler's own scope analysis: every name a function resolves
+# at module scope must be bound there (or be a builtin). Caught safe_power /
+# safe_toughness unbound in Prismari Charm / Traumatic Critique / Impractical
+# Joke (harness IMPERFECTIONS handlers-unbound-safe-power).
+
+def unbound_globals(path):
+    import builtins
+    import symtable
+    src = open(path, encoding="utf-8").read()
+    top = symtable.symtable(src, path, "exec")
+    bound = {s.get_name() for s in top.get_symbols() if s.is_assigned() or s.is_imported()}
+    bad = []
+
+    def walk(t):
+        for ch in t.get_children():
+            if ch.get_type() == "function":
+                for s in ch.get_symbols():
+                    n = s.get_name()
+                    if s.is_global() and s.is_referenced() and n not in bound and not hasattr(builtins, n):
+                        bad.append(f"{ch.get_name()} (line {ch.get_lineno()}) uses {n}")
+            walk(ch)
+    walk(top)
+    return bad
+
+
+def test_no_unbound_globals_in_handlers():
+    bad = []
+    for rel in MODULES:
+        bad += [f"{rel}: {b}" for b in unbound_globals(os.path.join(ROOT, rel))]
+    assert not bad, f"{len(bad)} unbound global reference(s):\n" + "\n".join(bad)
+
+
+def test_prismari_charm_bounces_big_threat_in_match_play():
+    # hand > 3 and the opponent has a power>=4 creature -> mode 3: bounce it.
+    # Raised NameError (safe_power) before the fix.
+    from engine.card_handlers_verified import _SPELL_HANDLERS
+    from engine.game_state import GameState
+    gs, opp = GameState([], on_play=True), GameState([], on_play=False)
+    gs._match_opp = opp
+    gs.zones.hand = [_spell(f"h{i}", "Instant") for i in range(4)]
+    big = _creature("Big", 5)
+    opp.zones.battlefield, opp.zones.hand = [big], []
+    _SPELL_HANDLERS["Prismari Charm"](gs, _spell("Prismari Charm", "Instant"))
+    assert big in opp.zones.hand and big not in opp.zones.battlefield

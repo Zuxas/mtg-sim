@@ -27962,6 +27962,7 @@ def _prismari_charm_spell(gs, card):
     Decision: draw (surveil+draw) if hand <= 3; bounce if opponent has
     big threat; else 1 damage each to 2 smallest opp creatures.
     """
+    from engine.match_state import safe_power, safe_toughness  # was unbound (handlers-unbound-safe-power)
     opp = getattr(gs, "_match_opp", None)
     if len(gs.zones.hand) <= 3:
         # Mode 1: surveil 2, draw 1
@@ -28003,6 +28004,7 @@ def _traumatic_critique_spell(gs, card):
     Decision: target opponent's highest-power creature (if X >= toughness)
     else deal face damage. Always draw 2, discard worst.
     """
+    from engine.match_state import safe_power, safe_toughness  # was unbound (handlers-unbound-safe-power)
     opp = getattr(gs, "_match_opp", None)
     x_paid = max(0, gs.mana_pool.total())  # use remaining mana as X
     if opp:
@@ -28052,6 +28054,7 @@ def _impractical_joke_spell(gs, card):
     Decision: kill creature with toughness <= 3, else face damage.
     'Can't prevent' flag is a no-op in sim (no prevention effects modeled).
     """
+    from engine.match_state import safe_power, safe_toughness  # was unbound (handlers-unbound-safe-power)
     opp = getattr(gs, "_match_opp", None)
     if opp:
         targets = [c for c in opp.zones.battlefield
@@ -28129,6 +28132,7 @@ def _professor_dellian_fel_etb(gs, card):
     0 (draw 1, lose 1). Loyalty tracking and multi-turn tick not modeled.
     See IMPERFECTIONS planeswalker-loyalty-not-tracked.
     """
+    from engine.match_state import safe_power  # was unbound (handlers-unbound-safe-power)
     opp = getattr(gs, '_match_opp', None)
     if opp:
         targets = [c for c in opp.zones.battlefield

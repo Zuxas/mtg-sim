@@ -28405,6 +28405,7 @@ def _vibrant_outburst(gs, card):
 
     Match: deal 3 to opponent player; tap their biggest untapped creature.
     Goldfish: deal 3 damage to the dummy."""
+    from data.card import Tag  # was missing: NameError on every match-play resolution
     from engine.match_state import safe_power
     opp = getattr(gs, "_match_opp", None)
     if opp is not None:

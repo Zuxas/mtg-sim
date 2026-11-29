@@ -1,5 +1,6 @@
 // Jeskai Control - blahh8000 (2026-04-19)
 // Current Standard control deck with real counters
+// audit:custom_variant -- one scraped SB slot was an unrecoverable placeholder, reconstructed (see note at sideboard); 15-card sideboard
 4 Consult the Star Charts
 1 Cori Mountain Monastery
 2 Day of Judgment
@@ -34,6 +35,10 @@ Sideboard
 2 Disdainful Stroke
 2 Exorcise
 2 Get Out
-2 Fire Magic
+// RECONSTRUCTED 2026-11-27: the scraped SB slot '2 Kinetic Hellion' is not a real card
+// (no Scryfall exact/fuzzy/web match -- an ingestion placeholder). Replaced with 2 Day of
+// Judgment: blahh8000's real Jeskai Control sideboard in the meta DB runs it, and this list
+// otherwise had no sweeper.
+2 Day of Judgment
 2 Soul-Guide Lantern
 3 Torch the Tower

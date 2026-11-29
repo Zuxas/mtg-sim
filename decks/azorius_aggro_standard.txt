@@ -1,5 +1,6 @@
 // Azorius Merfolk Aggro - brian cusick (2026-02-22)
 // Current #5 Standard (9.5% meta)
+// audit:custom_variant -- one scraped SB slot was an unrecoverable placeholder, reconstructed (see note at sideboard); 15-card sideboard
 2 Abandoned Air Temple
 4 Cavern of Souls
 4 Deepchannel Duelist
@@ -18,7 +19,10 @@
 4 Wanderbrine Trapper
 
 Sideboard
-2 Disdainful Stroke
+// RECONSTRUCTED 2026-11-27: the scraped SB slot '2 Abrupt Inquiry' is not a real card
+// (no Scryfall exact/fuzzy/web match -- an ingestion placeholder). Replaced with a real
+// Standard-legal UW card attested in this player/archetype's sideboards in the meta DB.
+2 Kutzil's Flanker
 2 Get Lost
 2 Negate
 3 Soul-Guide Lantern

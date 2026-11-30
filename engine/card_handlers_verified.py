@@ -16902,12 +16902,6 @@ def _jirina_etb(gs, card):
     gs._log("  Jirina: 3 Human tokens")
 
 
-def _postmaster_pell_etb(gs, card):
-    """Postmaster Pell — human/creature sidekick.
-    ETB: scry / tutor small creature approximation."""
-    if gs.zones.library:
-        gs.zones.library[0:0]  # peek only
-    gs._log("  Postmaster Pell: value creature")
 
 
 def _romantic_rendezvous_spell(gs, card):
@@ -16970,10 +16964,6 @@ def _ugin_eye_storms_spell(gs, card):
         gs.zones.hand.append(gs.zones.library.pop(0))
 
 
-def _bloodline_cultivator_etb(gs, card):
-    """Bloodline Cultivator — graveyard creature-reanimator aura.
-    'Value body that draws off creatures dying.'"""
-    gs._log("  Bloodline Cultivator: reanimator value")
 
 
 def _horror_of_broken_lands_etb(gs, card):
@@ -17030,12 +17020,10 @@ _ETB_HANDLERS.update({
     "Adeline, Resplendent Cathar": _adeline_etb,
     "Aether Vial":            _aether_vial_etb,
     "Blood Artist":           _blood_artist_etb,
-    "Bloodline Cultivator":   _bloodline_cultivator_etb,
     "Champion of the Parish": _champion_parish_etb,
     "Coppercoat Vanguard":    _coppercoat_etb,
     "Geralf's Messenger":     _geralfs_messenger_etb,
     "Grief":                  _grief_etb,
-    "Grief (extra)":          _grief_etb,
     "Hexdrinker":             _hexdrinker_etb,
     "Horror of the Broken Lands": _horror_of_broken_lands_etb,
     "Jirina, Dauntless General": _jirina_etb,
@@ -17047,7 +17035,6 @@ _ETB_HANDLERS.update({
     "Monstrous Carabid":      _monstrous_carabid_etb,
     "Noble Hierarch":         _noble_hierarch_etb,
     "Phantasmal Image":       _phantasmal_image_etb,
-    "Postmaster Pell":        _postmaster_pell_etb,
     "Reflector Mage":         _reflector_mage_etb,
     "Renata, Called to the Hunt": _renata_etb,
     "Stony Silence":          _stony_silence_etb,

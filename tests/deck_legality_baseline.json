@@ -1,6 +1,7 @@
 {
  "decks/amulet_titan_modern.txt": [
-  "Lotus Field"
+  "Lotus Field",
+  "Malevolent Rumble"
  ],
  "decks/azorius_tempo_standard.txt": [
   "Gran-Gran"
@@ -28,11 +29,17 @@
  "decks/domain_zoo_modern.txt": [
   "Phlage, Titan of Fire's Fury"
  ],
+ "decks/eldrazi_ramp_modern.txt": [
+  "Malevolent Rumble"
+ ],
  "decks/esper_pixie_standard.txt": [
   "Stormchaser's Talent"
  ],
  "decks/four_color_overlords_standard.txt": [
   "Up the Beanstalk"
+ ],
+ "decks/golgari_midrange_pioneer.txt": [
+  "Badgermole Cub"
  ],
  "decks/golgari_midrange_standard.txt": [
   "Badgermole Cub"
@@ -47,7 +54,11 @@
  "decks/gruul_aggro_standard.txt": [
   "Badgermole Cub"
  ],
+ "decks/gruul_broodscale_modern.txt": [
+  "Basking Broodscale"
+ ],
  "decks/gruul_prowess_pioneer.txt": [
+  "Academic Dispute",
   "Cori-Steel Cutter"
  ],
  "decks/izzet_cauldron_standard.txt": [
@@ -91,6 +102,7 @@
   "Stormchaser's Talent"
  ],
  "decks/izzet_prowess_pioneer.txt": [
+  "Academic Dispute",
   "Cori-Steel Cutter"
  ],
  "decks/izzet_prowess_standard.txt": [
@@ -108,10 +120,16 @@
  "decks/mono_green_landfall_standard.txt": [
   "Badgermole Cub"
  ],
+ "decks/mono_red_aggro_pioneer.txt": [
+  "Monstrous Rage"
+ ],
  "decks/neobrand_modern.txt": [
   "Once Upon a Time",
   "Seething Song",
   "Simian Spirit Guide"
+ ],
+ "decks/selesnya_company_pioneer.txt": [
+  "Badgermole Cub"
  ],
  "decks/selesnya_landfall_standard.txt": [
   "Badgermole Cub"
@@ -127,5 +145,8 @@
  ],
  "decks/simic_rhythm_standard.txt": [
   "Badgermole Cub"
+ ],
+ "decks/yawgmoth_modern.txt": [
+  "Malevolent Rumble"
  ]
 }

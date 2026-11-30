@@ -151,7 +151,10 @@ class IzzetSpellementalsStandardMatchAPL(AwareMatchAPL, IzzetProwessAPL):
         # infinite cantrip loop in _cast_cantrips.
         self._opp_gs = opponent
         self._match_cast_removal(gs, opponent)
+        gs.tap_lands()
+        self._cast_elementals(gs)        # before the cantrips spend the mana
         self.main_phase(gs)
+        self._cast_elementals(gs)        # and again with the graveyard they filled
         # Sunderflock with Elemental discount -- cast when discount makes it affordable
         for c in list(gs.zones.hand):
             if c.name == SUNDERFLOCK:
@@ -169,6 +172,16 @@ class IzzetSpellementalsStandardMatchAPL(AwareMatchAPL, IzzetProwessAPL):
                     gs._log(f"  Sunderflock: -{max_mv} discount -> {effective} eff cost; bounced non-elementals")
                 gs.mana_pool.cost_reduction = 0
                 break
+
+    def _cast_elementals(self, gs: GameState):
+        """Hearth Elemental and Eddymurk Crab cost {1} less per instant and
+        sorcery in the graveyard. main_phase() is the Prowess goldfish plan,
+        which does not know these cards and never cast them: the deck died
+        with them in hand."""
+        for name in (HEARTH, EDDYMURK):
+            for c in list(gs.zones.hand):
+                if c.name == name and gs.can_cast(c):
+                    gs.cast_spell(c)
 
     # ---------------------------------------------------------------------------
     # Pre-combat: Pyroclasm sweep + priority kill targets

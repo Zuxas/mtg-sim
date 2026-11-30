@@ -511,21 +511,18 @@ def on_landfall(gs):
                 gs._log(f"  Landfall ({c.name}): double "
                         f"{target.name} (+{bump} until end of turn)")
         elif c.name in LANDFALL_QUEST:
-            # Track quest counters via c.counters. At 4+, pump biggest
-            # friendly creature once and reset.
+            # A quest counter per land. From the fourth on, EVERY landfall
+            # puts a +1/+1 counter on a creature (it used to pay out once
+            # and start over). Trample until end of turn is not modeled.
             c.counters = (c.counters or 0) + 1
             if c.counters >= 4:
                 from data.card import Tag as _Tag
                 friends = [x for x in gs.zones.battlefield
-                           if not x.is_land() and x.has(_Tag.CREATURE)
-                           and x is not c]
+                           if not x.is_land() and x.has(_Tag.CREATURE)]
                 if friends:
-                    target = max(friends,
-                                  key=lambda x: x.effective_power())
+                    target = max(friends, key=lambda x: x.effective_power())
                     target.counters = (target.counters or 0) + 1
-                    gs._log(f"  Ascension (4 quests): +1/+1 to "
-                            f"{target.name}")
-                c.counters = 0  # reset to avoid repeat trigger
+                    gs._log(f"  Ascension ({c.counters} quests): +1/+1 to {target.name}")
             else:
                 gs._log(f"  Ascension: quest {c.counters}/4")
         elif c.name == "Mossborn Hydra":

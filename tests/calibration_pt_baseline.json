@@ -7,11 +7,11 @@
   "sim_match": 1.0
  },
  "Izzet Lessons vs Mono-Green Landfall": {
-  "gap": -40.9,
+  "gap": -41.1,
   "pt_match": 41.94,
   "real_n": 31,
-  "sim_game": 6.0,
-  "sim_match": 1.0
+  "sim_game": 5.2,
+  "sim_match": 0.8
  },
  "Izzet Prowess vs Izzet Spellementals": {
   "gap": 53.8,
@@ -21,24 +21,24 @@
   "sim_match": 98.4
  },
  "Izzet Prowess vs Mono-Green Landfall": {
-  "gap": 57.3,
+  "gap": 54.1,
   "pt_match": 37.34,
   "real_n": 158,
-  "sim_game": 86.0,
-  "sim_match": 94.7
+  "sim_game": 82.0,
+  "sim_match": 91.4
  },
  "Izzet Prowess vs Selesnya Landfall": {
-  "gap": 48.9,
+  "gap": 46.4,
   "pt_match": 37.14,
   "real_n": 35,
-  "sim_game": 76.5,
-  "sim_match": 86.0
+  "sim_game": 74.2,
+  "sim_match": 83.5
  },
  "Izzet Spellementals vs Mono-Green Landfall": {
-  "gap": -8.2,
+  "gap": -24.1,
   "pt_match": 39.47,
   "real_n": 38,
-  "sim_game": 37.2,
-  "sim_match": 31.3
+  "sim_game": 24.8,
+  "sim_match": 15.3
  }
 }

@@ -85,6 +85,15 @@ MISMODELED_MATCHUPS = {
                "6.5 cards having cast about 2 spells (Solitude never; a sweeper once in 8 games). "
                "Every deck beats it, so the cell says nothing about the real matchup.",
     },
+    "landfall": {
+        "direction": "UNDERPOWERED / UNVALIDATED",
+        "sim": "Izzet Prowess wins ~76% of games vs Selesnya Landfall, ~86% vs Mono-Green Landfall",
+        "truth": "PT Secrets of Strixhaven: Prowess wins 37% of matches against each",
+        "why": "the Landfall decks play one land a turn (Icetill Explorer's extra land and its "
+               "lands-from-graveyard are not modeled), their APLs play a fetch first even when it "
+               "costs a turn of mana, and the engine cracks a fetch as it enters, so Escape Tunnel "
+               "cannot be held for a combat landfall. See issues #134 and #171.",
+    },
 }
 
 # -- #139: decks piloted by a different archetype's match APL -----------------

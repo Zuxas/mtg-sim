@@ -1304,10 +1304,16 @@ class GameState:
         "windswept heath", "wooded foothills", "scalding tarn",
         "misty rainforest", "verdant catacombs", "arid mesa",
         "marsh flats", "prismatic vista", "fabled passage",
+        "escape tunnel", "evolving wilds", "terramorphic expanse",
     }
 
     # Fetch lands that sacrifice without paying life
-    FREE_FETCHES = {"fabled passage"}
+    FREE_FETCHES = {"fabled passage", "escape tunnel", "evolving wilds",
+                    "terramorphic expanse"}
+    # "...put it onto the battlefield tapped": the fetched land gives no mana
+    # this turn. (Fabled Passage untaps it at four or more lands; see
+    # _fetched_enters_tapped.)
+    TAPPED_FETCHES = {"escape tunnel", "evolving wilds", "terramorphic expanse"}
 
     # Fetch land → which basic land types it can find
     FETCH_TARGETS = {
@@ -1323,6 +1329,9 @@ class GameState:
         "marsh flats":       {"plains", "swamp"},
         "prismatic vista":   None,   # any basic
         "fabled passage":    None,   # any basic
+        "escape tunnel":     None,
+        "evolving wilds":    None,
+        "terramorphic expanse": None,
     }
 
     # Shock lands: pay 2 life or enter tapped
@@ -1532,7 +1541,7 @@ class GameState:
                 self.zones.shuffle()
                 return True
 
-        enters_tapped = self._enters_tapped(best)
+        enters_tapped = self._enters_tapped(best) or self._fetched_enters_tapped(name)
         if not enters_tapped:
             best.tapped = True
             self.mana_pool.add_land(best.type_line, best.name, best.oracle_text or "")
@@ -1544,6 +1553,16 @@ class GameState:
                   f"{' (tapped)' if enters_tapped else ''}"
                   f" (life={self.life})")
         return True
+
+    def _fetched_enters_tapped(self, fetch_name: str) -> bool:
+        """Does the land this fetch found enter tapped? Called after the fetch
+        is in the graveyard and the found land is on the battlefield."""
+        if fetch_name in self.TAPPED_FETCHES:
+            return True
+        if fetch_name == "fabled passage":
+            # "...tapped... Then if you control four or more lands, untap that land."
+            return self.zones.count_lands_in_play() < 4
+        return False
 
     def play_land(self, card: Card) -> bool:
         if self.land_played or card not in self.zones.hand or not card.is_land():

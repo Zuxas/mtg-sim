@@ -1306,6 +1306,9 @@ class GameState:
         "marsh flats", "prismatic vista", "fabled passage",
     }
 
+    # Fetch lands that sacrifice without paying life
+    FREE_FETCHES = {"fabled passage"}
+
     # Fetch land → which basic land types it can find
     FETCH_TARGETS = {
         "flooded strand":    {"plains", "island"},
@@ -1502,8 +1505,10 @@ class GameState:
         self.zones.battlefield.remove(card)
         self.zones.graveyard.append(card)
 
-        # Fetch costs 1 life (oracle: "pay 1 life, sacrifice")
-        self.life -= 1
+        # Fetch costs 1 life (oracle: "pay 1 life, sacrifice"). Fabled Passage
+        # is "{T}, Sacrifice" with no life payment.
+        if name not in self.FREE_FETCHES:
+            self.life -= 1
 
         # Put found land onto battlefield from library
         self.zones.library.remove(best)

@@ -71,6 +71,8 @@ jobs:
         run: python tests/test_noncreatures_do_not_fight.py
       - name: Match loop does end-of-turn bookkeeping
         run: python tests/test_match_end_of_turn.py
+      - name: Fetch land life cost
+        run: python tests/test_fetch_life.py
       - name: Deck files hold no newly banned cards
         run: python tests/test_deck_legality.py
       - name: APL/deck drift (#139)

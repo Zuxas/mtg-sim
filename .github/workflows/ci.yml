@@ -73,6 +73,8 @@ jobs:
         run: python tests/test_match_end_of_turn.py
       - name: Fetch land life cost
         run: python tests/test_fetch_life.py
+      - name: Land plays per turn
+        run: python tests/test_land_plays.py
       - name: Deck files hold no newly banned cards
         run: python tests/test_deck_legality.py
       - name: APL/deck drift (#139)

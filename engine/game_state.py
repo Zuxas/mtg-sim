@@ -160,12 +160,54 @@ class GameState:
     turn          : current turn number (1-based)
     phase         : current Phase
     damage_dealt  : cumulative damage to opponent
-    land_played   : whether a land drop was used this turn
+    land_played   : True when no land play is left this turn (see land_plays_allowed)
     mana_pool     : ManaPool — floating mana available
     zones         : ZoneManager — all zones (library, hand, battlefield, etc.)
     energy        : energy counters (Guide of Souls mechanic)
     life          : our life total (for lifelink tracking)
     """
+
+    # "You may play an additional land on each of your turns" (CR 305.2).
+    # Read from the oracle text of what is on the battlefield right now, so the
+    # allowance appears and disappears with the permanent. Only a line that
+    # STARTS with the sentence counts: a condition in front of it ("As long as
+    # you control another Elf, ...", a level or station threshold, an ability
+    # that grants it) is not modeled, so those cards give nothing. Class cards
+    # are skipped for the same reason (the line belongs to a level).
+    # Not covered: "additional land this turn" one-shots, "each player may".
+    _EXTRA_LAND = (
+        ("you may play two additional lands on each of your turns", 2),
+        ("you may play an additional land on each of your turns", 1),
+    )
+
+    @classmethod
+    def _extra_land_plays(cls, card) -> int:
+        if "class" in (getattr(card, "type_line", "") or "").lower().split():
+            return 0
+        for line in (getattr(card, "oracle_text", "") or "").lower().split("\n"):
+            for phrase, k in cls._EXTRA_LAND:
+                if line.startswith(phrase):
+                    return k
+        return 0
+
+    @property
+    def land_plays_allowed(self) -> int:
+        return 1 + sum(self._extra_land_plays(c) for c in self.zones.battlefield)
+
+    def can_play_land(self) -> bool:
+        return self.lands_played_this_turn < self.land_plays_allowed
+
+    # The old one-drop flag. Reading it means "no land play left"; writing
+    # False gives the turn's plays back, writing True uses them all up.
+    # Only turn start may write False (tests/test_land_plays.py checks that
+    # no APL or handler does).
+    @property
+    def land_played(self) -> bool:
+        return not self.can_play_land()
+
+    @land_played.setter
+    def land_played(self, used: bool):
+        self.lands_played_this_turn = self.land_plays_allowed if used else 0
 
     def __init__(self, mainboard: list, on_play: bool = True):
         self.mainboard    = mainboard
@@ -173,9 +215,9 @@ class GameState:
         self.turn         = 0
         self.phase        = Phase.UNTAP
         self.damage_dealt = 0
-        self.land_played  = False
         self.mana_pool    = ManaPool()
         self.zones        = Zones()
+        self.lands_played_this_turn = 0
         self.energy       = 0
         self.life         = 20
         self.noncreature_spells_this_turn = 0  # for prowess
@@ -1565,10 +1607,10 @@ class GameState:
         return False
 
     def play_land(self, card: Card) -> bool:
-        if self.land_played or card not in self.zones.hand or not card.is_land():
+        if not self.can_play_land() or card not in self.zones.hand or not card.is_land():
             return False
         self.zones.play_from_hand(card)
-        self.land_played = True
+        self.lands_played_this_turn += 1
         card.turn_entered = self.turn
 
         # Fetch lands: sacrifice and search

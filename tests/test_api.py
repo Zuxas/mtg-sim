@@ -44,6 +44,17 @@ def test_meta_solve():
     assert "Boros Energy" in [r['deck'] for r in meta['rankings']]
     assert meta['total_games'] > 0
 
+def test_bo3_matrix_worker():
+    # #130: the worker had been split in two, returned None and read
+    # undefined names, so the Bo3 matrix crashed on its first pair.
+    from api.sim_api import MTGSim, _bo3_worker
+    sim = MTGSim(workers=1)
+    sim._ensure_loaded()
+    a, b = "Boros Energy", "Izzet Prowess"
+    out = _bo3_worker((sim._decks[a], sim._decks[b], sim._sbs[a], sim._sbs[b],
+                       a, b, 6, 1, sim.get_apl(a), sim.get_apl(b), None, None))
+    assert out[:2] == (a, b) and out[2] + out[3] == 6, out
+
 if __name__ == '__main__':
     passed = failed = 0
     for name, fn in sorted(globals().items()):

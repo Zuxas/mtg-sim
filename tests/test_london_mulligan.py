@@ -107,6 +107,28 @@ def test_bottom_choice_is_respected_and_short_bottoms_are_trimmed():
         del os.environ["SIM_DEBUG"]
 
 
+def test_short_bottom_is_finished_with_generic_choice():
+    """#127: a bottom() that returns too few cards must not just lose the
+    cards at the end of the hand -- the most expensive spell goes first."""
+    from apl.mulligan import take_opening_hand
+    from data.card import Card
+    land = lambda i: Card(name=f"L{i}", mana_cost="", cmc=0, type_line="Basic Land")
+    spell = lambda i, c: Card(name=f"S{i}", mana_cost="{%d}" % c, cmc=c, type_line="Instant")
+    seven = [spell(0, 6), spell(1, 1), land(0), land(1), spell(2, 1), spell(3, 2), land(2)]
+    deck = [spell(9, 1) for _ in range(7)] + seven + [spell(8, 1) for _ in range(20)]
+    calls = []
+    def keep(hand, mulls, on_play):
+        calls.append(1)
+        return mulls >= 1
+    import io, contextlib
+    with contextlib.redirect_stdout(io.StringIO()):
+        hand, lib, m = take_opening_hand(deck, keep, lambda h, n: [], shuffle_first=False,
+                                         rng=__import__("random").Random(0))
+    assert m == 1 and len(hand) == 6
+    worst = max(c.cmc for c in hand + [lib[-1]] if not c.is_land())
+    assert lib[-1].cmc == worst and not lib[-1].is_land(), lib[-1].name
+
+
 def test_seeded_and_reproducible():
     def hand(seed):
         gs = match_runner.TwoPlayerGameState(_deck(), _deck(), on_play=True, seed=seed)

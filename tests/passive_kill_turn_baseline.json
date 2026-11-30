@@ -125,9 +125,9 @@
   "match": 7.88
  },
  "domainramp": {
-  "gap": -0.05,
+  "gap": -0.38,
   "goldfish": 8.72,
-  "match": 8.68
+  "match": 8.35
  },
  "doomsday": {
   "gap": 0.06,
@@ -220,9 +220,9 @@
   "match": 9.38
  },
  "gruulaggro": {
-  "gap": 0.25,
+  "gap": 0.18,
   "goldfish": 6.77,
-  "match": 7.03
+  "match": 6.95
  },
  "humans": {
   "gap": -0.06,
@@ -395,9 +395,9 @@
   "match": 8.0
  },
  "sultaireanimator": {
-  "gap": 2.39,
+  "gap": 0.96,
   "goldfish": 10.26,
-  "match": 12.65
+  "match": 11.22
  },
  "temuomniscience": {
   "gap": 1.05,

@@ -61,8 +61,10 @@ print("lessons flagged: OK")
 for name in ("Dimir Midrange", "Boros Dragons", "Four-Color Elemental", "orzhovblink"):
     assert lookup(name) and lookup(name)["direction"] == "BORROWED APL", name
 for name in ("dimirmidrangejermey", "dimirmidrangestd", "Azorius Blink", "blink", "golgari", "Golgari Midrange",
-             "Azorius Omniscience", "Selesnya Landfall"):
+             "Azorius Omniscience"):
     assert lookup(name) is None, name
+# Selesnya Landfall runs its own APL: flagged as a Landfall deck, not as borrowed
+assert lookup("Selesnya Landfall")["direction"] != "BORROWED APL"
 # every flagged key is in the drift baseline, so a fixed APL drops out of both
 import json
 _base = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "apl_deck_drift_baseline.json")))

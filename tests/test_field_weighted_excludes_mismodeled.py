@@ -56,3 +56,17 @@ for name in ("Izzet Prowess", "izzetprowessstandard", "Izzet Spellementals",
              "Jeskai Control", "jeskaicontrol", "Jeskai Blink"):
     assert lookup(name) is None, name
 print("lessons flagged: OK")
+
+# #139: a deck run by another archetype's APL is flagged on its exact name only.
+for name in ("Dimir Midrange", "Boros Dragons", "Four-Color Elemental", "orzhovblink"):
+    assert lookup(name) and lookup(name)["direction"] == "BORROWED APL", name
+for name in ("dimirmidrangejermey", "dimirmidrangestd", "Azorius Blink", "blink", "golgari", "Golgari Midrange",
+             "Azorius Omniscience", "Selesnya Landfall"):
+    assert lookup(name) is None, name
+# every flagged key is in the drift baseline, so a fixed APL drops out of both
+import json
+_base = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "apl_deck_drift_baseline.json")))
+from mismodeled_matchups import BORROWED_APL
+_absent = sorted(k for k in BORROWED_APL if k not in _base)
+assert not _absent, f"flagged as borrowed but no longer drifting -- remove the flag: {_absent}"
+print("borrowed flagged: OK")

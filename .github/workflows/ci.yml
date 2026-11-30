@@ -99,7 +99,11 @@ jobs:
     name: Oracle verification (AI gate)
     runs-on: self-hosted
     needs: tests
-    if: github.event_name == 'pull_request'
+    # Self-hosted runner = the owner's PC. Never run it for a pull request from a
+    # fork: that would execute a stranger's code there. This guard is defence in
+    # depth only (a fork controls its own copy of this file) -- the real control is
+    # the repo setting "Require approval for all external contributors".
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@v5
         with:
@@ -107,11 +111,13 @@ jobs:
       - name: Identify changed match APLs
         id: changed
         shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           # One line, space-separated: a multi-line value written as key=value
           # is an invalid output command and failed the step for 2+ APLs.
-          FILES=$(git diff --name-only ${{ github.event.pull_request.base.sha }} HEAD \
-            | grep -E "^apl/.*_match\.py$" | tr '\n' ' ' || true)
+          FILES=$(git diff --name-only "$BASE_SHA" HEAD \
+            | grep -E "^apl/[A-Za-z0-9_/]+_match\.py$" | tr '\n' ' ' || true)
           echo "files=$FILES" >> $GITHUB_OUTPUT
           if [ -z "$FILES" ]; then
             echo "No match APLs changed -- oracle gate skipped"
@@ -128,9 +134,12 @@ jobs:
           # Windows defaults stdout to cp1252; Gemma's verdicts contain arrows and
           # minus signs, and the verifier died printing them mid-file.
           PYTHONIOENCODING: utf-8
+          CHANGED_FILES: ${{ steps.changed.outputs.files }}
         run: |
           PASS=0; DISCREPANCY=0; VERIFIER_ERROR=0; UNVERIFIED=0; UNVERIFIED_ANY=0
-          for f in ${{ steps.changed.outputs.files }}; do
+          # File names come from the PR: read them from the environment, never
+          # paste them into the script text (a crafted name would run as shell).
+          for f in $CHANGED_FILES; do
             echo "--- Verifying $f ---"
             if result=$(python "$HARNESS_ROOT/scripts/verify_oracle.py" --batch "$f" 2>&1); then rc=0; else rc=$?; fi
             echo "$result"
@@ -294,7 +303,11 @@ jobs:
     name: Goldfish baseline guard
     runs-on: self-hosted
     needs: tests
-    if: github.event_name == 'pull_request'
+    # Self-hosted runner = the owner's PC. Never run it for a pull request from a
+    # fork: that would execute a stranger's code there. This guard is defence in
+    # depth only (a fork controls its own copy of this file) -- the real control is
+    # the repo setting "Require approval for all external contributors".
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@v5
         with:
@@ -304,8 +317,10 @@ jobs:
       - name: Did the engine or Boros Energy change?
         id: changed
         shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if git diff --name-only ${{ github.event.pull_request.base.sha }} HEAD \
+          if git diff --name-only "$BASE_SHA" HEAD \
               | grep -qE "^(engine/|apl/boros_energy)"; then
             echo "run=true" >> $GITHUB_OUTPUT
           else

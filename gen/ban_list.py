@@ -12,7 +12,7 @@ refresh data/rules_reference/scryfall_oracle_cards.json, prune any entries the
 snapshot now reflects on its own.
 """
 
-LAST_UPDATED = "2026-06-26"
+LAST_UPDATED = "2026-11-30"  # removed Mox Opal and Faithless Looting: both unbanned 2024-12, legal per Scryfall
 SOURCE = "WotC Banned & Restricted announcements; cross-checked vs scryfall legalities map"
 
 # Modern banned list (override layer; high-confidence recent + format-defining bans).
@@ -25,8 +25,6 @@ MODERN_BANNED = {
     "Underworld Breach",          # banned 2025
     # --- long-standing format-defining bans ---
     "Hogaak, Arisen Necropolis",
-    "Mox Opal",
-    "Faithless Looting",
     "Oko, Thief of Crowns",
     "Simian Spirit Guide",
     "Lurrus of the Dream-Den",

@@ -1,0 +1,83 @@
+{
+ "apl/amulet_titan_match.py": [
+  "Aftermath Analyst",
+  "Arboreal Grazer",
+  "Malevolent Rumble",
+  "Scapeshift",
+  "Spelunking",
+  "Urza's Saga"
+ ],
+ "apl/domain_zoo_match.py": [
+  "Doorkeeper Thrull",
+  "Leyline Binding",
+  "Lightning Bolt",
+  "Prismatic Ending",
+  "Thraben Charm",
+  "Tribal Flames"
+ ],
+ "apl/eldrazi_ramp_match.py": [
+  "Ancient Stirrings",
+  "Devourer of Destiny",
+  "Icetill Explorer",
+  "Kozilek's Command",
+  "Kozilek's Return",
+  "Sire of Seven Deaths",
+  "Sowing Mycospawn",
+  "Talisman of Impulse",
+  "World Breaker"
+ ],
+ "apl/eldrazi_tron_match.py": [
+  "Devourer of Destiny",
+  "Dismember",
+  "Expedition Map",
+  "Kozilek's Command",
+  "Relic of Progenitus",
+  "Sowing Mycospawn",
+  "Talisman of Impulse",
+  "Talisman of Resilience",
+  "Thought-Knot Seer",
+  "Ugin, Eye of the Storms",
+  "Ulamog, the Ceaseless Hunger"
+ ],
+ "apl/goryos_match.py": [
+  "Fatal Push",
+  "Prismatic Ending",
+  "Psychic Frog",
+  "Solitude",
+  "Thoughtseize",
+  "Ulamog, the Defiler"
+ ],
+ "apl/humans_match.py": [
+  "Adeline, Resplendent Cathar",
+  "Aether Vial",
+  "Coppercoat Vanguard",
+  "Esper Sentinel",
+  "Guide of Souls",
+  "Mantis Rider",
+  "Meddling Mage",
+  "Noble Hierarch",
+  "Phantasmal Image",
+  "Thalia, Guardian of Thraben"
+ ],
+ "apl/jeskai_blink_match.py": [
+  "Ephemerate",
+  "Fable of the Mirror-Breaker",
+  "Galvanic Discharge",
+  "Lightning Bolt",
+  "March of Otherworldly Light",
+  "Phelia, Exuberant Shepherd",
+  "Phlage, Titan of Fire's Fury",
+  "Solitude",
+  "Strix Serenade",
+  "Teferi, Time Raveler",
+  "Wrath of the Skies"
+ ],
+ "apl/jeskai_control_match.py": [
+  "Flame of Anor",
+  "Narset, Parter of Veils",
+  "Orim's Chant",
+  "Prismatic Ending",
+  "Solitude",
+  "Supreme Verdict"
+ ]
+}

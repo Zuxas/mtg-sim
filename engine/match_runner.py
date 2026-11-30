@@ -27,13 +27,29 @@ import random
 import concurrent.futures
 from dataclasses import dataclass, field
 from typing import Optional
-from copy import deepcopy
-
 from engine.game_state import GameState, Phase
 from engine.zones import Zones
 from engine.mana import ManaPool
 from data.card import Card, Tag
 from engine.match_state import MatchSetResults
+
+import copy as _copy
+
+
+def _copy_card(card):
+    """Per-game copy of a card: the card plus its own lists/sets/dicts.
+
+    Same isolation between games as deepcopy for the flat attributes a Card
+    has, at a fraction of the cost (#137). test_card_copy_isolation.py fails
+    if a Card ever grows a nested mutable attribute (front_face / back_face
+    are shared: they are read-only Scryfall face data).
+    """
+    new = _copy.copy(card)
+    for k, v in vars(card).items():
+        if isinstance(v, (list, set, dict)):
+            setattr(new, k, _copy.copy(v))
+    return new
+
 
 
 @dataclass
@@ -103,8 +119,8 @@ class TwoPlayerGameState:
         # requires Stage 1.6 fresh-session work. Surfaced 2026-04-26 by
         # Stage 1 perf validation; see
         # harness/knowledge/tech/perf-within-matchup-parallelism-2026-04-26.md
-        self.lib_a = [deepcopy(c) for c in deck_a]
-        self.lib_b = [deepcopy(c) for c in deck_b]
+        self.lib_a = [_copy_card(c) for c in deck_a]
+        self.lib_b = [_copy_card(c) for c in deck_b]
         self.rng.shuffle(self.lib_a)
         self.rng.shuffle(self.lib_b)
 

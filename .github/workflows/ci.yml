@@ -67,6 +67,14 @@ jobs:
         run: python tests/test_determinism.py
       - name: Menace combat tests
         run: python tests/test_menace_combat.py
+      - name: London mulligan
+        run: python tests/test_london_mulligan.py
+      - name: Playbook redirect stubs
+        run: python tests/test_playbook_redirect.py
+      - name: Card copy isolation
+        run: python tests/test_card_copy_isolation.py
+      - name: Oracle gate baseline classifier
+        run: python tests/test_oracle_gate_classify.py
       - name: Handler sweep (every ETB/spell handler must not raise)
         run: python tests/test_handler_sweep.py
       - name: Sweep regressions (Pact auto-loss, free casts, repeated keys)
@@ -101,6 +109,9 @@ jobs:
     name: Oracle verification (AI gate)
     runs-on: self-hosted
     needs: tests
+    # One model call per card: 8 files took 68 minutes. Cap it so a hung model
+    # cannot hold the only runner (#147).
+    timeout-minutes: 120
     # Self-hosted runner = the owner's PC. Never run it for a pull request from a
     # fork: that would execute a stranger's code there. This guard is defence in
     # depth only (a fork controls its own copy of this file) -- the real control is
@@ -154,7 +165,11 @@ jobs:
             #    verifier error -- never as a Gemma discrepancy, and never hidden
             #    behind an earlier card's "unavailable" line.
             has_fail=false; has_unavail=false; has_crash=false
-            echo "$result" | grep -qE "^[[:space:]]*FAIL[[:space:]]" && has_fail=true
+            # Only discrepancies that are not already recorded for this file in
+            # tests/oracle_baseline.json count (#147): the verifier re-checks
+            # every card in a touched file, and most files carry old ones.
+            if new_fails=$(echo "$result" | python scripts/oracle_gate_classify.py "$f"); then :; else has_fail=true; fi
+            [ -n "$new_fails" ] && echo "$new_fails"
             echo "$result" | grep -q "Gemma unavailable" && has_unavail=true
             echo "$result" | grep -q "Traceback (most recent call last)" && has_crash=true
             if [ $rc -ne 0 ] && ! $has_fail && ! $has_unavail; then has_crash=true; fi
@@ -305,6 +320,9 @@ jobs:
     name: Goldfish baseline guard
     runs-on: self-hosted
     needs: tests
+    # One model call per card: 8 files took 68 minutes. Cap it so a hung model
+    # cannot hold the only runner (#147).
+    timeout-minutes: 120
     # Self-hosted runner = the owner's PC. Never run it for a pull request from a
     # fork: that would execute a stranger's code there. This guard is defence in
     # depth only (a fork controls its own copy of this file) -- the real control is

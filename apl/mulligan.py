@@ -66,8 +66,8 @@ def take_opening_hand(
     hand over a library that is already shuffled.
 
     The kept hand always has 7 - mulligans cards (#14): if bottom_fn returns
-    too few cards, or one that is not in the hand, the hand is trimmed from
-    the end.
+    too few cards, or one that is not in the hand, generic_bottom picks the
+    rest.
 
     Returns (hand, remaining_library, mulligans_taken).
     """
@@ -113,7 +113,7 @@ def take_opening_hand(
             if len(hand) > target:
                 # bottom_fn returned too few cards, or cards not in the hand
                 msg = (f"bottom() left {len(hand)} cards after {mulligans} mulligan(s), "
-                       f"expected {target}; trimming from the end of the hand")
+                       f"expected {target}; finishing with generic_bottom")
                 import os
                 if os.environ.get("SIM_DEBUG"):
                     raise ValueError(msg)
@@ -121,6 +121,12 @@ def take_opening_hand(
                 BAD_BOTTOMS += 1
                 if BAD_BOTTOMS == 1:
                     print(f"  [!MULLIGAN] {msg} (reported once; SIM_DEBUG=1 to raise)")
+            # Finish a short bottom() with the generic choice (extra lands,
+            # then the most expensive spells) rather than whatever happens to
+            # sit at the end of the hand (#127).
+            for card in generic_bottom(hand, len(hand) - target):
+                hand.remove(card)
+                library.append(card)
             while len(hand) > target:
                 library.append(hand.pop())
             if verbose:

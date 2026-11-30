@@ -38,6 +38,12 @@ def test_predicate():
     assert not _can_fight(_card("Amulet of Vigor", "Artifact"))
     assert not _can_fight(_card("Seam Rip", "Enchantment"))
     assert not _can_fight(_card("Clue Token", "Token Artifact - Clue", "0", "0"))
+    # an Overlord cast for its impending cost is an enchantment until the counters are gone
+    overlord = _card("Overlord of the Balemurk", "Enchantment Creature - Avatar Horror", "5", "5")
+    overlord.time_counters = 5
+    assert not _can_fight(overlord)
+    overlord.time_counters = 0
+    assert _can_fight(overlord)
 
 
 def test_artifact_does_not_attack():

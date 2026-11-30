@@ -1235,6 +1235,30 @@ class GameState:
         self.mana_pool.life_available = self.life
         return self.mana_pool.can_cast(mana_cost, cmc)
 
+    def _with_own_discount(self, card, pay):
+        """Run can_pay_mana / pay_mana for this card with its own "costs {X}
+        less" applied (_COST_REDUCTIONS: Hearth Elemental, Eddymurk Crab,
+        Sunderflock, the affinity cards).
+
+        The pool reads a cost from the mana_cost string and takes generic
+        mana off only through pool.cost_reduction, so passing a smaller cmc
+        did nothing: these discounts were computed and never applied.
+        ponytail: max(), not a sum, with whatever the APL already set on the
+        pool -- APLs that knew about this set the same discount by hand. Two
+        different discounts on one spell would need a sum."""
+        own = int((card.cmc or 0) - _effective_cmc(card, self))
+        prev = self.mana_pool.cost_reduction
+        self.mana_pool.cost_reduction = max(prev, own)
+        try:
+            return pay(card.mana_cost, card.cmc)
+        finally:
+            self.mana_pool.cost_reduction = prev
+
+    def can_cast(self, card) -> bool:
+        """Can this card be paid for right now, its own discount included?
+        (mana_pool.can_cast(card.mana_cost, card.cmc) does not know it.)"""
+        return self._with_own_discount(card, self.can_pay_mana)
+
     def pay_mana(self, mana_cost: str, cmc: float) -> bool:
         """Pay a cost from the pool and take any Phyrexian life off the player.
         The one place a real mana cost is paid: cast_spell, warp, counterspells
@@ -1681,8 +1705,7 @@ class GameState:
             return False
         # Effective cost after any per-card reductions ('this spell
         # costs {X} less' — Hearth Elemental, Eddymurk Crab, etc.)
-        effective_cmc = _effective_cmc(card, self)
-        if not self.can_pay_mana(card.mana_cost, effective_cmc):
+        if not self.can_cast(card):
             return False
         # ── High Noon lock (symmetric: both players limited to 1 spell/turn) ──
         # 'Each player can't cast more than one spell each turn.'
@@ -1706,7 +1729,7 @@ class GameState:
                 and any(c.name == "Voice of Victory" for c in opp.zones.battlefield)):
             self._log(f"  [Voice of Victory lock] {card.name} blocked (opp's turn)")
             return False
-        self.pay_mana(card.mana_cost, effective_cmc)
+        self._with_own_discount(card, self.pay_mana)
         self.spells_cast_this_turn += 1
         # Cosmogrand Zenith — 'Whenever you cast your second spell
         # each turn, create two 1/1 white Human Soldier tokens OR

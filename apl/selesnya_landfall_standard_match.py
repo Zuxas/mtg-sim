@@ -136,56 +136,19 @@ class SelesnyaLandfallStandardMatchAPL(AwareMatchAPL):
         has_erode = any(c.name == ERODE for c in gs.zones.hand)
         gs.mana_reserve = 1 if has_erode else 0
 
-    def _play_best_land(self, gs):
-        lands = [c for c in gs.zones.hand if c.is_land()]
-        if not lands or gs.land_played:
-            return
-        # Prefer fetch lands: they trigger landfall twice
-        # (once when they enter, once when the fetched basic enters)
-        fetches = [c for c in lands if c.name in FETCH_LANDS]
-        basics  = [c for c in lands if c.name not in FETCH_LANDS]
-        land = (fetches or basics)[0]
-        gs.play_land(land)
-        self._fire_landfall_triggers(gs)   # trigger 1: land enters
-
-        # Fabled Passage / Escape Tunnel — sac to fetch a basic (trigger 2)
-        if land.name in FETCH_LANDS and land in gs.zones.battlefield:
-            gs.zones.battlefield.remove(land)
-            gs.zones.graveyard.append(land)
-            # Find a basic to fetch
-            basics_in_lib = [c for c in gs.zones.library if c.is_land()
-                             and c.name not in FETCH_LANDS]
-            if basics_in_lib:
-                fetched = basics_in_lib[0]
-                gs.zones.library.remove(fetched)
-                gs.zones.battlefield.append(fetched)
-                fetched.tapped = True
-                fetched.turn_entered = gs.turn
-                self._fire_landfall_triggers(gs)   # trigger 2: basic enters
-                gs._log(f"  {land.name}: sac → fetch {fetched.name} (2nd landfall)")
-
-    def _fire_landfall_triggers(self, gs):
-        """Apply landfall ETB effects for Badgermole Cub and Harmonizer."""
-        for c in gs.zones.battlefield:
-            if c.name == BADGERMOLE:
-                try:
-                    p = int(c.power) + 1
-                    t = int(c.toughness) + 1
-                    c.power     = str(p)
-                    c.toughness = str(t)
-                except (ValueError, TypeError):
-                    pass
-            elif c.name == HARMONIZER:
-                # Doubles the creature with the most counters / highest power
-                creatures = [x for x in gs.zones.battlefield
-                             if x.has(Tag.CREATURE) and x is not c and not x.is_land()]
-                if creatures:
-                    target = max(creatures, key=lambda x: (
-                        getattr(x, 'counters', 0), safe_power(x)))
-                    try:
-                        target.power = str(int(target.power) * 2)
-                    except (ValueError, TypeError):
-                        pass
+    def _land_drops(self, gs):
+        """Play every land the turn allows, fetches first: the engine cracks
+        a fetch as it enters, and that is two landfalls. Landfall itself is
+        the engine's job (card_effects.on_landfall); this APL used to apply
+        its own on top -- a +1/+1 per land for Badgermole Cub, which has no
+        landfall, and a second, permanent Harmonizer doubling."""
+        while True:
+            lands = gs.playable_lands()
+            if not lands:
+                return
+            fetches = [l for l in lands if l.name in FETCH_LANDS]
+            if not gs.play_land((fetches or lands)[0]):
+                return
 
     # ------------------------------------------------------------------
     # Main phase
@@ -193,7 +156,7 @@ class SelesnyaLandfallStandardMatchAPL(AwareMatchAPL):
 
     def main_phase_match(self, gs: GameState, opponent: GameState):
         self._opp_gs = opponent
-        self._play_best_land(gs)
+        self._land_drops(gs)
         gs.tap_lands()
 
         # If Kutzil is in hand and we have enough mana, play it BEFORE Erode
@@ -218,16 +181,6 @@ class SelesnyaLandfallStandardMatchAPL(AwareMatchAPL):
             if castable:
                 spell = min(castable, key=lambda c: getattr(c, 'cmc', 0))
                 if gs.cast_spell(spell):
-                    if spell.name == ASCENSION:
-                        # Earthbender Ascension ETB: tutor + play a basic = extra landfall
-                        basics = [x for x in gs.zones.library if x.is_land()
-                                  and x.name not in FETCH_LANDS]
-                        if basics:
-                            land = basics[0]
-                            gs.zones.library.remove(land)
-                            gs.zones.battlefield.append(land)
-                            land.turn_entered = gs.turn
-                            self._fire_landfall_triggers(gs)
                     changed = True
 
         # Cast non-creature spells (Bushwhack in ramp mode to find land)
@@ -243,28 +196,9 @@ class SelesnyaLandfallStandardMatchAPL(AwareMatchAPL):
                 elif gs.mana_pool.can_cast(card.mana_cost, card.cmc):
                     gs.cast_spell(card)
 
-        # Ba Sing Se earthbend: {2}{G}{T} (sorcery speed) exiles and returns
-        # 2 lands — each re-entry triggers landfall. Use AFTER threats are deployed
-        # so we have creatures to pump with Mightform Harmonizer.
-        harmonizer_up = any(c.name == HARMONIZER for c in gs.zones.battlefield
-                            if not c.is_land())
-        if harmonizer_up:
-            ba_sing = next((c for c in gs.zones.battlefield
-                            if c.name == BA_SING_SE
-                            and not getattr(c, 'tapped', False)), None)
-            if ba_sing and gs.mana_pool.total() >= 3:
-                # Pay {2}{G} for earthbend activation — deduct from pool
-                gs.mana_pool.pay("2G", 3)
-                ba_sing.tapped = True
-                earthbend_targets = [c for c in gs.zones.battlefield
-                                     if c.is_land() and c is not ba_sing][:2]
-                for land in earthbend_targets:
-                    # Exile and immediately return tapped — triggers landfall
-                    gs.zones.battlefield.remove(land)
-                    gs.zones.battlefield.append(land)
-                    land.tapped = True
-                    self._fire_landfall_triggers(gs)
-                    gs._log(f"  Ba Sing Se earthbend: {land.name} re-enters (landfall)")
+        # Ba Sing Se's earthbend is not activated: it makes a land a creature,
+        # which this engine does not model. (It was written here as two lands
+        # leaving and re-entering for two landfalls, which the card does not do.)
 
     def main_phase(self, gs):
         self.main_phase_match(gs, None)
@@ -278,8 +212,6 @@ class SelesnyaLandfallStandardMatchAPL(AwareMatchAPL):
     PROTECT_FROM_TRADE = PROTECT_ALWAYS
 
     def declare_attackers(self, gs: GameState, opponent: GameState) -> list:
-        # Mightform Harmonizer doubling fires on attack BEFORE we evaluate combat.
-        self._fire_landfall_triggers(gs)
         # Delegate to the calibrated base heuristic (2026-06-29). The previous
         # body here was a DUPLICATE of the same universal-best-blocker bug fixed
         # in aware_match_apl.py: it applied the opp's single biggest creature as a
@@ -300,35 +232,8 @@ class SelesnyaLandfallStandardMatchAPL(AwareMatchAPL):
         assign_map = {id(k): v for k, v in blocker_assignments.items()} \
                      if blocker_assignments else {}
 
-        # --- Trick 1: Escape Tunnel sac → landfall → Mightform Harmonizer doubles ---
-        # Escape Tunnel: sac to fetch a basic (instant speed, no restriction).
-        # The fetched basic enters tapped, triggering landfall.
-        # If Mightform Harmonizer is in play, this doubles an attacker's power
-        # AFTER blockers are declared — opponent can't respond.
-        harmonizer = next((c for c in gs.zones.battlefield
-                           if c.name == HARMONIZER and not c.is_land()), None)
-        tunnel = next((c for c in gs.zones.battlefield
-                       if c.name == ESCAPE_TUNN), None)
-        if harmonizer and tunnel and attackers:
-            # Find the attacker with the most power (best doubling target)
-            target_atk = max(attackers, key=lambda c: safe_power(c))
-            # Sac Escape Tunnel → fetch basic → landfall
-            gs.zones.battlefield.remove(tunnel)
-            gs.zones.graveyard.append(tunnel)
-            basics = [c for c in gs.zones.library if c.is_land()]
-            if basics:
-                new_land = basics[0]
-                gs.zones.library.remove(new_land)
-                gs.zones.battlefield.append(new_land)
-                new_land.tapped     = True
-                new_land.turn_entered = gs.turn
-                # Landfall: Badgermole Cub gets counter + Harmonizer fires once.
-                # _fire_landfall_triggers handles the Harmonizer doubling internally.
-                # Do NOT also manually double target_atk — that would be 4x total.
-                self._fire_landfall_triggers(gs)
-                gs._log(f"  Escape Tunnel -> landfall -> Harmonizer doubles "
-                        f"{target_atk.name} (via _fire_landfall_triggers)")
-            return  # used our trick
+        # (Holding Escape Tunnel for a combat landfall needs fetches that can be
+        # held; the engine cracks them as they enter. mtg-sim issue #171.)
 
         # --- Trick 2: Bushwhack +2/+2 trample to save a dying attacker ---
         for atk in attackers:

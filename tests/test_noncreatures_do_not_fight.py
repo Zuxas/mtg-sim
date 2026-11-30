@@ -38,6 +38,16 @@ def test_predicate():
     assert not _can_fight(_card("Amulet of Vigor", "Artifact"))
     assert not _can_fight(_card("Seam Rip", "Enchantment"))
     assert not _can_fight(_card("Clue Token", "Token Artifact - Clue", "0", "0"))
+    # an Overlord cast for its impending cost is an enchantment until the counters are gone
+    overlord = _card("Overlord of the Balemurk", "Enchantment Creature - Avatar Horror", "5", "5")
+    overlord._impending_creature, overlord.time_counters = True, 5
+    assert not _can_fight(overlord)
+    overlord.time_counters = 0                     # last counter removed
+    assert _can_fight(overlord)
+    # time counters alone do not stop a creature (vanishing, suspend)
+    vanisher = _card("Keldon Marauders", "Creature - Human Warrior", "3", "3", {Tag.CREATURE})
+    vanisher.time_counters = 2
+    assert _can_fight(vanisher)
 
 
 def test_artifact_does_not_attack():

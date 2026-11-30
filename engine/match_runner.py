@@ -748,6 +748,13 @@ def _can_fight(card) -> bool:
     missing power into 2, so Seam Rip, Amulet of Vigor and Stormchaser's
     Talent attacked and blocked as 2/2s (about a third of all attackers).
     """
+    # Cast for its impending cost: not a creature until the time counters are
+    # gone. GameState.cast_spell_impending strips the tag and marks the card;
+    # the type line still says Creature, so check before reading it. Time
+    # counters alone do not decide it: a suspend or vanishing creature has
+    # them and fights.
+    if getattr(card, "_impending_creature", False) and getattr(card, "time_counters", 0) > 0:
+        return False
     types = (getattr(card, "type_line", "") or "").lower()
     # ponytail: Vehicles keep attacking uncrewed, as before; there is no crew
     # model. Add one, then drop the "vehicle" clause.

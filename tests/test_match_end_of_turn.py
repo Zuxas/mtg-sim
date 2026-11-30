@@ -95,13 +95,27 @@ def test_mightform_harmonizer_doubling_ends_at_cleanup():
     from engine.match_runner import _board_view
     harmonizer = _card("Mightform Harmonizer", "Creature - Insect Druid", "4", "4", {Tag.CREATURE})
     bear = _card("Bear", "Creature - Bear", "3", "3", {Tag.CREATURE})
+    bear.counters = 2                            # two real +1/+1 counters: a 5/5
     gs = _gs([harmonizer, bear])
     view = _board_view(gs, "a")
     on_landfall(view)
-    on_landfall(view)                            # two lands in one turn: 3 -> 6 -> 12
-    assert bear.effective_power() == 12
+    on_landfall(view)                            # two lands in one turn: 5 -> 10 -> 20
+    assert bear.effective_power() == 20
     _cleanup_step(gs)
-    assert bear.effective_power() == 3           # was 12 for the rest of the game
+    assert bear.effective_power() == 5           # was 20 for the rest of the game
+    assert bear.counters == 2                    # the real counters stay
+
+
+def test_mightform_harmonizer_can_double_itself():
+    # "target creature you control" includes the Harmonizer
+    from engine.card_effects import on_landfall
+    from engine.match_runner import _board_view
+    harmonizer = _card("Mightform Harmonizer", "Creature - Insect Druid", "4", "4", {Tag.CREATURE})
+    gs = _gs([harmonizer])
+    on_landfall(_board_view(gs, "a"))
+    assert harmonizer.effective_power() == 8
+    _cleanup_step(gs)
+    assert harmonizer.effective_power() == 4
 
 
 if __name__ == "__main__":
@@ -111,4 +125,5 @@ if __name__ == "__main__":
     test_cleanup_covers_the_opponents_battlefield()
     test_whole_end_step_in_order()
     test_mightform_harmonizer_doubling_ends_at_cleanup()
+    test_mightform_harmonizer_can_double_itself()
     print("test_match_end_of_turn: OK")

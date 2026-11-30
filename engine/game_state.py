@@ -197,6 +197,23 @@ class GameState:
     def can_play_land(self) -> bool:
         return self.lands_played_this_turn < self.land_plays_allowed
 
+    def lands_from_graveyard(self) -> bool:
+        """Is a "You may play lands from your graveyard" permanent out?
+        (Icetill Explorer, Crucible of Worlds, Ramunap Excavator, ...) Same
+        rule as the extra land play: the line must start with the sentence."""
+        return any(line.startswith("you may play lands from your graveyard")
+                   for c in self.zones.battlefield
+                   for line in (getattr(c, "oracle_text", "") or "").lower().split("\n"))
+
+    def playable_lands(self) -> list:
+        """Every land play_land() would accept right now; the pilot picks."""
+        if not self.can_play_land():
+            return []
+        lands = [c for c in self.zones.hand if c.is_land()]
+        if self.lands_from_graveyard():
+            lands += [c for c in self.zones.graveyard if c.is_land()]
+        return lands
+
     # The old one-drop flag. Reading it means "no land play left"; writing
     # False gives the turn's plays back, writing True uses them all up.
     # Only turn start may write False (tests/test_land_plays.py checks that
@@ -1607,9 +1624,14 @@ class GameState:
         return False
 
     def play_land(self, card: Card) -> bool:
-        if not self.can_play_land() or card not in self.zones.hand or not card.is_land():
+        if card not in self.playable_lands():
             return False
-        self.zones.play_from_hand(card)
+        if card in self.zones.hand:
+            self.zones.play_from_hand(card)
+        else:                                   # from the graveyard
+            self.zones.graveyard.remove(card)
+            self.zones.battlefield.append(card)
+            card.tapped = False
         self.lands_played_this_turn += 1
         card.turn_entered = self.turn
 

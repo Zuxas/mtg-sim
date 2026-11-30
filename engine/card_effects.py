@@ -494,10 +494,11 @@ def on_landfall(gs):
                 gs.zones.graveyard.append(milled)
                 gs._log(f"  Landfall ({c.name}): mill {milled.name}")
         elif c.name in LANDFALL_DOUBLE:
-            # Double power of biggest friendly creature until EOT.
-            # Goldfish approx: +effective_power counters (temp). To
-            # keep combat math simple, we add counters permanently —
-            # this overstates the effect but captures the pump swing.
+            # Double power of biggest friendly creature until end of turn.
+            # The bonus rides in the +1/+1 counter slot (so it also adds
+            # toughness for the turn) and is recorded in _pump_until_eot,
+            # which the cleanup step takes back off. It used to stay for
+            # the rest of the game, so each land compounded the last.
             from data.card import Tag as _Tag
             friends = [x for x in gs.zones.battlefield
                        if not x.is_land() and x.has(_Tag.CREATURE)
@@ -506,8 +507,9 @@ def on_landfall(gs):
                 target = max(friends, key=lambda x: x.effective_power())
                 bump = max(1, target.effective_power())
                 target.counters = (target.counters or 0) + bump
+                target._pump_until_eot = getattr(target, "_pump_until_eot", 0) + bump
                 gs._log(f"  Landfall ({c.name}): double "
-                        f"{target.name} (+{bump} counters)")
+                        f"{target.name} (+{bump} until end of turn)")
         elif c.name in LANDFALL_QUEST:
             # Track quest counters via c.counters. At 4+, pump biggest
             # friendly creature once and reset.

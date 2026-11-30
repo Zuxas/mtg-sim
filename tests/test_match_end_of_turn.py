@@ -89,10 +89,26 @@ def test_whole_end_step_in_order():
     assert mine.effective_power() == 2 and theirs.effective_power() == 2
 
 
+def test_mightform_harmonizer_doubling_ends_at_cleanup():
+    # "double the power of target creature you control until end of turn"
+    from engine.card_effects import on_landfall
+    from engine.match_runner import _board_view
+    harmonizer = _card("Mightform Harmonizer", "Creature - Insect Druid", "4", "4", {Tag.CREATURE})
+    bear = _card("Bear", "Creature - Bear", "3", "3", {Tag.CREATURE})
+    gs = _gs([harmonizer, bear])
+    view = _board_view(gs, "a")
+    on_landfall(view)
+    on_landfall(view)                            # two lands in one turn: 3 -> 6 -> 12
+    assert bear.effective_power() == 12
+    _cleanup_step(gs)
+    assert bear.effective_power() == 3           # was 12 for the rest of the game
+
+
 if __name__ == "__main__":
     test_impending_ticks_down_and_the_permanent_becomes_a_creature()
     test_only_the_active_players_permanents_tick()
     test_pump_survives_the_end_step_and_ends_in_cleanup()
     test_cleanup_covers_the_opponents_battlefield()
     test_whole_end_step_in_order()
+    test_mightform_harmonizer_doubling_ends_at_cleanup()
     print("test_match_end_of_turn: OK")

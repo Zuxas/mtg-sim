@@ -669,7 +669,21 @@ class GameState:
     def _end(self):
         self.phase = Phase.END
         self.mana_pool.empty()
+        self._end_of_turn_effects()
 
+        # Warp: exile any creature that was cast for its warp cost.
+        # 'Exile this creature at the beginning of the next end step.'
+        self._tick_warp()
+
+    def _end_of_turn_effects(self):
+        """A goldfish turn's end: end-step triggers, then cleanup. The match
+        loop has no _end(); match_runner calls the two halves itself, with the
+        other player's end-step actions in between."""
+        self._end_step_triggers()
+        self._cleanup_step()
+
+    def _end_step_triggers(self):
+        """Beginning of this player's end step: their own triggers."""
         # Sacrifice Voice of Victory Warrior tokens (Mobilize — sac at EOT)
         to_sacrifice = [c for c in self.zones.battlefield
                         if getattr(c, "_sacrifice_at_eot", False)]
@@ -678,6 +692,13 @@ class GameState:
             self.zones.graveyard.append(card)
             self._log(f"  EOT: sacrificed {card.name} (Mobilize)")
 
+        # Impending: tick time counters on Overlord-cycle permanents
+        # cast for their impending cost. When counters hit 0, the
+        # permanent becomes a creature.
+        self._tick_impending()
+
+    def _cleanup_step(self):
+        """Cleanup step: "until end of turn" effects on this battlefield end."""
         # "Until end of turn" pumps wear off (card_handlers_verified._pump_eot)
         for card in self.zones.battlefield:
             bonus = getattr(card, "_pump_until_eot", 0)
@@ -700,15 +721,6 @@ class GameState:
             card.tags.discard(KWTag.TRAMPLE)
             card._revert_at_eot = False
             self._log(f"  EOT: {card.name} reverts to land")
-
-        # Impending: tick time counters on Overlord-cycle permanents
-        # cast for their impending cost. When counters hit 0, the
-        # permanent becomes a creature.
-        self._tick_impending()
-
-        # Warp: exile any creature that was cast for its warp cost.
-        # 'Exile this creature at the beginning of the next end step.'
-        self._tick_warp()
 
 
     def _update_ml_trackers(self):

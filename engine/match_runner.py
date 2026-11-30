@@ -1546,7 +1546,39 @@ def _run_match_with_combo(
     return result
 
 
+def _board_view(gs: TwoPlayerGameState, player: str):
+    view = _PhaseView(mainboard=[], on_play=True)
+    view.turn = gs.turn
+    view.zones.battlefield = gs.bf_a if player == "a" else gs.bf_b
+    view.zones.graveyard = gs.gy_a if player == "a" else gs.gy_b
+    return view
+
+
+def _end_step_triggers(gs: TwoPlayerGameState, active_player: str) -> None:
+    """Beginning of the end step, the active player's own triggers:
+    sacrifice-at-end-of-turn tokens go and impending permanents lose a time
+    counter. GameState does this in _end(), which the match loop never calls."""
+    _board_view(gs, active_player)._end_step_triggers()
+
+
+def _cleanup_step(gs: TwoPlayerGameState) -> None:
+    """Cleanup step, after the end step: "until end of turn" pumps wear off
+    and animated lands revert, on BOTH battlefields (a creature pumped during
+    the opponent's turn must not keep the pump)."""
+    for player in ("a", "b"):
+        _board_view(gs, player)._cleanup_step()
+
+
 def _run_end_step(gs: TwoPlayerGameState, active_player: str,
+                  reactive_player: str, reactive_apl) -> None:
+    """End step, in rules order: the active player's end-step triggers, the
+    reactive player's window (pumps still on), then cleanup."""
+    _end_step_triggers(gs, active_player)
+    _run_end_step_window(gs, active_player, reactive_player, reactive_apl)
+    _cleanup_step(gs)
+
+
+def _run_end_step_window(gs: TwoPlayerGameState, active_player: str,
                   reactive_player: str, reactive_apl) -> None:
     """
     End-step window: reactive player's APL may flash instants/creatures

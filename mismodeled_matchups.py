@@ -87,6 +87,34 @@ MISMODELED_MATCHUPS = {
     },
 }
 
+# -- #139: decks piloted by a different archetype's match APL -----------------
+# Matched on the exact name (spaces and hyphens removed), never by substring:
+# "dimirmidrangejermey" has its own APL and must not inherit the flag.
+_BORROWED = {
+    "dimirmidrange": "murktide_match",
+    "dimiroculus": "dimir_excruciator_standard_match (a Standard combo deck's logic on a Modern list)",
+    "borosdragons": "azorius_momo_standard_match",
+    "fourcolorelemental": "izzet_spellementals_standard_match",
+    "temuromniscience": "azorius_omniscience_standard_match",
+    "bantomniscience": "azorius_omniscience_standard_match",
+    "simicomniscience": "azorius_omniscience_standard_match",
+    "selesnyarhythm": "selesnya_landfall_standard_match",
+    "golgarikona": "golgari_midrange_standard_match",
+    "golgaricontrol": "golgari_midrange_standard_match",
+    "orzhovblink": "uw_blink_match",
+}
+BORROWED_APL = {
+    k: {
+        "direction": "BORROWED APL",
+        "sim": "another deck's decisions",
+        "truth": "unknown",
+        "why": f"piloted by {apl}, which never names half or more of this deck's core cards "
+               "(tests/apl_deck_drift_baseline.json). See issue #139.",
+    }
+    for k, apl in _BORROWED.items()
+}
+
+
 
 def _norm(name: str) -> str:
     return (name or "").lower().replace("-", " ").strip()
@@ -95,6 +123,8 @@ def _norm(name: str) -> str:
 def lookup(name: str):
     """Return the mismodel record for an opponent name/key, or None."""
     key = _norm(name)
+    if key.replace(" ", "") in BORROWED_APL:
+        return BORROWED_APL[key.replace(" ", "")]
     for k, v in MISMODELED_MATCHUPS.items():
         kn = k.replace(" ", "")
         # kn in the spaceless key: "izzetlessons" and "izzetlesson" are the
@@ -118,7 +148,7 @@ def legend() -> str:
     """A printable legend block listing all known-mismodeled cells. Append below
     any gauntlet table (esp. the full-field matrix where inline flags don't fit)."""
     lines = ["", "KNOWN MISMODELED MATCHUPS (do NOT trust these cells as calibrated WR -- trust the direction):"]
-    for k, v in MISMODELED_MATCHUPS.items():
+    for k, v in list(MISMODELED_MATCHUPS.items()) + list(BORROWED_APL.items()):
         lines.append(f"  - {k}: {v['direction']} (sim {v['sim']} vs truth {v['truth']}) -- {v['why']}")
     lines.append("  See harness IMPERFECTIONS.md (combo-decks-not-sampled-in-gauntlet-run_match) for the full analysis.")
     return "\n".join(lines)

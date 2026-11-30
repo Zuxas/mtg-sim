@@ -93,11 +93,19 @@ class AmuletTitanMatchAPL(MatchAPL):
         gs.mana_pool.flex += self._bounce_land_bonus(gs)
         avail = gs.mana_pool.total()
 
+        # APL instances are reused across games: a Pact cast on the last turn of
+        # one game must not come due on turn 1 of the next.
+        if gs.turn <= 1:
+            self._pact_due = False
+
         # Summoner's Pact upkeep — pay {2}{G}{G} or lose the game
         if self._pact_due:
             self._pact_due = False
             if avail >= 4:
-                avail -= 4
+                # Spend the mana for real (exact colours, else any four) so it
+                # cannot be used again this turn.
+                gs.mana_pool.pay("{2}{G}{G}", 4) or gs.mana_pool.pay("{4}", 4)
+                avail = gs.mana_pool.total()
                 gs._log(f"  Pact payment: paid {{2}}{{G}}{{G}}")
             else:
                 gs.life = -999  # can't pay = lose
@@ -135,7 +143,7 @@ class AmuletTitanMatchAPL(MatchAPL):
         # 4. Malevolent Rumble ({1}{G}) — card selection + Spawn token
         for c in list(gs.zones.hand):
             if c.name == RUMBLE and avail >= 2:
-                gs.mana_pool.pay("{1}{G}", 2) if gs.mana_pool.can_pay("{1}{G}", 2) else None
+                gs.mana_pool.pay("{1}{G}", 2) or gs.mana_pool.pay("{2}", 2)
                 gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                 gs.zones.draw(1)  # simulate finding best card
                 for _ in range(3):
@@ -171,11 +179,19 @@ class AmuletTitanMatchAPL(MatchAPL):
                 break
 
         # 6. Summoner's Pact ({0}) — free tutor, pay next upkeep
-        if not self._pact_due:
+        # Only when this turn's mana already covers next upkeep's {2}{G}{G}:
+        # casting it earlier loses the game on the spot (it did, in ~23% of
+        # games against an opponent that did nothing).
+        if not self._pact_due and (gs.mana_pool.total() + self._bounce_land_bonus(gs)) >= 4:
             for c in list(gs.zones.hand):
                 if c.name == PACT:
                     gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
-                    gs.zones.draw(1)  # simulate tutor
+                    # Tutor: Primeval Titan if the library has one, else a card.
+                    titan = next((x for x in gs.zones.library if x.name == TITAN), None)
+                    if titan is not None:
+                        gs.zones.library.remove(titan); gs.zones.hand.append(titan)
+                    else:
+                        gs.zones.draw(1)
                     self._pact_due = True
                     gs._log(f"  Summoner's Pact: FREE tutor (must pay {{2}}{{G}}{{G}} next upkeep)")
                     break

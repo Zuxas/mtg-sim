@@ -45,7 +45,7 @@ def _on_resolve(gs, name: str, card, opponent):
 
     elif name == VIVI_ORNITIER:
         # 0/3 creature that taps for blue/red mana equal to its counters
-        gs._log(f"  Vivi Ornitier: 0/3, {T}: add X mana where X=counters")
+        gs._log(f"  Vivi Ornitier: 0/3, {{T}}: add X mana where X=counters")
 
     elif name == AERITH:
         # 2/2 lifelink, gains +1/+1 on lifegain

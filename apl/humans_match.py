@@ -98,7 +98,7 @@ class HumansMatchAPL(MatchAPL):
         if not self._vial_on_board:
             for c in list(gs.zones.hand):
                 if c.name == VIAL and avail >= 1:
-                    gs.mana_pool.pay("{1}", 1) if gs.mana_pool.can_pay("{1}", 1) else None
+                    gs.mana_pool.pay("{1}", 1) or gs.mana_pool.pay("{1}", 1)
                     gs.zones.hand.remove(c)
                     gs.zones.battlefield.append(c)
                     c.turn_entered = gs.turn

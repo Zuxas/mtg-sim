@@ -139,7 +139,7 @@ class EldraziTronMatchAPL(MatchAPL):
         if self._count_tron_pieces(gs) < 3:
             for c in list(gs.zones.hand):
                 if c.name == EXP_MAP and avail >= 1:
-                    gs.mana_pool.pay("{1}", 1) if gs.mana_pool.can_pay("{1}", 1) else None
+                    gs.mana_pool.pay("{1}", 1) or gs.mana_pool.pay("{1}", 1)
                     gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                     avail = gs.mana_pool.total()
                     # Simulate finding a Tron piece (draw simulates tutor)
@@ -168,7 +168,7 @@ class EldraziTronMatchAPL(MatchAPL):
                 # Dismember: {1}{B/P}{B/P} = 1 mana + 4 life, deals -5/-5
                 for c in list(gs.zones.hand):
                     if c.name == DISMEMBER and avail >= 1:
-                        gs.mana_pool.pay("{1}", 1) if gs.mana_pool.can_pay("{1}", 1) else None
+                        gs.mana_pool.pay("{1}", 1) or gs.mana_pool.pay("{1}", 1)
                         gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                         gs.life -= 4  # pay Phyrexian mana
                         avail = gs.mana_pool.total()

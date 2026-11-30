@@ -101,7 +101,7 @@ def _on_resolve(gs, name: str, card, opponent):
             gs._log(f"  Mightform Harmonizer landfall: double {t.name} power {old}->{old*2}")
 
     elif name == GENE_POLLINATOR:
-        gs._log(f"  Gene Pollinator: {T} tap permanent for any mana")
+        gs._log(f"  Gene Pollinator: {{T}} tap permanent for any mana")
 
     elif name == TRAGIC_TRAJECTORY and opponent:
         critters = [c for c in opponent.zones.battlefield

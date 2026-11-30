@@ -35540,9 +35540,6 @@ def _private_eye_etb(gs, card):
 def _case_locked_hothouse_etb(gs, card):
     """'Play extra land each turn. To solve: control 7+ lands -- get free green spells.'
     ETB proxy: +1 mana (extra land play)."""
-    # ponytail: GameState has one land_played flag, no drop counter. Re-opening
-    # the drop gives the extra land only on the turn this enters.
-    gs.land_played = False
     gs._log("  Case of the Locked Hothouse ETB: extra land-play active")
 
 def _agency_outfitter_etb(gs, card):
@@ -36433,9 +36430,6 @@ def _zodiark_etb(gs, card):
 
 def _zell_etb(gs, card):
     """'Play extra land each turn. +1/+0 per land.' ETB proxy: extra land play + +3."""
-    # ponytail: GameState has one land_played flag, no drop counter. Re-opening
-    # the drop gives the extra land only on the turn this enters.
-    gs.land_played = False
     card.counters = (card.counters or 0) + 3
     gs._log("  Zell ETB: extra land-play + +3/+0 (3 lands proxy)")
 

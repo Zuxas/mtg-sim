@@ -83,6 +83,7 @@ class TwoPlayerGameState:
         self.life_a   = 20
         self.mana_a   = 0
         self.land_played_a = False
+        self.lands_played_a = 0   # land plays used this turn
         self.damage_to_b = 0   # damage A has dealt to B
         self.noncreature_spells_a = 0  # noncreature spells cast this turn by A
         self.spells_cast_a = 0  # total spells cast this turn by A (High Noon lock)
@@ -94,6 +95,7 @@ class TwoPlayerGameState:
         self.life_b   = 20
         self.mana_b   = 0
         self.land_played_b = False
+        self.lands_played_b = 0   # land plays used this turn
         self.damage_to_a = 0   # damage B has dealt to A
         self.noncreature_spells_b = 0  # noncreature spells cast this turn by B
         self.spells_cast_b = 0  # total spells cast this turn by B (High Noon lock)
@@ -336,11 +338,11 @@ def _simple_play_turn(gs: TwoPlayerGameState, player: str, apl=None):
             if for_player == "a":
                 on_play = gs.on_play
                 hand, bf, gy, lib = gs.hand_a, gs.bf_a, gs.gy_a, gs.lib_a
-                life, land_played = gs.life_a, gs.land_played_a
+                life, land_played = gs.life_a, gs.lands_played_a
             else:
                 on_play = not gs.on_play
                 hand, bf, gy, lib = gs.hand_b, gs.bf_b, gs.gy_b, gs.lib_b
-                life, land_played = gs.life_b, gs.land_played_b
+                life, land_played = gs.life_b, gs.lands_played_b
             v = _PhaseView(mainboard=[], on_play=on_play)
             v.turn              = gs.turn
             v.zones.hand        = hand   # list aliased — mutations propagate
@@ -348,7 +350,7 @@ def _simple_play_turn(gs: TwoPlayerGameState, player: str, apl=None):
             v.zones.graveyard   = gy
             v.zones.library     = lib
             v.life              = life
-            v.land_played       = land_played
+            v.lands_played_this_turn = land_played
             # R4 (gated): alias this player's PERSISTENT exile so warp-exiled
             # cards survive across turns/views and cast_spell_from_warp_exile
             # can find them (it requires `card in self.zones.exile`). Gate OFF
@@ -401,10 +403,12 @@ def _simple_play_turn(gs: TwoPlayerGameState, player: str, apl=None):
         # Sync back — APL may have played a land this turn; also sync spell counts
         if player == "a":
             gs.land_played_a = view.land_played
+            gs.lands_played_a = view.lands_played_this_turn
             gs.noncreature_spells_a = getattr(view, 'noncreature_spells_this_turn', 0)
             gs.spells_cast_a = getattr(view, 'spells_cast_this_turn', 0)
         else:
             gs.land_played_b = view.land_played
+            gs.lands_played_b = view.lands_played_this_turn
             gs.noncreature_spells_b = getattr(view, 'noncreature_spells_this_turn', 0)
             gs.spells_cast_b = getattr(view, 'spells_cast_this_turn', 0)
         # Life and damage back to the match state (#23). The view is fresh, so
@@ -436,8 +440,10 @@ def _simple_play_turn(gs: TwoPlayerGameState, player: str, apl=None):
         mana += 1
         if player == "a":
             gs.land_played_a = True
+            gs.lands_played_a = 1
         else:
             gs.land_played_b = True
+            gs.lands_played_b = 1
 
     # Play creatures by CMC order
     mana_left = mana
@@ -637,12 +643,12 @@ def _run_post_combat_phase(gs: TwoPlayerGameState, player: str, apl):
     if player == "a":
         on_play = gs.on_play
         hand, bf, gy, lib = gs.hand_a, gs.bf_a, gs.gy_a, gs.lib_a
-        life, land_played = gs.life_a, gs.land_played_a
+        life, land_played = gs.life_a, gs.lands_played_a
         prev_damage = gs.damage_to_b
     else:
         on_play = not gs.on_play
         hand, bf, gy, lib = gs.hand_b, gs.bf_b, gs.gy_b, gs.lib_b
-        life, land_played = gs.life_b, gs.land_played_b
+        life, land_played = gs.life_b, gs.lands_played_b
         prev_damage = gs.damage_to_a
 
     view = _PhaseView(mainboard=[], on_play=on_play)
@@ -652,7 +658,7 @@ def _run_post_combat_phase(gs: TwoPlayerGameState, player: str, apl):
     view.zones.graveyard   = gy
     view.zones.library     = lib
     view.life              = life
-    view.land_played       = land_played
+    view.lands_played_this_turn = land_played
     view.damage_dealt      = prev_damage
     # Sync spell counters (High Noon needs persistence across views)
     if player == "a":
@@ -1502,6 +1508,7 @@ def _run_match_with_combo(
     for turn_num in range(1, max_turns + 1):
         gs.turn = turn_num
         gs.land_played_a = False
+        gs.lands_played_a = 0
 
         def _combo_kills() -> bool:
             if not combo_b.kills_on_turn(turn_num):
@@ -1615,13 +1622,13 @@ def _run_end_step_window(gs: TwoPlayerGameState, active_player: str,
     if reactive_player == "a":
         on_play = gs.on_play
         hand, bf, gy, lib = gs.hand_a, gs.bf_a, gs.gy_a, gs.lib_a
-        life, land_played = gs.life_a, gs.land_played_a
+        life, land_played = gs.life_a, gs.lands_played_a
         opp_hand, opp_bf, opp_gy, opp_lib = gs.hand_b, gs.bf_b, gs.gy_b, gs.lib_b
         opp_life = gs.life_b
     else:
         on_play = not gs.on_play
         hand, bf, gy, lib = gs.hand_b, gs.bf_b, gs.gy_b, gs.lib_b
-        life, land_played = gs.life_b, gs.land_played_b
+        life, land_played = gs.life_b, gs.lands_played_b
         opp_hand, opp_bf, opp_gy, opp_lib = gs.hand_a, gs.bf_a, gs.gy_a, gs.lib_a
         opp_life = gs.life_a
 
@@ -1632,7 +1639,7 @@ def _run_end_step_window(gs: TwoPlayerGameState, active_player: str,
     view.zones.graveyard   = gy
     view.zones.library     = lib
     view.life              = life
-    view.land_played       = land_played
+    view.lands_played_this_turn = land_played
     view.mana_pool = _land_pool(bf)   # reactive: full pool (see _turn_pool)
 
     opp_view = _PhaseView(mainboard=[], on_play=not on_play)
@@ -1671,10 +1678,12 @@ def _run_end_step_window(gs: TwoPlayerGameState, active_player: str,
     _sync_view(gs, reactive_player, view, loss_log)
     if reactive_player == "a":
         gs.land_played_a = view.land_played
+        gs.lands_played_a = view.lands_played_this_turn
         gs.spells_cast_a = getattr(view, 'spells_cast_this_turn', gs.spells_cast_a)
         gs.noncreature_spells_a = getattr(view, 'noncreature_spells_this_turn', gs.noncreature_spells_a)
     else:
         gs.land_played_b = view.land_played
+        gs.lands_played_b = view.lands_played_this_turn
         gs.spells_cast_b = getattr(view, 'spells_cast_this_turn', gs.spells_cast_b)
         gs.noncreature_spells_b = getattr(view, 'noncreature_spells_this_turn', gs.noncreature_spells_b)
 
@@ -1724,7 +1733,9 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
     for turn_num in range(1, max_turns + 1):
         gs.turn = turn_num
         gs.land_played_a = False
+        gs.lands_played_a = 0
         gs.land_played_b = False
+        gs.lands_played_b = 0
 
         # Untap all creatures (remove summoning sickness for T2+)
         if turn_num > 1:

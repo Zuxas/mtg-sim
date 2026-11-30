@@ -113,28 +113,35 @@ class MonoGreenLandfallStandardMatchAPL(MatchAPL):
         self.main_phase_match(gs, None)
 
     def main_phase_match(self, gs: GameState, opponent: GameState):
-        """Landfall: deploy creatures, play lands, sacrifice fetch lands."""
-        # 1. Play sacrifice lands first for extra landfall triggers later
-        self._play_land_if_able(gs)
-        gs.tap_lands()
+        """Landfall: payoffs first, then the land drop, then spend the new mana.
 
-        # 2. Removal on opponent's biggest creature
+        The land used to be played first, so a landfall creature cast this
+        turn never saw this turn's land: over a game Sazh's Chocobo saw 0.9
+        land drops and Mightform Harmonizer 0.3 (#134).
+        """
         if opponent:
             self._try_removal(gs, opponent)
+        gs.tap_lands()                 # mana from the lands already here
+        self._deploy(gs)
+        self._land_drops(gs)           # every payoff on the battlefield sees these
+        gs.tap_lands()
+        self._deploy(gs)               # spend what the new land added
+        self._auras_and_rest(gs, opponent)
 
-        # 3. Deploy mana dorks T1
+    def _deploy(self, gs: GameState):
+        # Mana dorks first
         for c in list(gs.zones.hand):
             if c.name == LLANOWAR_ELVES and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                 gs.cast_spell(c)
                 break
 
-        # 4. Earthbender Ascension (generates tokens on landfall)
+        # Earthbender Ascension (generates tokens on landfall)
         for c in list(gs.zones.hand):
             if c.name == EARTHBENDER_ASCENSION and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                 gs.cast_spell(c)
                 break
 
-        # 5. Sapling Nursery — Affinity for Forests ({1} less per Forest you
+        # Sapling Nursery — Affinity for Forests ({1} less per Forest you
         # control). At 6 Forests, base {6}{G}{G} costs just {G}{G} = 2 mana.
         # Set cost_reduction = Forest count on the pool, then cast, then reset
         # (per the affinity_match.py pattern).
@@ -150,7 +157,7 @@ class MonoGreenLandfallStandardMatchAPL(MatchAPL):
                 break
         gs.mana_pool.cost_reduction = prev_cr
 
-        # 6. Deploy landfall creatures by CMC
+        # Deploy landfall creatures by CMC
         for name in (BADGERMOLE_CUB, ICETILL_EXPLORER, SAZHS_CHOCOBO,
                      MIGHTFORM_HARMONIZER):
             for c in list(gs.zones.hand):
@@ -158,6 +165,7 @@ class MonoGreenLandfallStandardMatchAPL(MatchAPL):
                     gs.cast_spell(c)
                     break
 
+    def _auras_and_rest(self, gs: GameState, opponent: GameState):
         # 7. Meltstrider's Resolve — Aura "Enchant creature you control.
         # When this Aura enters, enchanted creature fights up to one
         # target creature an opp controls. Enchanted creature gets
@@ -238,6 +246,47 @@ class MonoGreenLandfallStandardMatchAPL(MatchAPL):
 
     def end_step_actions(self, gs, opponent):
         pass
+
+    def _land_drops(self, gs):
+        """The turn's land drop, a sacrifice land's second landfall, and
+        Icetill Explorer's additional drop (from hand, or a land from the
+        graveyard)."""
+        self._play_land_if_able(gs)
+        self._sacrifice_tunnels(gs)
+        explorer = any(c.name == ICETILL_EXPLORER for c in gs.zones.battlefield)
+        if explorer and gs.land_played and getattr(self, "_extra_drop_turn", None) != gs.turn:
+            extra = next((c for c in gs.zones.hand if c.is_land()), None)
+            if extra is None:
+                # "You may play lands from your graveyard."
+                extra = next((c for c in gs.zones.graveyard if c.is_land()), None)
+                if extra is not None:
+                    gs.zones.graveyard.remove(extra)
+                    gs.zones.hand.append(extra)
+            if extra is not None:
+                self._extra_drop_turn = gs.turn
+                gs.land_played = False          # the additional land play
+                gs.play_land(extra)
+                gs.land_played = True
+                self._sacrifice_tunnels(gs)
+
+    def _sacrifice_tunnels(self, gs):
+        """Escape Tunnel: {T}, sacrifice: search for a basic land, put it onto
+        the battlefield tapped. The engine treats it as an ordinary land, so
+        the second landfall is done here, as selesnya_landfall does."""
+        from engine.card_effects import on_landfall
+        for tunnel in [c for c in gs.zones.battlefield if c.name == ESCAPE_TUNNEL]:
+            basic = next((c for c in gs.zones.library
+                          if c.is_land() and "Basic" in (c.type_line or "")), None)
+            if basic is None:
+                return
+            gs.zones.battlefield.remove(tunnel)
+            gs.zones.graveyard.append(tunnel)
+            gs.zones.library.remove(basic)
+            gs.zones.battlefield.append(basic)
+            basic.tapped = True
+            basic.turn_entered = gs.turn
+            gs._log(f"  Escape Tunnel: sacrifice, fetch {basic.name} (tapped)")
+            on_landfall(gs)
 
     def _play_land_if_able(self, gs):
         """Prioritize sacrifice lands (Fabled Passage, etc.) for extra landfall."""

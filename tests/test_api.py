@@ -9,7 +9,8 @@ def test_list_decks():
     from api.sim_api import MTGSim
     sim = MTGSim(workers=1)
     decks = sim.list_decks()
-    assert len(decks) == 15, f"Expected 15 decks, got {len(decks)}"
+    # The list grows as decks are added; it had rotted at a hardcoded 15 (#133).
+    assert len(decks) >= 15, f"Expected at least 15 decks, got {len(decks)}"
     assert "Boros Energy" in decks
 
 def test_matchup():
@@ -38,8 +39,9 @@ def test_meta_solve():
     from api.sim_api import MTGSim
     sim = MTGSim(workers=4)
     meta = sim.meta_solve(n_per=50)
-    assert len(meta['rankings']) == 15
-    assert meta['rankings'][0]['deck'] == "Boros Energy"
+    # One ranking per deck; which deck is first is a result, not a contract.
+    assert len(meta['rankings']) == len(sim.list_decks())
+    assert "Boros Energy" in [r['deck'] for r in meta['rankings']]
     assert meta['total_games'] > 0
 
 if __name__ == '__main__':

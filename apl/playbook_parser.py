@@ -93,12 +93,29 @@ class PlaybookData:
 # HTML Parser
 # ---------------------------------------------------------------------------
 
+def _read_html(html_path: str) -> str:
+    """Read a playbook, following one "this page moved" redirect stub.
+
+    TeamResolve replaces an archived playbook with a tiny page whose
+    <link rel="canonical"> points at the new location; without this the
+    sim reads the stub and finds no sideboard plans (#128).
+    """
+    path = Path(html_path)
+    text = path.read_text(encoding="utf-8", errors="replace")
+    m = re.search(r'<meta http-equiv="refresh"[^>]*url=([^"\'>]+)', text)
+    if m and len(text) < 2000:
+        target = (path.parent / m.group(1)).resolve()
+        if target.is_file():
+            return target.read_text(encoding="utf-8", errors="replace")
+    return text
+
+
 def parse_playbook(html_path: str) -> PlaybookData:
     """Parse a single Team Resolve HTML playbook file."""
     if not BS4_AVAILABLE:
         raise ImportError("pip install beautifulsoup4")
 
-    text = Path(html_path).read_text(encoding="utf-8", errors="replace")
+    text = _read_html(html_path)
     soup = BeautifulSoup(text, "html.parser")
     pb   = PlaybookData(source_file=str(html_path))
 
@@ -399,7 +416,7 @@ def extract_sb_plans_from_html(html_path: str) -> list:
     if not BS4_AVAILABLE:
         return []
     
-    text = Path(html_path).read_text(encoding="utf-8", errors="replace")
+    text = _read_html(html_path)
     soup = BeautifulSoup(text, "html.parser")
     
     results = []

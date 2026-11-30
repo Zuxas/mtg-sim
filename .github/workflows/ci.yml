@@ -77,6 +77,8 @@ jobs:
         run: python tests/test_handler_keys_are_cards.py
       - name: No deck loses to a passive opponent (#136)
         run: python tests/test_passive_opponent.py
+      - name: Calibration against Pro Tour results does not get worse (#134)
+        run: python tests/test_calibration_pt.py
       - name: London mulligan
         run: python tests/test_london_mulligan.py
       - name: Playbook redirect stubs

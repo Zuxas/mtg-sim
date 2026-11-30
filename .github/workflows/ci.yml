@@ -67,6 +67,8 @@ jobs:
         run: python tests/test_determinism.py
       - name: Menace combat tests
         run: python tests/test_menace_combat.py
+      - name: Only creatures attack and block
+        run: python tests/test_noncreatures_do_not_fight.py
       - name: Deck files hold no newly banned cards
         run: python tests/test_deck_legality.py
       - name: APL/deck drift (#139)

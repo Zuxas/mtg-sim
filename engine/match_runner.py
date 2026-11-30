@@ -741,6 +741,19 @@ def _safe_toughness(card) -> int:
         return 1
 
 
+def _can_fight(card) -> bool:
+    """True for a permanent that can attack or block: a creature.
+
+    Combat used to admit every nonland permanent, and _safe_power turns a
+    missing power into 2, so Seam Rip, Amulet of Vigor and Stormchaser's
+    Talent attacked and blocked as 2/2s (about a third of all attackers).
+    """
+    types = (getattr(card, "type_line", "") or "").lower()
+    # ponytail: Vehicles keep attacking uncrewed, as before; there is no crew
+    # model. Add one, then drop the "vehicle" clause.
+    return card.has(Tag.CREATURE) or "creature" in types or "vehicle" in types
+
+
 def _legal_blockers(atk, blockers):
     """Filter blockers list to those legally able to block `atk` per
     evasion keywords. Returns a new list (does not mutate input).
@@ -1044,23 +1057,27 @@ def _resolve_combat(gs: TwoPlayerGameState, attacker: str):
     if attacker == "a":
         attackers = [c for c in gs.bf_a
                      if not c.is_land()
+                     and _can_fight(c)
                      and KWTag.DEFENDER not in c.tags
                      and _pw_blockable(c)
                      and (not getattr(c, 'summoning_sickness', False)
                           or KWTag.HASTE in c.tags)]
         blockers  = [c for c in gs.bf_b
                      if not c.is_land()
+                     and _can_fight(c)
                      and not getattr(c, 'tapped_from_attack', False)
                      and _pw_blockable(c)]
     else:
         attackers = [c for c in gs.bf_b
                      if not c.is_land()
+                     and _can_fight(c)
                      and KWTag.DEFENDER not in c.tags
                      and _pw_blockable(c)
                      and (not getattr(c, 'summoning_sickness', False)
                           or KWTag.HASTE in c.tags)]
         blockers  = [c for c in gs.bf_a
                      if not c.is_land()
+                     and _can_fight(c)
                      and not getattr(c, 'tapped_from_attack', False)
                      and _pw_blockable(c)]
 

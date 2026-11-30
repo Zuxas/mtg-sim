@@ -67,6 +67,12 @@ jobs:
         run: python tests/test_determinism.py
       - name: Menace combat tests
         run: python tests/test_menace_combat.py
+      - name: London mulligan
+        run: python tests/test_london_mulligan.py
+      - name: Playbook redirect stubs
+        run: python tests/test_playbook_redirect.py
+      - name: Card copy isolation
+        run: python tests/test_card_copy_isolation.py
       - name: Handler sweep (every ETB/spell handler must not raise)
         run: python tests/test_handler_sweep.py
       - name: Report failure

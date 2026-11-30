@@ -1010,7 +1010,6 @@ _ETB_HANDLERS.update({
     "Abhorrent Oculus":         _abhorrent_oculus_etb,
     "Ardyn, the Usurper":       _ardyn_etb,
     "Cecil, Dark Knight":       _cecil_etb,
-    "Abrupt Inquiry":           _abrupt_inquiry_etb,
     "Awaken the Honored Dead":  _awaken_honored_dead_etb,
 })
 
@@ -17040,7 +17039,6 @@ _ETB_HANDLERS.update({
     "Hexdrinker":             _hexdrinker_etb,
     "Horror of the Broken Lands": _horror_of_broken_lands_etb,
     "Jirina, Dauntless General": _jirina_etb,
-    "Kinetic Hellion":        _kinetic_hellion_etb,
     "Ledger Shredder":        _ledger_shredder_etb,
     "Mantis Rider":           _mantis_rider_etb,
     "Meddling Mage":          _meddling_mage_etb,

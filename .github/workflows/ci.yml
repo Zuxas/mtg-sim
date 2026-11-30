@@ -71,6 +71,10 @@ jobs:
         run: python tests/test_london_mulligan.py
       - name: Playbook redirect stubs
         run: python tests/test_playbook_redirect.py
+      - name: sim_bridge APL path
+        run: python tests/test_sim_bridge_apl_path.py
+      - name: Split-card handlers
+        run: python tests/test_split_card_handlers.py
       - name: Card copy isolation
         run: python tests/test_card_copy_isolation.py
       - name: Oracle gate baseline classifier

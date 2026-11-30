@@ -208,11 +208,15 @@ def get_kill_distribution(deck_name, archetype="", mainboard=None, n_sim=5000):
     if not mainboard:
         mainboard = _try_load_deck(deck_name)
 
-    # 1. Hand-tuned APL
-    if mainboard and arch_key in APL_REGISTRY:
+    # 1. Hand-tuned APL. get_apl() normalises the name and builds the instance;
+    # the old lookup used a spaced key and called the registry tuple, so this
+    # path never ran and every deck fell through to the clock table (#129).
+    from apl import get_apl
+    apl_instance = get_apl(arch_key) or get_apl(deck_name) if mainboard else None
+    if apl_instance is not None:
         try:
             from engine.runner import run_simulation
-            results = run_simulation(APL_REGISTRY[arch_key](), mainboard, n=n_sim, on_play=True)
+            results = run_simulation(apl_instance, mainboard, n=n_sim, on_play=True)
             dist = results.kill_turn_distribution()
             if dist:
                 print(f"  [{deck_name}] APL sim (avg T{avg_kill_turn(dist):.1f})")

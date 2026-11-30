@@ -12,12 +12,14 @@ refresh data/rules_reference/scryfall_oracle_cards.json, prune any entries the
 snapshot now reflects on its own.
 """
 
-LAST_UPDATED = "2026-11-30"  # removed Mox Opal and Faithless Looting: both unbanned 2024-12, legal per Scryfall
+LAST_UPDATED = "2026-11-30"  # WotC B&R 2026-11-30: Modern -Broodscale -Rumble; Pioneer -Walker -Cub -Dispute -Rage, +Amalia
 SOURCE = "WotC Banned & Restricted announcements; cross-checked vs scryfall legalities map"
 
 # Modern banned list (override layer; high-confidence recent + format-defining bans).
 MODERN_BANNED = {
     # --- recent, most likely to lag a stale snapshot ---
+    "Basking Broodscale",         # banned 2026-11-30
+    "Malevolent Rumble",          # banned 2026-11-30
     "Nadu, Winged Wisdom",        # banned 2024-08
     "Grief",                      # banned 2024-08
     "Fury",                       # banned 2024-08
@@ -32,9 +34,20 @@ MODERN_BANNED = {
     "Mycosynth Lattice",
 }
 
+# Pioneer override layer: only what a stale snapshot would miss.
+# (Amalia Benavides Aguirre was UNBANNED 2026-11-30; a snapshot older than
+# that still marks it banned, which this override cannot undo.)
+PIONEER_BANNED = {
+    "Wildgrowth Walker",          # banned 2026-11-30
+    "Badgermole Cub",             # banned 2026-11-30
+    "Academic Dispute",           # banned 2026-11-30
+    "Monstrous Rage",             # banned 2026-11-30
+}
+
 # Format suffix (decks/*_<fmt>.txt) -> override ban set.
 BANNED_BY_FORMAT = {
     "modern": MODERN_BANNED,
+    "pioneer": PIONEER_BANNED,
 }
 
 

@@ -53,6 +53,16 @@ def _play_all(gs):
     return n
 
 
+def _play_gy(gs):
+    """Play graveyard lands until the engine refuses."""
+    n = 0
+    with contextlib.redirect_stdout(io.StringIO()):
+        while any(c.is_land() for c in gs.zones.graveyard) and gs.play_land(
+                next(c for c in gs.zones.graveyard if c.is_land())):
+            n += 1
+    return n
+
+
 def test_one_land_a_turn():
     gs = _gs()
     assert _play_all(gs) == 1 and gs.land_played
@@ -139,6 +149,50 @@ def test_a_fetched_land_is_put_onto_the_battlefield_not_played():
         assert gs.play_land(fetch)
     assert gs.lands_played_this_turn == 1
     assert sum(1 for c in gs.zones.battlefield if c.is_land()) == 1
+
+
+GY_LANDS = "You may play lands from your graveyard."
+ICETILL = EXTRA_ONE + "\n" + GY_LANDS + "\nLandfall - Whenever a land you control enters, mill a card."
+
+
+def test_lands_in_the_graveyard_are_playable_only_with_permission():
+    gs = _gs(lands_in_hand=0)
+    gs.zones.graveyard = [_forest()]
+    assert gs.playable_lands() == [] and _play_gy(gs) == 0
+    gs = _gs(_permanent("Crucible of Worlds", GY_LANDS), lands_in_hand=0)
+    gs.zones.graveyard = [_forest(), _forest()]
+    assert _play_gy(gs) == 1                                   # still one play a turn
+    assert len(gs.zones.graveyard) == 1 and gs.zones.count_lands_in_play() == 1
+
+
+def test_a_played_graveyard_land_gives_mana_and_landfall():
+    icetill = _permanent("Icetill Explorer", ICETILL)
+    gs = _gs(icetill, lands_in_hand=0)
+    gs.zones.graveyard = [_forest(), _forest()]
+    library = len(gs.zones.library)
+    assert _play_gy(gs) == 2                                   # Icetill: two plays, both from the graveyard
+    assert gs.mana_pool.total() == 2
+    assert len(gs.zones.library) == library - 2                # its landfall milled once per land
+
+
+def test_a_fetch_comes_back_from_the_graveyard_each_turn():
+    gs = _gs(_permanent("Icetill Explorer", ICETILL), lands_in_hand=0)
+    fetch = Card(name="Fabled Passage", mana_cost="", cmc=0, type_line="Land")
+    fetch.tags = {Tag.LAND}
+    gs.zones.hand = [fetch]
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert gs.play_land(fetch) and fetch in gs.zones.graveyard
+        assert gs.play_land(fetch) and fetch in gs.zones.graveyard     # second play, same turn
+        assert not gs.play_land(fetch)                                  # no third
+    assert gs.zones.count_lands_in_play() == 2
+
+
+def test_a_conditional_graveyard_permission_is_not_granted():
+    siege = _permanent("Glacierwood Siege", "* Sultai - You may play lands from your graveyard.")
+    desert = _permanent("Hazezon, Shaper of Sand", "You may play Desert lands from your graveyard.")
+    gs = _gs(siege, desert, lands_in_hand=0)
+    gs.zones.graveyard = [_forest()]
+    assert not gs.lands_from_graveyard() and _play_gy(gs) == 0
 
 
 def test_the_old_flag_still_works():

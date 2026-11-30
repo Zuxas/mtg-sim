@@ -52,9 +52,11 @@ from mismodeled_matchups import lookup
 
 for name in ("Izzet Lessons", "izzetlesson", "izzetlessons", "Jeskai Lute Control", "jeskailute"):
     assert lookup(name) and lookup(name)["direction"] == "UNUSABLE", name
-for name in ("Izzet Prowess", "izzetprowessstandard", "Izzet Spellementals",
+for name in ("Izzet Prowess", "izzetprowessstandard",
              "Jeskai Control", "jeskaicontrol", "Jeskai Blink"):
     assert lookup(name) is None, name
+# Spellementals has its own flag (underpowered), not the Lessons one
+assert lookup("Izzet Spellementals")["direction"] != "UNUSABLE"
 print("lessons flagged: OK")
 
 # #139: a deck run by another archetype's APL is flagged on its exact name only.

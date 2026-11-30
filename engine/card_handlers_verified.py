@@ -1976,24 +1976,25 @@ def _earthbender_ascension_etb(gs, card):
     'When this enchantment enters, earthbend 2. Then search your
      library for a basic land card, put it onto the battlefield
      tapped, then shuffle.
-     Landfall — quest counter; at 4 quests, +1/+1 counter on target
-     creature with trample EOT.'
+     Landfall — quest counter; at four or more, +1/+1 counter on target
+     creature, trample until end of turn.' (Landfall: LANDFALL_QUEST.)
 
-    BUG FIX 2026-05-07: previous handler did `gs.damage_dealt += 2`
-    on ETB. That was wrong -- earthbend 2 makes an animated 2/2 LAND
-    with summoning sickness; damage requires a future attack. The
-    landfall quest pump (at 4 quests, +1/+1 + trample to a creature)
-    is also not modeled (no LANDFALL_QUEST registry exists in the
-    engine despite the docstring claim).
-
-    Conservative model: only credit ramp (basic land tapped, +1 mana
-    next turn). Skip the earthbend-2 immediate damage and the
-    landfall-quest pump. This UNDER-models EA but avoids the
-    over-credit that previously gave Selesnya/MGL Landfall opponents
-    free damage on cast."""
-    gs.mana_pool.flex += 1  # search basic land tapped (real ramp value)
-    gs._log("  Earthbender Ascension ETB: ramp +1 mana (earthbend 2 + "
-            "landfall quest not modeled -- under-credit)")
+    The basic enters tapped: no mana this turn, and it is a landfall
+    (the Ascension is already out, so it gets its first quest counter).
+    This used to add a mana to the pool on the spot instead.
+    ponytail: earthbend 2 (a land becomes a 2/2 haste creature) is not
+    modeled; animated lands do not fight in this engine."""
+    basic = next((c for c in gs.zones.library
+                  if c.is_land() and "basic" in (c.type_line or "").lower()), None)
+    if basic is None:
+        return
+    gs.zones.library.remove(basic)
+    gs.zones.battlefield.append(basic)
+    basic.tapped = True
+    basic.turn_entered = gs.turn
+    gs._log(f"  Earthbender Ascension ETB: {basic.name} onto the battlefield tapped")
+    from engine.card_effects import on_landfall
+    on_landfall(gs)
 
 
 def _glacial_dragonhunt_spell(gs, card):

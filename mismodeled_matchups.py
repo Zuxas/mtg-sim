@@ -85,9 +85,16 @@ MISMODELED_MATCHUPS = {
                "6.5 cards having cast about 2 spells (Solitude never; a sweeper once in 8 games). "
                "Every deck beats it, so the cell says nothing about the real matchup.",
     },
+    "izzet spellementals": {
+        "direction": "UNDERPOWERED / UNVALIDATED",
+        "sim": "wins 6% of games vs Izzet Prowess, ~25% vs either Landfall deck",
+        "truth": "PT Secrets of Strixhaven: 55% of matches vs Prowess, 39-50% vs Landfall",
+        "why": "loses to every creature deck by far more than its real results; cause not yet "
+               "found. See issue #176.",
+    },
     "landfall": {
         "direction": "UNDERPOWERED / UNVALIDATED",
-        "sim": "Izzet Prowess wins ~76% of games vs Selesnya Landfall, ~86% vs Mono-Green Landfall",
+        "sim": "Izzet Prowess wins ~74% of games vs Selesnya Landfall, ~82% vs Mono-Green Landfall",
         "truth": "PT Secrets of Strixhaven: Prowess wins 37% of matches against each",
         "why": "the Landfall decks play one land a turn (Icetill Explorer's extra land and its "
                "lands-from-graveyard are not modeled), their APLs play a fetch first even when it "

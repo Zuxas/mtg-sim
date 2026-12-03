@@ -78,13 +78,14 @@ class ManaPool:
     G: int = 0
     C: int = 0     # colorless / generic
     flex: int = 0  # any-color mana (Cavern, Ziggurat, Unclaimed Territory)
+    treasure: int = 0  # any-color mana from Treasures: spent last, and never for {C}
     cost_reduction: int = 0  # generic cost reduction (affinity, delve, domain, convoke)
     phyrexian_life_ok: bool = True  # APL switch: False = Phyrexian pips must be paid with mana
     life_paid: int = 0       # life owed for Phyrexian pips by the last pay()
     life_available: int = None  # player's life, set by GameState.pay_mana; None = not checked
 
     def total(self) -> int:
-        return self.W + self.U + self.B + self.R + self.G + self.C + self.flex
+        return self.W + self.U + self.B + self.R + self.G + self.C + self.flex + self.treasure
 
     def add(self, color: str, amount: int = 1):
         color = color.upper()
@@ -160,7 +161,7 @@ class ManaPool:
         exceeds `life_available`.
         """
         left = dict(W=self.W, U=self.U, B=self.B, R=self.R, G=self.G,
-                    C=self.C, flex=self.flex)
+                    C=self.C, flex=self.flex, treasure=self.treasure)
         if not mana_cost:
             req = {"generic": int(cmc)}
         else:
@@ -168,7 +169,7 @@ class ManaPool:
 
         def take(color):
             """Spend one mana for a pip of `color`: that color, else flex."""
-            for src in (color, "flex"):
+            for src in (color, "flex", "treasure"):
                 if left[src] > 0:
                     left[src] -= 1
                     return True
@@ -190,9 +191,9 @@ class ManaPool:
         if hybrids:
             (first, second), rest = hybrids[0], hybrids[1:]
             if first == "2":                 # {2/X}: X, flex, or two generic
-                options = [second, "flex", None]
+                options = [second, "flex", "treasure", None]
             else:                            # {A/B}: try the color we have more of first
-                options = sorted((first, second), key=lambda c: -left[c]) + ["flex"]
+                options = sorted((first, second), key=lambda c: -left[c]) + ["flex", "treasure"]
             for src in options:
                 if src is None:
                     plan = self._plan_rest(dict(left), generic + 2, rest, phyrexian)
@@ -207,7 +208,7 @@ class ManaPool:
             return None
 
         def take(color):
-            for src in (color, "flex"):
+            for src in (color, "flex", "treasure"):
                 if left[src] > 0:
                     left[src] -= 1
                     return True
@@ -225,7 +226,7 @@ class ManaPool:
             else:
                 unpaid.append(colors)
 
-        for src in ("flex", "C", "W", "U", "B", "R", "G"):   # same order as before
+        for src in ("flex", "C", "W", "U", "B", "R", "G", "treasure"):   # Treasures last
             use = min(left[src], generic)
             left[src] -= use
             generic -= use
@@ -234,7 +235,7 @@ class ManaPool:
 
         life = 0
         for colors in unpaid:
-            if not any(left[c] > 0 and take(c) for c in colors) and not (left["flex"] > 0 and take(colors[0])):
+            if not any(left[c] > 0 and take(c) for c in colors) and not (left["flex"] + left["treasure"] > 0 and take(colors[0])):
                 if not self.phyrexian_life_ok:
                     return None
                 life += 2
@@ -277,7 +278,7 @@ class ManaPool:
         return True
 
     def empty(self):
-        self.W = self.U = self.B = self.R = self.G = self.C = self.flex = 0
+        self.W = self.U = self.B = self.R = self.G = self.C = self.flex = self.treasure = 0
         self.cost_reduction = 0  # reset per-turn cost modifiers
 
     def __repr__(self):

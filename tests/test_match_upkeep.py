@@ -123,7 +123,8 @@ def test_treasures_are_not_cashed_in_at_upkeep_in_a_match():
     treasure = _card("Treasure Token", "Token Artifact - Treasure")
     gs = _match([treasure])
     _turn(gs)
-    assert treasure in gs.bf_a and gs.apl_a.mana == 0
+    assert treasure in gs.bf_a
+    assert gs.apl_a.mana == 1, "it counts as mana for the turn (tests/test_match_treasures.py)"
 
 
 def test_the_goldfish_still_cashes_treasures_in():

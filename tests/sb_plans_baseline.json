@@ -1,0 +1,273 @@
+{
+ "azoriusaggro": {
+  "SB_PLANS/aggro": 4,
+  "SB_PLANS/control": 4,
+  "SB_PLANS/ramp": 4,
+  "SB_PLANS/tempo": 4
+ },
+ "azoriusblink": {
+  "SB_PLANS/aggro": 8,
+  "SB_PLANS/combo": 10,
+  "SB_PLANS/control": 6,
+  "SB_PLANS/ramp": 8,
+  "SB_PLANS/tempo": 8
+ },
+ "azoriushighnoon": {
+  "SB_PLANS/aggro": 4,
+  "SB_PLANS/combo": 2,
+  "SB_PLANS/control": 4,
+  "SB_PLANS/ramp": 6,
+  "SB_PLANS/tempo": 4
+ },
+ "azoriustempo": {
+  "SB_PLANS/aggro": 6,
+  "SB_PLANS/tempo": 6
+ },
+ "bantairbending": {
+  "SB_PLANS/combo": 2,
+  "SB_PLANS/control": 6,
+  "SB_PLANS/midrange": 4,
+  "SB_PLANS/ramp": 2
+ },
+ "bantrhythm": {
+  "SB_PLANS/aggro": 6,
+  "SB_PLANS/combo": 10,
+  "SB_PLANS/control": 10,
+  "SB_PLANS/ramp": 8,
+  "SB_PLANS/tempo": 10
+ },
+ "borosdiscard": {
+  "SB_PLANS/aggro": 4,
+  "SB_PLANS/combo": 12,
+  "SB_PLANS/control": 10,
+  "SB_PLANS/ramp": 4,
+  "SB_PLANS/tempo": 10
+ },
+ "dimirexcruciator": {
+  "SB_PLANS/aggro": 14,
+  "SB_PLANS/combo": 18,
+  "SB_PLANS/control": 14,
+  "SB_PLANS/midrange": 8,
+  "SB_PLANS/tempo": 12
+ },
+ "dimirmidrangestd": {
+  "SB_PLANS/aggro": 12,
+  "SB_PLANS/combo": 14,
+  "SB_PLANS/control": 8,
+  "SB_PLANS/midrange": 8,
+  "SB_PLANS/tempo": 10
+ },
+ "dimiroculus": {
+  "SB_PLANS/aggro": 14,
+  "SB_PLANS/combo": 18,
+  "SB_PLANS/control": 14,
+  "SB_PLANS/midrange": 8,
+  "SB_PLANS/tempo": 12
+ },
+ "domainramp": {
+  "SB_PLANS/aggro": 8,
+  "SB_PLANS/combo": 10,
+  "SB_PLANS/control": 8,
+  "SB_PLANS/ramp": 10,
+  "SB_PLANS/tempo": 8
+ },
+ "doomsday": {
+  "SB_PLANS/aggro": 12,
+  "SB_PLANS/combo": 12,
+  "SB_PLANS/control": 12,
+  "SB_PLANS/ramp": 8,
+  "SB_PLANS/tempo": 8
+ },
+ "esperpixie": {
+  "SB_PLANS/aggro": 8,
+  "SB_PLANS/combo": 4,
+  "SB_PLANS/control": 2,
+  "SB_PLANS/ramp": 8
+ },
+ "fivecolorrhythm": {
+  "SB_PLANS/aggro": 10,
+  "SB_PLANS/combo": 14,
+  "SB_PLANS/control": 10,
+  "SB_PLANS/ramp": 12,
+  "SB_PLANS/tempo": 10
+ },
+ "fourcolorcontrol": {
+  "SB_PLANS/aggro": 12,
+  "SB_PLANS/combo": 20,
+  "SB_PLANS/control": 18,
+  "SB_PLANS/ramp": 12,
+  "SB_PLANS/tempo": 12
+ },
+ "fourcolorelemental": {
+  "SB_PLANS/aggro": 6,
+  "SB_PLANS/combo": 10,
+  "SB_PLANS/control": 4,
+  "SB_PLANS/ramp": 8,
+  "SB_PLANS/tempo": 8
+ },
+ "grixiselementals": {
+  "SB_PLANS/aggro": 8,
+  "SB_PLANS/combo": 10,
+  "SB_PLANS/control": 10,
+  "SB_PLANS/ramp": 10,
+  "SB_PLANS/tempo": 8
+ },
+ "izzetblink": {
+  "SB_PLANS/aggro": 10,
+  "SB_PLANS/combo": 12,
+  "SB_PLANS/control": 10,
+  "SB_PLANS/ramp": 10,
+  "SB_PLANS/tempo": 10
+ },
+ "izzetcontrol": {
+  "SB_PLANS/aggro": 6,
+  "SB_PLANS/combo": 4,
+  "SB_PLANS/control": 8,
+  "SB_PLANS/ramp": 6,
+  "SB_PLANS/tempo": 4
+ },
+ "izzetlesson": {
+  "SB_PLANS/aggro": 2,
+  "SB_PLANS/combo": 1,
+  "SB_PLANS/control": 2,
+  "SB_PLANS/tempo": 2
+ },
+ "izzetlooting": {
+  "SB_PLANS/aggro": 2,
+  "SB_PLANS/ramp": 1
+ },
+ "izzetlootingmcnamara": {
+  "MATCHUP_SB_PLANS/azoriustempo": 4,
+  "MATCHUP_SB_PLANS/izzetlesson": 4,
+  "MATCHUP_SB_PLANS/izzetlessons": 4,
+  "MATCHUP_SB_PLANS/izzetprowessstandard": 6,
+  "MATCHUP_SB_PLANS/izzetprowessstandardtokyo": 6,
+  "MATCHUP_SB_PLANS/izzetspellementals": 4,
+  "MATCHUP_SB_PLANS/jeskaicontrol": 10,
+  "MATCHUP_SB_PLANS/monogreenaggro": 8,
+  "MATCHUP_SB_PLANS/monogreenlandfall": 14,
+  "MATCHUP_SB_PLANS/monoredaggro": 8,
+  "MATCHUP_SB_PLANS/selesnyalandfall": 8,
+  "MATCHUP_SB_PLANS/sultaireanimator": 4,
+  "SB_PLANS/aggro": 8,
+  "SB_PLANS/combo": 4,
+  "SB_PLANS/control": 4,
+  "SB_PLANS/ramp": 11,
+  "SB_PLANS/tempo": 6
+ },
+ "izzetlootingportland": {
+  "SB_PLANS/aggro": 2,
+  "SB_PLANS/ramp": 1
+ },
+ "izzetmaestro": {
+  "SB_PLANS/aggro": 10,
+  "SB_PLANS/combo": 10,
+  "SB_PLANS/control": 10,
+  "SB_PLANS/ramp": 12,
+  "SB_PLANS/tempo": 12
+ },
+ "izzetspellementals": {
+  "SB_PLANS/aggro": 4,
+  "SB_PLANS/combo": 8,
+  "SB_PLANS/control": 4,
+  "SB_PLANS/ramp": 6,
+  "SB_PLANS/tempo": 6
+ },
+ "jeskaicontrol": {
+  "SB_PLANS/aggro": 12,
+  "SB_PLANS/combo": 16,
+  "SB_PLANS/control": 16,
+  "SB_PLANS/ramp": 12,
+  "SB_PLANS/tempo": 10
+ },
+ "jeskailute": {
+  "SB_PLANS/aggro": 12,
+  "SB_PLANS/combo": 18,
+  "SB_PLANS/control": 16,
+  "SB_PLANS/ramp": 12,
+  "SB_PLANS/tempo": 10
+ },
+ "jeskaioculus": {
+  "SB_PLANS/aggro": 10,
+  "SB_PLANS/combo": 18,
+  "SB_PLANS/control": 18,
+  "SB_PLANS/midrange": 10,
+  "SB_PLANS/tempo": 10
+ },
+ "mardudiscard": {
+  "SB_PLANS/aggro": 4,
+  "SB_PLANS/combo": 12,
+  "SB_PLANS/control": 10,
+  "SB_PLANS/ramp": 4,
+  "SB_PLANS/tempo": 10
+ },
+ "monogreenaggro": {
+  "SB_PLANS/aggro": 8,
+  "SB_PLANS/combo": 8,
+  "SB_PLANS/control": 4,
+  "SB_PLANS/midrange": 8,
+  "SB_PLANS/tempo": 8
+ },
+ "monogreenlandfall": {
+  "SB_PLANS/combo": 4,
+  "SB_PLANS/control": 4,
+  "SB_PLANS/midrange": 8,
+  "SB_PLANS/ramp": 2,
+  "SB_PLANS/tempo": 10
+ },
+ "ouroboroid": {
+  "SB_PLANS/aggro": 2,
+  "SB_PLANS/combo": 4,
+  "SB_PLANS/control": 4,
+  "SB_PLANS/ramp": 4,
+  "SB_PLANS/tempo": 2
+ },
+ "rakdosdiscard": {
+  "SB_PLANS/aggro": 4,
+  "SB_PLANS/combo": 10,
+  "SB_PLANS/control": 10,
+  "SB_PLANS/ramp": 8,
+  "SB_PLANS/tempo": 6
+ },
+ "roamingelementals": {
+  "SB_PLANS/aggro": 8,
+  "SB_PLANS/combo": 8,
+  "SB_PLANS/control": 6,
+  "SB_PLANS/midrange": 4,
+  "SB_PLANS/ramp": 8
+ },
+ "selesnyalandfall": {
+  "SB_PLANS/aggro": 6,
+  "SB_PLANS/combo": 10,
+  "SB_PLANS/control": 10,
+  "SB_PLANS/ramp": 6,
+  "SB_PLANS/tempo": 4
+ },
+ "selesnyarhythm": {
+  "SB_PLANS/aggro": 10,
+  "SB_PLANS/combo": 10,
+  "SB_PLANS/control": 10,
+  "SB_PLANS/ramp": 12,
+  "SB_PLANS/tempo": 12
+ },
+ "sultaicontrol": {
+  "SB_PLANS/aggro": 8,
+  "SB_PLANS/combo": 6,
+  "SB_PLANS/control": 2,
+  "SB_PLANS/ramp": 6,
+  "SB_PLANS/tempo": 8
+ },
+ "sultaireanimator": {
+  "SB_PLANS/aggro": 10,
+  "SB_PLANS/combo": 12,
+  "SB_PLANS/control": 10,
+  "SB_PLANS/ramp": 10,
+  "SB_PLANS/tempo": 10
+ },
+ "temurlute": {
+  "SB_PLANS/aggro": 2,
+  "SB_PLANS/combo": 2,
+  "SB_PLANS/control": 6,
+  "SB_PLANS/ramp": 2
+ }
+}

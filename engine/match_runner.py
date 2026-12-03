@@ -84,6 +84,7 @@ class TwoPlayerGameState:
         self.mana_a   = 0
         self.land_played_a = False
         self.lands_played_a = 0   # land plays used this turn
+        self.revolt_a = False      # a permanent of theirs left the battlefield this turn
         self.damage_to_b = 0   # damage A has dealt to B
         self.noncreature_spells_a = 0  # noncreature spells cast this turn by A
         self.spells_cast_a = 0  # total spells cast this turn by A (High Noon lock)
@@ -96,6 +97,7 @@ class TwoPlayerGameState:
         self.mana_b   = 0
         self.land_played_b = False
         self.lands_played_b = 0   # land plays used this turn
+        self.revolt_b = False      # a permanent of theirs left the battlefield this turn
         self.damage_to_a = 0   # damage B has dealt to A
         self.noncreature_spells_b = 0  # noncreature spells cast this turn by B
         self.spells_cast_b = 0  # total spells cast this turn by B (High Noon lock)
@@ -351,6 +353,7 @@ def _simple_play_turn(gs: TwoPlayerGameState, player: str, apl=None):
             v.zones.library     = lib
             v.life              = life
             v.lands_played_this_turn = land_played
+            v.revolt_this_turn = getattr(gs, 'revolt_' + player)
             # R4 (gated): alias this player's PERSISTENT exile so warp-exiled
             # cards survive across turns/views and cast_spell_from_warp_exile
             # can find them (it requires `card in self.zones.exile`). Gate OFF
@@ -404,11 +407,13 @@ def _simple_play_turn(gs: TwoPlayerGameState, player: str, apl=None):
         if player == "a":
             gs.land_played_a = view.land_played
             gs.lands_played_a = view.lands_played_this_turn
+            gs.revolt_a = view.revolt_this_turn
             gs.noncreature_spells_a = getattr(view, 'noncreature_spells_this_turn', 0)
             gs.spells_cast_a = getattr(view, 'spells_cast_this_turn', 0)
         else:
             gs.land_played_b = view.land_played
             gs.lands_played_b = view.lands_played_this_turn
+            gs.revolt_b = view.revolt_this_turn
             gs.noncreature_spells_b = getattr(view, 'noncreature_spells_this_turn', 0)
             gs.spells_cast_b = getattr(view, 'spells_cast_this_turn', 0)
         # Life and damage back to the match state (#23). The view is fresh, so
@@ -568,18 +573,18 @@ def _run_player_turn(gs: TwoPlayerGameState, player: str, apl,
         gs.life_b      -= dmg
         gs.life_a      += lifelink_gain
         gs.life_b      += defender_lifelink_gain
-        for c in attacker_lost: gs.bf_a.remove(c); gs.gy_a.append(c)
+        for c in attacker_lost: gs.bf_a.remove(c); gs.gy_a.append(c); gs.revolt_a = True
         for c in defender_lost:
-            _safe_remove(gs.bf_b, c, "bf_b"); gs.gy_b.append(c)
+            _safe_remove(gs.bf_b, c, "bf_b"); gs.gy_b.append(c); gs.revolt_b = True
     else:
         gs.damage_to_a += dmg
         gs.life_a      -= dmg
         gs.life_b      += lifelink_gain
         gs.life_a      += defender_lifelink_gain
         for c in attacker_lost:
-            _safe_remove(gs.bf_b, c, "bf_b"); gs.gy_b.append(c)
+            _safe_remove(gs.bf_b, c, "bf_b"); gs.gy_b.append(c); gs.revolt_b = True
         for c in defender_lost:
-            _safe_remove(gs.bf_a, c, "bf_a"); gs.gy_a.append(c)
+            _safe_remove(gs.bf_a, c, "bf_a"); gs.gy_a.append(c); gs.revolt_a = True
 
     # Cecil Darkness drawback (2026-05-08 audit fix):
     # "Whenever Cecil deals damage, you lose that much life."
@@ -659,6 +664,7 @@ def _run_post_combat_phase(gs: TwoPlayerGameState, player: str, apl):
     view.zones.library     = lib
     view.life              = life
     view.lands_played_this_turn = land_played
+    view.revolt_this_turn = getattr(gs, 'revolt_' + player)
     view.damage_dealt      = prev_damage
     # Sync spell counters (High Noon needs persistence across views)
     if player == "a":
@@ -1537,7 +1543,7 @@ def _run_match_with_combo(
         gs.life_b      -= dmg
         gs.life_a      += lifelink_gain
         gs.life_b      += defender_lifelink_gain
-        for c in a_lost: gs.bf_a.remove(c); gs.gy_a.append(c)
+        for c in a_lost: gs.bf_a.remove(c); gs.gy_a.append(c); gs.revolt_a = True
 
         if gs.life_b <= 0:
             result.won = True; result.kill_turn = turn_num
@@ -1558,6 +1564,7 @@ def _board_view(gs: TwoPlayerGameState, player: str):
     view.turn = gs.turn
     view.zones.battlefield = gs.bf_a if player == "a" else gs.bf_b
     view.zones.graveyard = gs.gy_a if player == "a" else gs.gy_b
+    view.revolt_this_turn = getattr(gs, "revolt_" + player)
     return view
 
 
@@ -1574,6 +1581,7 @@ def _cleanup_step(gs: TwoPlayerGameState) -> None:
     the opponent's turn must not keep the pump)."""
     for player in ("a", "b"):
         _board_view(gs, player)._cleanup_step()
+    gs.revolt_a = gs.revolt_b = False
 
 
 def _run_end_step(gs: TwoPlayerGameState, active_player: str,
@@ -1640,6 +1648,7 @@ def _run_end_step_window(gs: TwoPlayerGameState, active_player: str,
     view.zones.library     = lib
     view.life              = life
     view.lands_played_this_turn = land_played
+    view.revolt_this_turn = getattr(gs, 'revolt_' + reactive_player)
     view.mana_pool = _land_pool(bf)   # reactive: full pool (see _turn_pool)
 
     opp_view = _PhaseView(mainboard=[], on_play=not on_play)
@@ -1679,11 +1688,13 @@ def _run_end_step_window(gs: TwoPlayerGameState, active_player: str,
     if reactive_player == "a":
         gs.land_played_a = view.land_played
         gs.lands_played_a = view.lands_played_this_turn
+        gs.revolt_a = view.revolt_this_turn
         gs.spells_cast_a = getattr(view, 'spells_cast_this_turn', gs.spells_cast_a)
         gs.noncreature_spells_a = getattr(view, 'noncreature_spells_this_turn', gs.noncreature_spells_a)
     else:
         gs.land_played_b = view.land_played
         gs.lands_played_b = view.lands_played_this_turn
+        gs.revolt_b = view.revolt_this_turn
         gs.spells_cast_b = getattr(view, 'spells_cast_this_turn', gs.spells_cast_b)
         gs.noncreature_spells_b = getattr(view, 'noncreature_spells_this_turn', gs.noncreature_spells_b)
 

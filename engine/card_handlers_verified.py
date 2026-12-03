@@ -8905,14 +8905,12 @@ def _fatal_push_spell(gs, card):
     from engine.match_state import safe_power
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
-    # Revolt (a permanent left the battlefield under our control this turn)
-    # is not tracked yet -- there is no central leave-the-battlefield hook
-    # (#118). Use the base CMC<=2: strictly correct for the non-revolt case
-    # and never an illegal 3-4 MV kill. The revolt upside is the deferred
-    # follow-up once LTB tracking exists.
+    # Mana value 2 or less; 4 or less with revolt (#118). revolt_active()
+    # only knows some of the ways a permanent leaves, so it under-counts.
+    limit = 4 if gs.revolt_active() else 2
     targets = [c for c in opp.zones.battlefield
                if c.has(Tag.CREATURE) and not c.is_land()
-               and getattr(c, 'cmc', 99) <= 2]
+               and getattr(c, 'cmc', 99) <= limit]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c))
     opp.zones.battlefield.remove(t)

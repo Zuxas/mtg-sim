@@ -79,6 +79,8 @@ jobs:
         run: python tests/test_earthbender_ascension.py
       - name: A spell's own cost reduction is applied
         run: python tests/test_own_cost_reduction.py
+      - name: Fatal Push and revolt
+        run: python tests/test_revolt.py
       - name: Deck files hold no newly banned cards
         run: python tests/test_deck_legality.py
       - name: APL/deck drift (#139)

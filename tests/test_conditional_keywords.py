@@ -87,6 +87,24 @@ def test_bloodghast_haste_follows_opponent_life():
     assert KWTag.HASTE not in b.tags, "match opponent gained back above 10"
 
 
+def test_aven_heartstabber_needs_five_mana_values_in_the_graveyard():
+    text = ("Flying\nAs long as there are five or more mana values among cards in your "
+            "graveyard, this creature gets +2/+2 and has deathtouch.")
+    a = _creature("Aven Heartstabber", text, 1, 1)
+    assert KWTag.FLYING in a.tags and KWTag.DEATHTOUCH not in a.tags
+    gs = _gs(a)
+    yard = [Card(name="x", mana_cost="", cmc=v, type_line="Instant") for v in (0, 1, 1, 2, 3)]
+    gs.zones.graveyard = yard
+    gs._check_continuous()
+    assert a.power == "1" and KWTag.DEATHTOUCH not in a.tags, "four values"
+    yard.append(Card(name="x", mana_cost="", cmc=4, type_line="Instant"))
+    gs._check_continuous()
+    assert (a.power, a.toughness) == ("3", "3") and KWTag.DEATHTOUCH in a.tags
+    del yard[0]
+    gs._check_continuous()
+    assert (a.power, a.toughness) == ("1", "1") and KWTag.DEATHTOUCH not in a.tags
+
+
 def test_keyword_from_another_source_is_not_taken_away():
     w = _creature("Wildfire Wickerfolk", WICKER, 3, 2)
     w.tags.add(KWTag.TRAMPLE)                   # granted by something else

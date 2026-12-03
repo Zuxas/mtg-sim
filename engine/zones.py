@@ -81,7 +81,16 @@ class Zones:
         return [c for c in self.battlefield if c.has(*tags)]
 
     def play_from_hand(self, card: Card):
-        """Move a card from hand to battlefield."""
+        """Move a card from hand to battlefield.
+
+        A card that was cast for its impending cost earlier and went back to
+        hand is a new object now (CR 400.7): it is a creature again and has
+        no time counters. cast_impending() does not come through here; it
+        sets that state itself."""
+        if getattr(card, "_impending_creature", False):
+            card.tags.add(Tag.CREATURE)
+            card._impending_creature = False
+        card.time_counters = 0
         self.remove_from_hand(card)
         self.battlefield.append(card)
 

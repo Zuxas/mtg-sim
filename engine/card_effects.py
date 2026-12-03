@@ -500,9 +500,9 @@ def on_landfall(gs):
             # which the cleanup step takes back off. It used to stay for
             # the rest of the game, so each land compounded the last.
             from data.card import Tag as _Tag
+            # "target creature you control": the Harmonizer may double itself.
             friends = [x for x in gs.zones.battlefield
-                       if not x.is_land() and x.has(_Tag.CREATURE)
-                       and x is not c]
+                       if not x.is_land() and x.has(_Tag.CREATURE)]
             if friends:
                 target = max(friends, key=lambda x: x.effective_power())
                 bump = max(1, target.effective_power())

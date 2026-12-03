@@ -220,7 +220,16 @@ def _turn_pool(gs, player: str, untap: bool = False):
     attr = "pool_" + player
     pool = getattr(gs, attr, None)
     if untap or pool is None:
-        pool = _land_pool(gs.bf_a if player == "a" else gs.bf_b)
+        bf = gs.bf_a if player == "a" else gs.bf_b
+        pool = _land_pool(bf)
+        # Treasures are mana the player can spend this turn (#185). They go in
+        # their own bucket, spent after everything else; GameState.pay_mana
+        # sacrifices a marked token each time that bucket is drawn on, so an
+        # unneeded Treasure is still there next turn.
+        for c in bf:
+            if c.name == "Treasure Token":
+                c._in_pool = True
+                pool.treasure += 1
         setattr(gs, attr, pool)
     pool.cost_reduction = 0
     return pool

@@ -392,7 +392,8 @@ class GameState:
         # Goldfish shortcut, NOT an upkeep mechanic: Treasures are never held,
         # so sacrifice them all now for mana. The match loop does not do this
         # (mana does not carry from upkeep to main, and a real player holds
-        # them); Treasures give nothing in a match yet.
+        # them): there, match_runner._turn_pool counts them into the turn's
+        # mana and pay_mana sacrifices one each time its mana is spent.
         self.sacrifice_all_treasures()
         self._upkeep_step()
 
@@ -1359,10 +1360,23 @@ class GameState:
         The one place a real mana cost is paid: cast_spell, warp, counterspells
         and the reactive windows all come through here."""
         self.mana_pool.life_available = self.life
+        held = self.mana_pool.treasure
         if not self.mana_pool.pay(mana_cost, cmc):
             return False
         self.life -= self.mana_pool.life_paid
+        if self.mana_pool.treasure < held:
+            self._sacrifice_treasures(held - self.mana_pool.treasure)
         return True
+
+    def _sacrifice_treasures(self, n: int):
+        """Treasure mana was just spent: sacrifice that many of the Treasures
+        the pool counted (match_runner._turn_pool marks them). A token leaves
+        the game, it does not go to the graveyard."""
+        for token in [c for c in self.zones.battlefield
+                      if getattr(c, "_in_pool", False)][:n]:
+            self.zones.battlefield.remove(token)
+            self.permanent_left()
+            self._log("  Treasure sacrificed for mana")
 
     def tap_lands(self):
         """

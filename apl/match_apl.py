@@ -385,8 +385,9 @@ class MatchAPL(BaseAPL):
         because of Lord pumps / token synergies).
         """
         from engine.keywords import KWTag
+        from engine.match_runner import _can_fight
         eligible = [c for c in gs.zones.battlefield
-                    if not c.is_land()
+                    if not c.is_land() and _can_fight(c)
                     and not getattr(c, 'summoning_sickness', False)
                     and not getattr(c, 'tapped', False)]
         if not eligible:
@@ -398,7 +399,7 @@ class MatchAPL(BaseAPL):
 
         # Blockers opp has on the table
         opp_blockers = [c for c in opponent.zones.battlefield
-                        if not c.is_land()
+                        if not c.is_land() and _can_fight(c)
                         and not getattr(c, 'tapped', False)]
 
         # If opp has no blockers, attack with everything — free damage.
@@ -474,11 +475,13 @@ class MatchAPL(BaseAPL):
         Default: use optimal blocking algorithm.
         Returns {attacker_card: [blocker_cards]}.
         """
+        from engine.match_runner import _can_fight
         my_creatures = [c for c in gs.zones.battlefield
-                        if not c.is_land()
+                        if not c.is_land() and _can_fight(c)
                         and not getattr(c, 'tapped', False)]
         attacker_clock = 99
-        opp_creatures = [c for c in opponent.zones.battlefield if not c.is_land()]
+        opp_creatures = [c for c in opponent.zones.battlefield
+                         if not c.is_land() and _can_fight(c)]
         opp_power = sum(safe_power(c) for c in opp_creatures
                         if not getattr(c, 'summoning_sickness', False))
         if opp_power > 0:

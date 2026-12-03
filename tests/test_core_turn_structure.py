@@ -176,6 +176,56 @@ def test_a_combat_death_sets_revolt_for_its_controller_only():
     assert seen == {"attacker": True, "defender": False}, seen
 
 
+def test_only_creatures_attack_and_block():
+    # A pilot that returns every permanent, and one that blocks with every
+    # permanent: the engine keeps the creatures and drops the rest.
+    fought = {}
+    real = match_engine.resolve_combat
+    def spy(attackers, blocks, active, mgs):
+        fought["attackers"] = [a.name for a in attackers]
+        fought["blockers"] = [b.name for bl in blocks.values() for b in bl]
+        return real(attackers, blocks, active, mgs)
+    class Everything(Idle):
+        def main_phase_match(self, gs, opp):
+            if not gs.zones.battlefield:
+                bear = _card("Bear")
+                bear.summoning_sickness = False
+                gs.zones.battlefield += [bear, _card("Seam Rip", "Enchantment", None, None, tags=())]
+        def declare_attackers(self, gs, opp):
+            return list(gs.zones.battlefield)
+    class BlocksWithAll(Idle):
+        def main_phase_match(self, gs, opp):
+            if not gs.zones.battlefield:
+                gs.zones.battlefield += [_card("Wall", power="0", toughness="4"),
+                                         _card("Roiling Vortex", "Enchantment", None, None, tags=())]
+        def declare_blockers(self, gs, opp, attackers):
+            return {id(a): list(gs.zones.battlefield) for a in attackers}
+    deck = [_land() for _ in range(40)]
+    match_engine.resolve_combat = spy
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            match_engine.run_match(Everything(), deck, BlocksWithAll(), list(deck),
+                                   on_play=False, max_turns=1, seed=1)
+    finally:
+        match_engine.resolve_combat = real
+    assert fought == {"attackers": ["Bear"], "blockers": ["Wall"]}, fought
+
+
+def test_default_pilot_does_not_send_noncreatures():
+    from engine.game_state import GameState
+    with contextlib.redirect_stdout(io.StringIO()):
+        gs, opp = GameState([]), GameState([])
+    bear = _card("Bear")
+    bear.summoning_sickness = False
+    gs.zones.battlefield = [bear, _card("Seam Rip", "Enchantment", None, None, tags=())]
+    class Default(MatchAPL):
+        name = "d"
+        def keep(self, hand, mulligans, on_play): return True
+        def bottom(self, hand, n): return []
+        def main_phase(self, gs): pass
+    assert [c.name for c in Default().declare_attackers(gs, opp)] == ["Bear"]
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

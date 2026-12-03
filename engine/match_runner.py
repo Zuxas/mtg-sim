@@ -353,7 +353,7 @@ def _simple_play_turn(gs: TwoPlayerGameState, player: str, apl=None):
             v.zones.library     = lib
             v.life              = life
             v.lands_played_this_turn = land_played
-            v.revolt_this_turn = getattr(gs, 'revolt_' + player)
+            v.revolt_this_turn = getattr(gs, 'revolt_' + for_player)
             # R4 (gated): alias this player's PERSISTENT exile so warp-exiled
             # cards survive across turns/views and cast_spell_from_warp_exile
             # can find them (it requires `card in self.zones.exile`). Gate OFF
@@ -391,6 +391,20 @@ def _simple_play_turn(gs: TwoPlayerGameState, player: str, apl=None):
         # Hand-tuned MatchAPLs (BorosEnergyMatchAPL etc.) keep their own logic.
         match_apl = apl if isinstance(apl, MatchAPL) else RemovalAwareGoldfishAdapter(apl)
         loss_log = _watch(view, opp_view)
+
+        # Start of turn, once per player turn, before the first main phase
+        # (#184). GameState runs this in its own turn loop; the match loop
+        # never did, so Sagas did not advance, Aether Vial got no counters,
+        # Delver never flipped and Dragon's Rage Channeler never reached
+        # delirium. _upkeep_step() leaves out the goldfish Treasure shortcut.
+        phase = view.phase
+        try:
+            view._upkeep_step()
+        except Exception as e:
+            if os.environ.get("SIM_DEBUG"):
+                raise
+            print(f"  [WARN upkeep failed player={player} turn={gs.turn}: {e}]", file=sys.stderr)
+        view.phase = phase
 
         try:
             match_apl.main_phase_match(view, opp_view)
@@ -1058,6 +1072,14 @@ def _resolve_combat(gs: TwoPlayerGameState, attacker: str):
     are applied to each player's life by the caller.
     """
     from engine.keywords import KWTag
+
+    # Continuous abilities (delirium) are checked again as combat starts: the
+    # graveyard may have filled during the main phase, on either side.
+    for _p in ("a", "b"):
+        _v = _PhaseView(mainboard=[], on_play=True)
+        _v.zones.battlefield = getattr(gs, "bf_" + _p)
+        _v.zones.graveyard = getattr(gs, "gy_" + _p, [])   # unit tests build bare states
+        _v._check_continuous()
 
     # R5: when the loyalty gate is ON, a planeswalker must NOT be admitted to the
     # blocker pool (planeswalkers can't block) so the attack-the-walker branch can

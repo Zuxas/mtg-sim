@@ -377,7 +377,18 @@ class GameState:
         self._log(f"T{self.turn} — untap ({len(self.zones.lands_on_battlefield())} lands)")
 
     def _upkeep(self):
+        """Goldfish upkeep: the real upkeep step plus one shortcut."""
         self.phase = Phase.UPKEEP
+        # Goldfish shortcut, NOT an upkeep mechanic: Treasures are never held,
+        # so sacrifice them all now for mana. The match loop does not do this
+        # (mana does not carry from upkeep to main, and a real player holds
+        # them); Treasures give nothing in a match yet.
+        self.sacrifice_all_treasures()
+        self._upkeep_step()
+
+    def _upkeep_step(self):
+        """What actually happens at the start of the active player's turn.
+        Called by _upkeep() and by the match loop (#184)."""
         from engine.keywords import KWTag
         from engine.sagas import is_saga, tick_saga
         from engine.card_effects import reset_per_turn_effects
@@ -388,18 +399,13 @@ class GameState:
         if hasattr(self, "_pending_kumano_bonus"):
             self._pending_kumano_bonus = False
 
-        # Auto-sacrifice Treasure tokens for mana. Goldfish shortcut:
-        # we never hold treasures for later — tap them all at upkeep.
-        self.sacrifice_all_treasures()
-
+        # Sagas get their lore counter. (Rules: after the draw step, at the
+        # start of the precombat main phase; nothing happens in between here.)
         # Iterate over a snapshot — sagas can remove themselves from
         # battlefield during their final chapter.
         for card in list(self.zones.battlefield):
-            # Saga chapter tick — fires before per-card upkeep handlers
-            # so chapter effects land on the same turn they become due.
             if is_saga(card):
                 tick_saga(card, self)
-                continue
 
         for card in self.zones.battlefield:
             # Aether Vial: +1 counter each upkeep
@@ -421,8 +427,18 @@ class GameState:
                     card.tags.add(KWTag.FLYING)
                     self._log("  Delver flips → 3/2 flying")
 
+        self._check_continuous()
+
+    def _check_continuous(self):
+        """Continuous abilities whose condition the engine can evaluate.
+        Not upkeep triggers: call wherever the answer matters (start of
+        turn, and before combat in the match loop).
+        ponytail: one-way. Delirium is not taken away if the graveyard
+        shrinks later; add the reverse when a deck exiles its own graveyard."""
+        from engine.keywords import KWTag
+        for card in self.zones.battlefield:
             # Dragon's Rage Channeler: 3/3 flyer at delirium
-            elif card.name in ("Dragon's Rage Channeler", "Dragon Rage Channeler") \
+            if card.name in ("Dragon's Rage Channeler", "Dragon Rage Channeler") \
                     and not getattr(card, "_delirium", False):
                 types_in_gy = {
                     "instant"     if "instant"     in c.type_line.lower() else

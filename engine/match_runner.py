@@ -1079,6 +1079,7 @@ def _resolve_combat(gs: TwoPlayerGameState, attacker: str):
         _v = _PhaseView(mainboard=[], on_play=True)
         _v.zones.battlefield = getattr(gs, "bf_" + _p)
         _v.zones.graveyard = getattr(gs, "gy_" + _p, [])   # unit tests build bare states
+        _v._opp_life = getattr(gs, "life_" + ("b" if _p == "a" else "a"), 20)
         _v._check_continuous()
 
     # R5: when the loyalty gate is ON, a planeswalker must NOT be admitted to the

@@ -200,7 +200,8 @@ KEYWORD_ABILITY_TAGS = {
 TAG_CONDITIONAL_SELF_GRANTS = True
 # Cards whose condition the engine DOES evaluate (GameState._check_continuous
 # sets and unsets the keyword). The tagger must not also switch it on for good.
-CONDITION_CHECKED_BY_ENGINE = {"Dragon's Rage Channeler"}
+CONDITION_CHECKED_BY_ENGINE = {"Dragon's Rage Channeler", "Wildfire Wickerfolk",
+                               "Warden of the Inner Sky", "Bloodghast"}
 
 _KEYWORD_WORDS = (
     "flying|reach|menace|trample|shadow|fear|intimidate|first strike|double strike|"

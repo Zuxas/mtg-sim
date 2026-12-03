@@ -498,6 +498,7 @@ class GameState:
             "Warden of the Inner Sky": ("_warden_on", 0, 0, (KWTag.FLYING, KWTag.VIGILANCE)),
             "Bloodghast": ("_ghast_haste", 0, 0, (KWTag.HASTE,)),
             "Wildfire Wickerfolk": ("_delirium", 1, 1, (KWTag.TRAMPLE,)),
+            "Aven Heartstabber": ("_five_values", 2, 2, (KWTag.DEATHTOUCH,)),
             "Dragon's Rage Channeler": ("_delirium", 2, 2, (KWTag.FLYING,)),
             "Dragon Rage Channeler": ("_delirium", 2, 2, (KWTag.FLYING,)),
         }
@@ -516,6 +517,9 @@ class GameState:
                 on = (card.counters or 0) >= 3
             elif card.name == "Bloodghast":
                 on = self._opp_life_now() <= 10
+            elif card.name == "Aven Heartstabber":
+                # five or more mana values among cards in your graveyard
+                on = len({c.cmc for c in self.zones.graveyard}) >= 5
             else:
                 if delirium is None:
                     delirium = self.card_types_in_graveyard() >= 4

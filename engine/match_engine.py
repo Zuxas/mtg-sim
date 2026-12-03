@@ -454,6 +454,11 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
                     if hasattr(card, 'turn_entered') and card.turn_entered < turn_num:
                         card.summoning_sickness = False
 
+            # Upkeep, before the draw: per-turn resets, Aether Vial, Delver
+            # and the conditions behind "as long as" keywords (the same
+            # GameState step the goldfish turn runs). Sagas tick after the draw.
+            gs._upkeep_step(sagas=False)
+
             # Draw (skip for player on the play, turn 1)
             skip_draw = (turn_num == 1 and
                          ((active == 'a' and on_play) or
@@ -475,6 +480,7 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
                 return result
             if not skip_draw:
                 gs.zones.hand.append(gs.zones.library.pop(0))
+            gs._tick_sagas()          # precombat main begins
 
             # Let the APL declare how much mana to hold up before tapping.
             # AwareMatchAPL subclasses use this to leave interaction lands untapped.
@@ -484,6 +490,12 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
 
             # Tap lands for mana (respects gs.mana_reserve)
             gs.tap_lands()
+            # Treasures are mana for the turn, in their own bucket that is
+            # drawn on last; pay_mana sacrifices one as its mana is spent.
+            for card in gs.zones.battlefield:
+                if card.name == "Treasure Token":
+                    card._in_pool = True
+                    gs.mana_pool.treasure += 1
 
             # Check if Monument to Endurance drain during tap_lands() killed opponent
             if mgs.check_life('monument_drain'):
@@ -540,6 +552,9 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
             # they become eligible (and their activation cost comes
             # out of the main-phase mana pool, not combat mana).
             gs.activate_restless_lands()
+            # "As long as" keywords on both sides, as they stand at combat.
+            gs._check_continuous()
+            opp_gs._check_continuous()
             attackers = apl.declare_attackers(gs, opp_gs)
             prowess_boosted = []
             if attackers:
@@ -638,10 +653,12 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
                     if dead in gs.zones.battlefield:
                         gs.zones.battlefield.remove(dead)
                         gs.zones.graveyard.append(dead)
+                        gs.permanent_left()          # revolt
                 for dead in combat_result.defender_deaths:
                     if dead in opp_gs.zones.battlefield:
                         opp_gs.zones.battlefield.remove(dead)
                         opp_gs.zones.graveyard.append(dead)
+                        opp_gs.permanent_left()
 
             # Prowess bonus is end-of-turn; strip before next phase so
             # the counter stacking stays consistent across turns.
@@ -690,6 +707,11 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
                     return _finish()
 
             # --- END STEP ---
+            # The active player's own end-step bookkeeping: tokens to be
+            # sacrificed at end of turn go, impending permanents lose a time
+            # counter, warp creatures are exiled.
+            gs._end_step_triggers()
+            gs._tick_warp()
             own_end = getattr(apl, 'own_end_step', None)   # active player's own triggers
             if own_end:
                 own_end(gs, opp_gs)
@@ -698,7 +720,12 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
             if mgs.check_life('noncombat'):
                 return _finish()
 
-            # Cleanup: remove temporary effects, discard to 7
+            # Cleanup step: "until end of turn" pumps wear off, animated
+            # lands revert and revolt ends, on BOTH battlefields.
+            gs._cleanup_step()
+            opp_gs._cleanup_step()
+
+            # Discard to 7
             if len(gs.zones.hand) > 7:
                 # Discard worst cards
                 excess = len(gs.zones.hand) - 7

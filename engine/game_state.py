@@ -397,11 +397,21 @@ class GameState:
         self.sacrifice_all_treasures()
         self._upkeep_step()
 
-    def _upkeep_step(self):
-        """What actually happens at the start of the active player's turn.
-        Called by _upkeep() and by the match loop (#184)."""
-        from engine.keywords import KWTag
+    def _tick_sagas(self):
+        """Each Saga gets its lore counter (rules: after the draw step, as the
+        precombat main phase begins)."""
         from engine.sagas import is_saga, tick_saga
+        # Iterate over a snapshot: a Saga can remove itself on its last chapter.
+        for card in list(self.zones.battlefield):
+            if is_saga(card):
+                tick_saga(card, self)
+
+    def _upkeep_step(self, sagas: bool = True):
+        """What actually happens at the start of the active player's turn.
+        Called by _upkeep() and by the match loops (#184). A caller that has
+        a draw step between upkeep and main passes sagas=False and calls
+        _tick_sagas() after the draw."""
+        from engine.keywords import KWTag
         from engine.card_effects import reset_per_turn_effects
 
         # Reset per-turn card effect counters (Monument to Endurance
@@ -410,13 +420,8 @@ class GameState:
         if hasattr(self, "_pending_kumano_bonus"):
             self._pending_kumano_bonus = False
 
-        # Sagas get their lore counter. (Rules: after the draw step, at the
-        # start of the precombat main phase; nothing happens in between here.)
-        # Iterate over a snapshot — sagas can remove themselves from
-        # battlefield during their final chapter.
-        for card in list(self.zones.battlefield):
-            if is_saga(card):
-                tick_saga(card, self)
+        if sagas:
+            self._tick_sagas()
 
         for card in self.zones.battlefield:
             # Aether Vial: +1 counter each upkeep

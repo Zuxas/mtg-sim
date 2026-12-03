@@ -235,6 +235,7 @@ class GameState:
         self.mana_pool    = ManaPool()
         self.zones        = Zones()
         self.lands_played_this_turn = 0
+        self.revolt_this_turn = False
         self.energy       = 0
         self.life         = 20
         self.noncreature_spells_this_turn = 0  # for prowess
@@ -758,6 +759,7 @@ class GameState:
 
     def _cleanup_step(self):
         """Cleanup step: "until end of turn" effects on this battlefield end."""
+        self.revolt_this_turn = False
         # "Until end of turn" pumps wear off (card_handlers_verified._pump_eot)
         for card in self.zones.battlefield:
             bonus = getattr(card, "_pump_until_eot", 0)
@@ -1549,6 +1551,21 @@ class GameState:
                 return len(lands) >= 2
         return False
 
+    def revolt_active(self) -> bool:
+        """Revolt: has a permanent left the battlefield under this player's
+        control this turn? A per-player flag, cleared in the cleanup step.
+
+        Set today by: a fetch land sacrificed, a creature dead in combat
+        (match loop), permanent_left(). NOT set by tokens leaving, exile,
+        bounce, or the many handlers that move cards themselves -- so this
+        can say no when the answer is yes, never the other way (there is no
+        central leave-the-battlefield hook)."""
+        return self.revolt_this_turn
+
+    def permanent_left(self):
+        """Call when a permanent leaves the battlefield under this player's control."""
+        self.revolt_this_turn = True
+
     def _resolve_fetch(self, card: Card, need_mana_now: bool = True) -> bool:
         """
         Resolve a fetch land: sacrifice it, search library for a matching
@@ -1607,6 +1624,7 @@ class GameState:
         # Sacrifice the fetch (already on battlefield from play_land)
         self.zones.battlefield.remove(card)
         self.zones.graveyard.append(card)
+        self.permanent_left()
 
         # Fetch costs 1 life (oracle: "pay 1 life, sacrifice"). Fabled Passage
         # is "{T}, Sacrifice" with no life payment.

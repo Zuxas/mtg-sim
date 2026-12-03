@@ -33,6 +33,9 @@ from apl.mulligan import take_opening_hand
 from data.card import Card, Tag
 
 
+from engine.match_runner import _can_fight   # a creature, not just any permanent
+
+
 def _do_mulligan(apl: MatchAPL, gs: GameState, rng: random.Random) -> int:
     """London mulligan for one player (#14). Returns number of mulligans.
 
@@ -555,7 +558,11 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
             # "As long as" keywords on both sides, as they stand at combat.
             gs._check_continuous()
             opp_gs._check_continuous()
-            attackers = apl.declare_attackers(gs, opp_gs)
+            # Only creatures fight, whatever the pilot returns: pilots used to
+            # send enchantments and artifacts in as 2/2s (an eighth of all
+            # attackers on the core).
+            attackers = [a for a in (apl.declare_attackers(gs, opp_gs) or [])
+                         if _can_fight(a)]
             prowess_boosted = []
             if attackers:
                 # Prowess: +1/+0 per noncreature spell cast this turn
@@ -613,7 +620,11 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
 
                 # Defender declares blockers
                 blocker_assignments = opp_apl.declare_blockers(
-                    opp_gs, gs, attackers)
+                    opp_gs, gs, attackers) or {}
+                blocker_assignments = {
+                    k: kept for k, kept in
+                    ((k, [b for b in v if _can_fight(b)])
+                     for k, v in blocker_assignments.items()) if kept}
 
                 # --- WINDOW 2: after blockers declared, before combat damage ---
                 if gate_on:

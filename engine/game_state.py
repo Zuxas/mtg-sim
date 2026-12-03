@@ -429,32 +429,39 @@ class GameState:
 
         self._check_continuous()
 
+    _CARD_TYPES = ("artifact", "battle", "creature", "enchantment", "instant",
+                   "kindred", "land", "planeswalker", "sorcery")
+
+    def card_types_in_graveyard(self) -> int:
+        """How many card types are among cards in the graveyard (delirium
+        wants four). An artifact creature counts for both."""
+        seen = set()
+        for c in self.zones.graveyard:
+            front = (c.type_line or "").lower().split("//")[0]
+            seen.update(t for t in self._CARD_TYPES if t in front.split())
+        return len(seen)
+
     def _check_continuous(self):
         """Continuous abilities whose condition the engine can evaluate.
         Not upkeep triggers: call wherever the answer matters (start of
-        turn, and before combat in the match loop).
-        ponytail: one-way. Delirium is not taken away if the graveyard
-        shrinks later; add the reverse when a deck exiles its own graveyard."""
+        turn, and before combat in the match loop). Set AND unset from the
+        condition each time, so the ability goes away if the condition does."""
         from engine.keywords import KWTag
+        delirium = self.card_types_in_graveyard() >= 4
         for card in self.zones.battlefield:
-            # Dragon's Rage Channeler: 3/3 flyer at delirium
+            # Dragon's Rage Channeler: "gets +2/+2, has flying" with delirium.
+            # (engine.keywords leaves its flying untagged: this sets it.)
             if card.name in ("Dragon's Rage Channeler", "Dragon Rage Channeler") \
-                    and not getattr(card, "_delirium", False):
-                types_in_gy = {
-                    "instant"     if "instant"     in c.type_line.lower() else
-                    "sorcery"     if "sorcery"     in c.type_line.lower() else
-                    "creature"    if "creature"    in c.type_line.lower() else
-                    "land"        if "land"        in c.type_line.lower() else
-                    "artifact"    if "artifact"    in c.type_line.lower() else
-                    "enchantment" if "enchantment" in c.type_line.lower() else "other"
-                    for c in self.zones.graveyard
-                }
-                if len(types_in_gy) >= 4:
-                    card._delirium = True
-                    card.power     = "3"
-                    card.toughness = "3"
+                    and delirium != getattr(card, "_delirium", False):
+                card._delirium = delirium
+                if delirium:
+                    card.power, card.toughness = "3", "3"
                     card.tags.add(KWTag.FLYING)
                     self._log("  DRC delirium → 3/3 flying")
+                else:
+                    card.power, card.toughness = "1", "1"
+                    card.tags.discard(KWTag.FLYING)
+                    self._log("  DRC loses delirium → 1/1")
 
     def _draw(self):
         self.phase = Phase.DRAW

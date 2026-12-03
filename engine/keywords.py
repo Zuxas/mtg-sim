@@ -198,6 +198,9 @@ KEYWORD_ABILITY_TAGS = {
 # flies, Wildfire Wickerfolk tramples). False never tags them. The cards this
 # affects are listed in data/keyword_tag_audit_2026-11-18.md.
 TAG_CONDITIONAL_SELF_GRANTS = True
+# Cards whose condition the engine DOES evaluate (GameState._check_continuous
+# sets and unsets the keyword). The tagger must not also switch it on for good.
+CONDITION_CHECKED_BY_ENGINE = {"Dragon's Rage Channeler"}
 
 _KEYWORD_WORDS = (
     "flying|reach|menace|trample|shadow|fear|intimidate|first strike|double strike|"
@@ -240,7 +243,8 @@ def keyword_text(card: Card) -> str:
         if items and all(_KEYWORD_ITEM.match(i) for i in items):
             kept.append(line)
     for sentence in re.split(r"(?<=\.)\s+|\n", text):
-        if "as long as" in sentence and not TAG_CONDITIONAL_SELF_GRANTS:
+        if "as long as" in sentence and (not TAG_CONDITIONAL_SELF_GRANTS
+                                         or card.name in CONDITION_CHECKED_BY_ENGINE):
             continue
         for m in _SELF_GRANT.finditer(sentence):
             grant = m.group(1).split(" as long as ")[0]

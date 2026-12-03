@@ -510,7 +510,9 @@ def get_match_apl(deck_name: str):
         mod_path, cls_name = entry
         try:
             cls = _load_class(mod_path, cls_name)
-            return cls()
+            inst = cls()
+            inst.registry_key = key      # lets an opponent look up MATCHUP_SB_PLANS[key]
+            return inst
         except Exception as e:
             print(f"  [MatchAPL load failed for {deck_name}: {e}]")
 

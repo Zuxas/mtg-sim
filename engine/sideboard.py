@@ -65,6 +65,24 @@ def parse_sb_string(raw: str) -> list[tuple[int, str]]:
     return []
 
 
+def plan_lines(entries) -> list[str]:
+    """One side of a sideboard plan as ["N Card Name", ...].
+
+    Pilots write a side two ways: "2 Negate" strings, or one entry per copy
+    (["Negate", "Negate"]). Entries that already start with a number are kept
+    as they are; bare names are counted, in first-seen order."""
+    lines, counts = [], {}
+    for e in entries or []:
+        e = str(e).strip()
+        if not e:
+            continue
+        if re.match(r"[+-]?\s*\d+\s", e):
+            lines.append(e)
+        else:
+            counts[e] = counts.get(e, 0) + 1
+    return lines + [f"{n} {name}" for name, n in counts.items()]
+
+
 _WARNED = set()   # messages already printed by _warn
 
 
@@ -115,13 +133,22 @@ def _fuzzy_match(card_name: str, deck_names: list[str]) -> Optional[str]:
 # Apply sideboard swaps to a deck
 # ---------------------------------------------------------------------------
 
-def apply_sideboard_plan(
+def apply_sideboard_plan(mainboard, sideboard, sb_in_raw, sb_out_raw) -> list:
+    """The sideboarded deck. See apply_sideboard_plan_counted."""
+    return apply_sideboard_plan_counted(mainboard, sideboard, sb_in_raw, sb_out_raw)[0]
+
+
+def apply_sideboard_plan_counted(
     mainboard:  list,         # list[Card] — will be copied
     sideboard,                # dict {name: qty} OR list[Card] — auto-normalized
     sb_in_raw:  list[str],    # raw sb_in strings from matchup
     sb_out_raw: list[str],    # raw sb_out strings from matchup
-) -> list:
-    """
+) -> tuple:
+    """Returns (deck, skipped): skipped is how many card moves the plan asked
+    for that did not happen (unreadable entry, card not in the sideboard or
+    the mainboard, too few copies, or left out to keep the deck its size).
+
+    
     Apply a sideboard plan to a deck and return the modified 60-card list.
 
     Parses the raw strings, matches card names fuzzily, removes sb_out
@@ -150,11 +177,13 @@ def apply_sideboard_plan(
     # Parse all in/out strings
     cards_in:  list[tuple[int, str]] = []
     cards_out: list[tuple[int, str]] = []
+    unreadable = 0
 
     for raws, parsed, side in ((sb_in_raw, cards_in, "in"), (sb_out_raw, cards_out, "out")):
         for raw in raws:
             entries = parse_sb_string(raw)
             if not entries and str(raw).strip():
+                unreadable += 1
                 # e.g. "Blood Moon" with no quantity: it used to vanish silently
                 _warn(f"cannot read sideboard-{side} entry {raw!r} "
                       f"(expected a quantity and a card name, like '2 Blood Moon')")
@@ -234,7 +263,9 @@ def apply_sideboard_plan(
     if over:
         _warn(f"more than 4 copies after sideboarding: {over}; {what}")
 
-    return deck
+    asked = unreadable + sum(q for q, _ in cards_in) + sum(q for q, _ in cards_out)
+    skipped = max(0, asked - len(added) - len(removed))
+    return deck, skipped
 
 
 def _make_sb_card(card_name: str):

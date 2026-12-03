@@ -139,14 +139,26 @@ class MatchAPL(BaseAPL):
     #   }
     SB_PLANS: dict = {}
 
-    def sb_plan_for(self, opp_archetype: str):
-        """Return (sb_in_raw, sb_out_raw) tuple or None. Consumed by
-        engine.bo3_match.run_bo3 before game 2 / 3."""
-        plan = self.SB_PLANS.get(opp_archetype)
+    def sb_plan_for(self, opp):
+        """This pilot's sideboard plan against `opp`: (sb_in, sb_out) as
+        ["N Card Name", ...] lists, or None.
+
+        `opp` is the opposing pilot, or an archetype string ('aggro', ...).
+        Tried in order: MATCHUP_SB_PLANS[opp.registry_key] (set by
+        apl.get_match_apl), then SB_PLANS[opp.ARCHETYPE]. Used by
+        engine.bo3_match.run_bo3 before games 2 and 3."""
+        from engine.sideboard import plan_lines
+        if isinstance(opp, str):
+            key, archetype = None, opp
+        else:
+            key, archetype = getattr(opp, "registry_key", None), getattr(opp, "ARCHETYPE", None)
+        plan = (getattr(self, "MATCHUP_SB_PLANS", None) or {}).get(key) if key else None
+        if not plan:
+            plan = self.SB_PLANS.get(archetype)
         if not plan:
             return None
         sb_in, sb_out = plan
-        return (list(sb_in), list(sb_out))
+        return (plan_lines(sb_in), plan_lines(sb_out))
 
     # Removal spells that actually kill a creature in match mode.
     # Keyed by card name → (cmc_cost, kills_any_tougher_than). The

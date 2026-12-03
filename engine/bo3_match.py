@@ -27,7 +27,7 @@ from typing import Optional
 
 from engine.match_engine import run_match
 from engine.match_state import MatchResult
-from engine.sideboard import apply_sideboard_plan, parse_sb_string
+from engine.sideboard import apply_sideboard_plan, apply_sideboard_plan_counted, parse_sb_string
 from apl.match_apl import MatchAPL
 
 
@@ -40,6 +40,10 @@ class Bo3MatchResult:
     game_results:   list = field(default_factory=list)  # list of MatchResult
     total_turns:    int = 0
     went_to_g3:     bool = False
+    sb_moves_a:     int = 0         # cards A brought in for games 2 and 3
+    sb_moves_b:     int = 0
+    sb_skipped_a:   int = 0         # card moves A's plan asked for that did not happen
+    sb_skipped_b:   int = 0
 
     def match_score(self) -> str:
         return f"{self.games_won_a}-{self.games_won_b}"
@@ -57,6 +61,8 @@ class Bo3SetResults:
     g2_wr_a:        float = 0.0     # game 2 win rate for player A (post-board)
     g3_wr_a:        float = 0.0     # game 3 win rate for player A (post-board)
     tied_games:     int = 0         # games that timed out dead even (coin flip, #29)
+    sb_moves:       tuple = (0, 0)  # cards (A, B) brought in after game 1
+    sb_skipped:     tuple = (0, 0)  # card moves (A, B) the plans asked for that did not happen
     results:        list = field(default_factory=list)
 
     def match_wr_a(self) -> float:
@@ -74,19 +80,32 @@ class Bo3SetResults:
 
 
 def _apply_sb(mainboard: list, sideboard: dict,
-              sb_in_raw: list, sb_out_raw: list) -> list:
-    """Apply sideboard plan and return modified deck. Returns original if no plan."""
+              sb_in_raw: list, sb_out_raw: list):
+    """Apply a sideboard plan. Returns (deck, skipped card moves); the
+    original deck and every move skipped if the plan cannot be applied."""
     if not sb_in_raw and not sb_out_raw:
-        return mainboard
+        return mainboard, 0
     try:
-        return apply_sideboard_plan(mainboard, sideboard, sb_in_raw, sb_out_raw)
+        return apply_sideboard_plan_counted(mainboard, sideboard, sb_in_raw, sb_out_raw)
     except Exception as e:
         import os
         if os.environ.get("SIM_DEBUG"):
             raise
         from engine.sideboard import _warn
         _warn(f"sideboarding failed ({type(e).__name__}: {e}); playing the pre-board deck")
-        return mainboard  # fallback to pre-board if sb fails
+        return mainboard, len(sb_in_raw) + len(sb_out_raw)   # pre-board deck
+
+
+def _moved(before: list, after: list) -> int:
+    """How many cards a sideboard plan brought in."""
+    from collections import Counter
+    return sum((Counter(c.name for c in after) - Counter(c.name for c in before)).values())
+
+
+def _plan_from_pilot(apl, opp):
+    """The pilot's own plan against this opponent, or None."""
+    ask = getattr(apl, "sb_plan_for", None)
+    return ask(opp) if ask else None
 
 
 def run_bo3(apl_a: MatchAPL, deck_a: list, sb_a: dict,
@@ -109,16 +128,20 @@ def run_bo3(apl_a: MatchAPL, deck_a: list, sb_a: dict,
     result = Bo3MatchResult()
     result._a_on_play_g1 = a_on_play_g1
     
-    # Build sideboarded decks
+    # Build sideboarded decks. No plan passed (None): ask the pilot for its
+    # own. A plan passed by the caller wins; an empty one, (), means "do not
+    # sideboard".
+    if sb_plan_a is None:
+        sb_plan_a = _plan_from_pilot(apl_a, apl_b)
+    if sb_plan_b is None:
+        sb_plan_b = _plan_from_pilot(apl_b, apl_a)
+    deck_a_sb, deck_b_sb = deck_a, deck_b
     if sb_plan_a:
-        deck_a_sb = _apply_sb(deck_a, sb_a, sb_plan_a[0], sb_plan_a[1])
-    else:
-        deck_a_sb = deck_a  # no sideboard plan = same deck
-    
+        deck_a_sb, result.sb_skipped_a = _apply_sb(deck_a, sb_a, sb_plan_a[0], sb_plan_a[1])
+        result.sb_moves_a = _moved(deck_a, deck_a_sb)
     if sb_plan_b:
-        deck_b_sb = _apply_sb(deck_b, sb_b, sb_plan_b[0], sb_plan_b[1])
-    else:
-        deck_b_sb = deck_b
+        deck_b_sb, result.sb_skipped_b = _apply_sb(deck_b, sb_b, sb_plan_b[0], sb_plan_b[1])
+        result.sb_moves_b = _moved(deck_b, deck_b_sb)
     
     # ── GAME 1: pre-board ──
     g1 = run_match(apl_a, deck_a, apl_b, deck_b,
@@ -193,6 +216,11 @@ def run_bo3_set(apl_a: MatchAPL, deck_a: list, sb_a: dict,
     """
     results = Bo3SetResults(n_matches=n)
     rng = random.Random(seed)
+    # Ask the pilots once, not once per match. () = asked, no plan.
+    if sb_plan_a is None:
+        sb_plan_a = _plan_from_pilot(apl_a, apl_b) or ()
+    if sb_plan_b is None:
+        sb_plan_b = _plan_from_pilot(apl_b, apl_a) or ()
 
     g1_a_wins = 0
     g1_total = 0
@@ -274,6 +302,10 @@ def run_bo3_set(apl_a: MatchAPL, deck_a: list, sb_a: dict,
     results.g3_rate = round(g3_count / max(1, n) * 100, 1)
     results.tied_games = sum(1 for b in results.results for g in b.game_results
                              if g.win_method.endswith('_tie'))
+    if results.results:
+        first = results.results[0]         # the plans are the same every match
+        results.sb_moves = (first.sb_moves_a, first.sb_moves_b)
+        results.sb_skipped = (first.sb_skipped_a, first.sb_skipped_b)
     results.avg_total_turns = round(
         sum(r.total_turns for r in results.results) / max(1, n), 1)
     
@@ -300,4 +332,11 @@ def print_bo3_report(results: Bo3SetResults,
     print(f"    Avg match length: {results.avg_total_turns} turns")
     if results.tied_games:
         print(f"    Ties (coin flip): {results.tied_games} games")
+    for name, moved, skipped in ((name_a, results.sb_moves[0], results.sb_skipped[0]),
+                                 (name_b, results.sb_moves[1], results.sb_skipped[1])):
+        note = f" ({skipped} card moves in its plan could not be made)" if skipped else ""
+        print(f"    {name} sideboarded {moved} cards{note}")
+    if any(results.sb_skipped):
+        print("    [!UNVALIDATED] a sideboard plan was only partly applied: read games 2-3 "
+              "as a diagnostic, not a result")
     print()

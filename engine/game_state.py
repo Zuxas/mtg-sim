@@ -451,30 +451,65 @@ class GameState:
             seen.update(t for t in self._CARD_TYPES if t in front.split())
         return len(seen)
 
+    # Cards whose "as long as" condition _check_continuous evaluates. Keep in
+    # step with engine.keywords.CONDITION_CHECKED_BY_ENGINE.
+    _CONTINUOUS = frozenset({"Dragon's Rage Channeler", "Dragon Rage Channeler",
+                             "Wildfire Wickerfolk", "Warden of the Inner Sky",
+                             "Bloodghast"})
+
+    def _opp_life_now(self) -> int:
+        """The opponent's life: the other player's in a match, 20 minus the
+        damage dealt against a goldfish."""
+        if getattr(self, "_opp_life", None) is not None:
+            return self._opp_life          # set by the match loop at combat
+        opp = getattr(self, "_match_opp", None)
+        return opp.life if opp is not None else 20 - self.damage_dealt
+
+    @staticmethod
+    def _set_bonus(card, flag, on, power, toughness, tags):
+        """Switch a conditional +P/+T and keywords on or off, once per change."""
+        if on == getattr(card, flag, False):
+            return False
+        setattr(card, flag, on)
+        sign = 1 if on else -1
+        if power or toughness:
+            card.power = str(int(card.power or 0) + sign * power)
+            card.toughness = str(int(card.toughness or 0) + sign * toughness)
+        for t in tags:
+            (card.tags.add if on else card.tags.discard)(t)
+        return True
+
     def _check_continuous(self):
         """Continuous abilities whose condition the engine can evaluate.
         Not upkeep triggers: call wherever the answer matters (start of
         turn, and before combat in the match loop). Set AND unset from the
-        condition each time, so the ability goes away if the condition does."""
+        condition each time, so the ability goes away if the condition does.
+        (engine.keywords leaves these keywords untagged: this sets them.)"""
         from engine.keywords import KWTag
-        channelers = [c for c in self.zones.battlefield
-                      if c.name in ("Dragon's Rage Channeler", "Dragon Rage Channeler")]
-        if not channelers:
+        cards = [c for c in self.zones.battlefield if c.name in self._CONTINUOUS]
+        if not cards:
             return                      # nothing to check: skip the graveyard scan
-        delirium = self.card_types_in_graveyard() >= 4
-        for card in channelers:
-            # Dragon's Rage Channeler: "gets +2/+2, has flying" with delirium.
-            # (engine.keywords leaves its flying untagged: this sets it.)
-            if delirium != getattr(card, "_delirium", False):
-                card._delirium = delirium
-                if delirium:
-                    card.power, card.toughness = "3", "3"
-                    card.tags.add(KWTag.FLYING)
-                    self._log("  DRC delirium → 3/3 flying")
-                else:
-                    card.power, card.toughness = "1", "1"
-                    card.tags.discard(KWTag.FLYING)
-                    self._log("  DRC loses delirium → 1/1")
+        delirium = None
+        for card in cards:
+            if card.name == "Warden of the Inner Sky":
+                # three or more counters: flying and vigilance
+                self._set_bonus(card, "_warden_on", (card.counters or 0) >= 3,
+                                0, 0, (KWTag.FLYING, KWTag.VIGILANCE))
+                continue
+            if card.name == "Bloodghast":
+                # haste while an opponent has 10 or less life
+                self._set_bonus(card, "_ghast_haste", self._opp_life_now() <= 10,
+                                0, 0, (KWTag.HASTE,))
+                continue
+            if delirium is None:
+                delirium = self.card_types_in_graveyard() >= 4
+            if card.name == "Wildfire Wickerfolk":
+                # delirium: +1/+1 and trample
+                self._set_bonus(card, "_delirium", delirium, 1, 1, (KWTag.TRAMPLE,))
+            elif self._set_bonus(card, "_delirium", delirium, 2, 2, (KWTag.FLYING,)):
+                # Dragon's Rage Channeler: +2/+2 and flying
+                self._log("  DRC delirium → 3/3 flying" if delirium
+                          else "  DRC loses delirium → 1/1")
 
     def _draw(self):
         self.phase = Phase.DRAW

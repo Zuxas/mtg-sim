@@ -60,9 +60,14 @@ def test_reminder_text_is_ignored():
 def test_own_static_and_conditional_abilities_count():
     assert _kw("Wickerfolk", "Haste\nDelirium - This creature gets +1/+1 and has trample as long "
                "as there are four or more card types among cards in your graveyard.") == {KWTag.HASTE, KWTag.TRAMPLE}
-    assert _kw("Dragon's Rage Channeler", "Delirium - As long as there are four or more card types "
+    # the same text on a card the engine does not evaluate: always on
+    assert _kw("Delirium Bird", "Delirium - As long as there are four or more card types "
                "among cards in your graveyard, this creature gets +2/+2, has flying, and attacks "
                "each combat if able.") == {KWTag.FLYING}
+    # Dragon's Rage Channeler: GameState._check_continuous sets and unsets it
+    assert _kw("Dragon's Rage Channeler", "Delirium - As long as there are four or more card types "
+               "among cards in your graveyard, this creature gets +2/+2, has flying, and attacks "
+               "each combat if able.") == set()
     assert _kw("Warden", "As long as this creature has three or more counters on it, it has flying "
                "and vigilance.") == {KWTag.FLYING, KWTag.VIGILANCE}
     assert _kw("Named One", "Named One has lifelink as long as you control an artifact.") == {KWTag.LIFELINK}
@@ -74,11 +79,11 @@ def test_conditional_self_grants_can_be_switched_off():
            "graveyard, this creature gets +2/+2, has flying, and attacks each combat if able.")
     keywords.TAG_CONDITIONAL_SELF_GRANTS = False
     try:
-        assert _kw("Dragon's Rage Channeler", drc) == set()
+        assert _kw("Delirium Bird", drc) == set()
         assert _kw("Plain", "This creature has lifelink.") == {KWTag.LIFELINK}, "unconditional stays"
     finally:
         keywords.TAG_CONDITIONAL_SELF_GRANTS = True
-    assert _kw("Dragon's Rage Channeler", drc) == {KWTag.FLYING}
+    assert _kw("Delirium Bird", drc) == {KWTag.FLYING}
 
 
 def test_equipment_and_lords_do_not_tag_themselves():

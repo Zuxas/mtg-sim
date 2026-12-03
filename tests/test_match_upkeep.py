@@ -71,6 +71,35 @@ def test_dragons_rage_channeler_reaches_delirium():
     assert (drc.power, drc.toughness) == ("3", "3") and KWTag.FLYING in drc.tags
 
 
+def test_delirium_switches_off_again():
+    drc = _card("Dragon's Rage Channeler", "Creature - Human Shaman", power="1", toughness="1")
+    yard = [_card("a", "Instant"), _card("b", "Sorcery"), _card("c", "Land"), _card("d", "Artifact")]
+    gs = _match([drc], graveyard=yard)
+    _turn(gs)
+    assert drc.power == "3" and KWTag.FLYING in drc.tags
+    gs.gy_a.remove(yard[3])                                    # graveyard hate, delve, escape
+    _turn(gs)
+    assert (drc.power, drc.toughness) == ("1", "1") and KWTag.FLYING not in drc.tags
+
+
+def test_an_artifact_creature_counts_as_two_types():
+    from engine.game_state import GameState
+    with contextlib.redirect_stdout(io.StringIO()):
+        g = GameState([])
+    g.zones.graveyard = [_card("a", "Artifact Creature - Construct"), _card("b", "Instant"),
+                         _card("c", "Basic Land - Island")]
+    assert g.card_types_in_graveyard() == 4
+
+
+def test_the_tagger_does_not_give_the_channeler_flying():
+    from engine.keywords import get_keywords
+    drc = _card("Dragon's Rage Channeler", "Creature - Human Shaman", power="1", toughness="1",
+                oracle_text="Whenever you cast a noncreature spell, surveil 1.\nDelirium — As long as "
+                "there are four or more card types among cards in your graveyard, this creature gets "
+                "+2/+2, has flying, and attacks each combat if able.")
+    assert KWTag.FLYING not in get_keywords(drc)
+
+
 def test_delver_flips():
     delver = _card("Delver of Secrets", "Creature - Human Wizard", power="1", toughness="1")
     gs = _match([delver], library=[_card(f"s{i}", "Instant") for i in range(6)])

@@ -44,6 +44,23 @@ def test_impending_ticks_down_and_the_permanent_becomes_a_creature():
     assert overlord.time_counters == 0 and Tag.CREATURE in overlord.tags and _can_fight(overlord)
 
 
+def test_a_recast_impending_card_is_a_creature_again():
+    # Cast for impending, bounced with counters still on it, cast normally:
+    # a new object, so a creature at once, not an enchantment that cannot fight.
+    import contextlib, io
+    from engine.game_state import GameState
+    from engine.match_runner import _can_fight
+    with contextlib.redirect_stdout(io.StringIO()):
+        gs = GameState([])
+    overlord = _card("Overlord of the Hauntwoods", "Enchantment Creature - Avatar Horror",
+                     "6", "5", set())
+    overlord._impending_creature, overlord.time_counters = True, 3   # as cast_impending leaves it
+    assert not _can_fight(overlord)
+    gs.zones.hand = [overlord]                                       # bounced
+    gs.zones.play_from_hand(overlord)
+    assert overlord.has(Tag.CREATURE) and overlord.time_counters == 0 and _can_fight(overlord)
+
+
 def test_only_the_active_players_permanents_tick():
     mine = _card("Overlord of the Balemurk", "Enchantment Creature - Avatar Horror", "5", "5")
     theirs = _card("Overlord of the Hauntwoods", "Enchantment Creature - Avatar Horror", "6", "5")
@@ -120,6 +137,7 @@ def test_mightform_harmonizer_can_double_itself():
 
 if __name__ == "__main__":
     test_impending_ticks_down_and_the_permanent_becomes_a_creature()
+    test_a_recast_impending_card_is_a_creature_again()
     test_only_the_active_players_permanents_tick()
     test_pump_survives_the_end_step_and_ends_in_cleanup()
     test_cleanup_covers_the_opponents_battlefield()

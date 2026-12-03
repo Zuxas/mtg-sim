@@ -20,6 +20,7 @@ Key card interactions modeled:
   - Dragon's Rage Channeler: upgrades to 3/3 flyer at delirium (4 card types in GY).
 """
 
+import functools
 from enum import Enum
 from data.card import Card, Tag
 from engine.mana import ManaPool
@@ -151,6 +152,19 @@ class Phase(str, Enum):
     END     = "end"
 
 
+@functools.lru_cache(maxsize=None)
+def _extra_land_plays(type_line: str, oracle_text: str) -> int:
+    """Extra land plays a permanent with this text grants (see
+    GameState._EXTRA_LAND for what counts)."""
+    if "class" in type_line.lower().split():
+        return 0
+    for line in oracle_text.lower().split("\n"):
+        for phrase, k in GameState._EXTRA_LAND:
+            if line.startswith(phrase):
+                return k
+    return 0
+
+
 class GameState:
     """
     Full game state for one goldfish game.
@@ -182,13 +196,9 @@ class GameState:
 
     @classmethod
     def _extra_land_plays(cls, card) -> int:
-        if "class" in (getattr(card, "type_line", "") or "").lower().split():
-            return 0
-        for line in (getattr(card, "oracle_text", "") or "").lower().split("\n"):
-            for phrase, k in cls._EXTRA_LAND:
-                if line.startswith(phrase):
-                    return k
-        return 0
+        # read on every land-play check, for every permanent: cache per text
+        return _extra_land_plays(getattr(card, "type_line", "") or "",
+                                 getattr(card, "oracle_text", "") or "")
 
     @property
     def land_plays_allowed(self) -> int:
@@ -447,12 +457,15 @@ class GameState:
         turn, and before combat in the match loop). Set AND unset from the
         condition each time, so the ability goes away if the condition does."""
         from engine.keywords import KWTag
+        channelers = [c for c in self.zones.battlefield
+                      if c.name in ("Dragon's Rage Channeler", "Dragon Rage Channeler")]
+        if not channelers:
+            return                      # nothing to check: skip the graveyard scan
         delirium = self.card_types_in_graveyard() >= 4
-        for card in self.zones.battlefield:
+        for card in channelers:
             # Dragon's Rage Channeler: "gets +2/+2, has flying" with delirium.
             # (engine.keywords leaves its flying untagged: this sets it.)
-            if card.name in ("Dragon's Rage Channeler", "Dragon Rage Channeler") \
-                    and delirium != getattr(card, "_delirium", False):
+            if delirium != getattr(card, "_delirium", False):
                 card._delirium = delirium
                 if delirium:
                     card.power, card.toughness = "3", "3"

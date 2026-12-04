@@ -57,6 +57,9 @@ FORMATS = {
 },
 
 "standard": {
+    # NOT the current metagame: this is the May 2026 Pro Tour field, kept as
+    # the default because the calibration pairs and every earlier report use
+    # it. The measured current field is "standard_current" below (#138).
     # PT Lorwyn Eclipsed field (2026-05-04) — 306 players
     # Source: PT Lorwyn Eclipsed official results + meta-analyzer DB cross-ref
     # Major shift from PT SOS: Rhythm decks dominate (34.6% combined), Prowess fell.
@@ -91,6 +94,47 @@ FORMATS = {
         "sultai reanimator":   {2: 10, 3: 35, 4: 40, 5: 15},
         "izzet lessons":       {4: 20, 5: 40, 6: 30, 7: 10},
     },
+},
+
+"standard_current": {
+    # Observed seat shares, melee.gg match rows in the meta database,
+    # 2026-09-27 to 2026-11-22: 19,492 seats, 22 events (#138). Two spellings
+    # pooled: Orzhov Lifegain / Life Gain, Izzet Spellementals / Elementals.
+    # Bare colour labels (Dimir 1.9, Jeskai 1.3, Jund 1.3, Mono Green 1.2) are
+    # players who entered no deck name and are left out. Shares are what was
+    # played, not what the sim can play: run scripts/field_coverage.py to see
+    # which of these have a pilot. Do not renormalize over the modelled decks.
+    "base": "standard",          # deck files are *_standard.txt
+    "keys": {"Dimir Midrange": "dimirmidrangestd",     # name -> registry key, where they differ
+             "Izzet Prowess": "izzetprowessstandard"},
+    "field": {
+        "Dimir Midrange":       10.4,
+        "Mono Green Landfall":   8.5,
+        "Azorius Control":       5.1,
+        "Jund Sacrifice":        4.9,
+        "Orzhov Lifegain":       4.8,
+        "Izzet Spellementals":   4.7,
+        "Four-Color Control":    3.8,
+        "Boros Dragons":         2.4,
+        "Dimir Uldaros":         2.3,
+        "Dimir Excruciator":     1.4,
+        "Azorius Artifacts":     1.4,
+        "Boros Aggro":           1.4,
+        "Dimir Deceit":          1.4,
+        "Boros Dwarves":         1.3,
+        "Azorius Momo":          1.2,
+        "Jeskai Control":        1.1,
+        "Mono Black Aggro":      1.0,
+        "Rakdos Aggro":          1.0,
+        "Boros Pixie":           0.9,
+        "Mono Green Aggro":      0.9,
+        "Golgari Midrange":      0.7,
+        "Dimir Tempo":           0.7,
+        "Selesnya Landfall":     0.6,
+        "Izzet Prowess":         0.5,
+    },
+    "combo": set(),
+    "combo_kill_dists": {},
 },
 
 "pioneer": {

@@ -116,8 +116,9 @@ def test_a_combat_death_in_the_match_loop_sets_it():
     import inspect
     from engine import match_runner
     src = inspect.getsource(match_runner)
-    assert src.count("gs.gy_a.append(c); gs.revolt_a = True") == 3
-    assert src.count("gs.gy_b.append(c); gs.revolt_b = True") == 2
+    # every combat death goes through engine.zones.dies and sets revolt
+    assert src.count("dies(gs.bf_a, gs.gy_a, c)") == src.count("gs.revolt_a = True") == 3
+    assert src.count("dies(gs.bf_b, gs.gy_b, c)") == src.count("gs.revolt_b = True") == 2
 
 
 def test_a_fetch_cracked_in_a_match_main_phase_carries_to_the_next_phase():

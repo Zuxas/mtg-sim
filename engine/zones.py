@@ -17,19 +17,21 @@ def is_token(card) -> bool:
     return getattr(card, "is_token", False) or "Token" in (card.type_line or "").split()
 
 
-def move_off(battlefield: list, card, dest: list) -> None:
-    """Take a permanent off a battlefield list and put it in `dest`.
-    A token ceases to exist instead (rule 111.7): it is not added anywhere."""
+def move_off(battlefield: list, card, dest: list, at: int | None = None) -> None:
+    """Take a permanent off a battlefield list and put it in `dest` (at index
+    `at`, default the end). A token ceases to exist instead (rule 111.7): it
+    is not added anywhere."""
     battlefield.remove(card)
     if not is_token(card):
-        dest.append(card)
+        dest.append(card) if at is None else dest.insert(at, card)
 
 
-def leave_battlefield(owner, card, to: str = "graveyard") -> None:
+def leave_battlefield(owner, card, to: str = "graveyard", at: int | None = None) -> None:
     """The one way a permanent leaves the battlefield (#191).
 
     `owner` is whoever controls it: anything with `.zones` (a GameState, a
-    match view). `to` is the zone name: "graveyard", "exile" or "hand".
+    match view). `to` is the zone name: "graveyard", "exile", "hand" or
+    "library" (`at=0` for the front of the list, default the end).
     Handles what every hand-written remove/append pair forgot: tokens cease
     to exist, and the controller is told a permanent left (revolt).
 
@@ -39,7 +41,7 @@ def leave_battlefield(owner, card, to: str = "graveyard") -> None:
     zones of whoever controls it, as it did before this function existed.
     Not here yet: death triggers. The engine has no dispatch for them; the
     handlers that care do their own bookkeeping after calling this."""
-    move_off(owner.zones.battlefield, card, getattr(owner.zones, to))
+    move_off(owner.zones.battlefield, card, getattr(owner.zones, to), at)
     told = getattr(owner, "permanent_left", None)
     if told:
         told()

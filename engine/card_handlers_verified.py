@@ -2212,10 +2212,9 @@ def _into_the_flood_maw_spell(gs, card):
         t = max(counter_targets, key=lambda c: getattr(c, 'counters', 0) or safe_power(c))
     else:
         t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
     # Reset counters — they lose them when returned to hand
     t.counters = 0
-    opp.zones.hand.append(t)
+    leave_battlefield(opp, t, "hand")
     gs._log(f"  Into the Flood Maw: bounce {t.name} (counters reset)")
 
 
@@ -3799,7 +3798,7 @@ def _sunpearl_kirin_etb(gs, card):
     tokens = [c for c in candidates if "Token" in (c.type_line or "")]
     if tokens:
         target = tokens[0]
-        gs.zones.battlefield.remove(target)
+        leave_battlefield(gs, target, "hand")       # a token: it ceases to exist
         gs.zones.draw(1)
         gs._log(f"  Sunpearl Kirin: bounce token {target.name}, draw 1")
     else:
@@ -4588,9 +4587,8 @@ def _aang_swift_savior_etb(gs, card):
               if c.has(Tag.CREATURE) and not c.is_land()]
         if cr:
             t = max(cr, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
             t._airbent = True   # temporary — opponent may recast for {2}
-            opp.zones.exile.append(t)
+            leave_battlefield(opp, t, "exile")
             gs._log(f"  Aang, Swift Savior: airbend {t.name} (temporary, recast {2})")
 
 
@@ -4815,9 +4813,8 @@ def _airbender_ascension_etb(gs, card):
           if c.has(Tag.CREATURE) and not c.is_land()]
     if cr:
         t = max(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
         t._airbent = True
-        opp.zones.exile.append(t)
+        leave_battlefield(opp, t, "exile")
         gs._log(f"  Airbender Ascension: airbend {t.name}, quest={card.counters}")
 
 
@@ -5452,9 +5449,8 @@ def _avatars_wrath_spell(gs, card):
     for c in list(creatures):
         if c is keep:
             continue
-        opp.zones.battlefield.remove(c)
         c._airbent = True
-        opp.zones.exile.append(c)
+        leave_battlefield(opp, c, "exile")
         exiled += 1
     # Lock: opponents can't cast from GY or exile until our next turn
     gs._avatar_wrath_lock = True
@@ -16542,8 +16538,7 @@ def _subtlety_etb(gs, card):
     cr = [c for c in opp.zones.battlefield if c.has(Tag.CREATURE)]
     if cr:
         t = max(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.library.insert(0, t)
+        leave_battlefield(opp, t, "library", at=0)
         gs._log(f"  Subtlety: top-tuck {t.name}")
 
 
@@ -20910,9 +20905,8 @@ def _beyond_the_quiet(gs, card):
             continue
         deaths.append(c)
     for c in deaths:
-        gs.zones.battlefield.remove(c)
         # Exile: not always modeled, drop to graveyard as proxy
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     gs._log(f"  Beyond the Quiet: exile-sweep {len(deaths)} creatures")
 
 
@@ -28305,9 +28299,7 @@ def _end_of_the_hunt_spell(gs, card):
         gs._log("  End of the Hunt: no opp creatures")
         return
     target = max(threats, key=lambda c: getattr(c, "cmc", 0) or 0)
-    opp.zones.battlefield.remove(target)
-    opp.zones.exile = getattr(opp.zones, "exile", [])
-    opp.zones.exile.append(target)
+    leave_battlefield(opp, target, "exile")
     gs._log(f"  End of the Hunt: exile {target.name} (CMC {target.cmc})")
 
 
@@ -28477,9 +28469,7 @@ def _emeritus_truce_etb(gs, card):
                    if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.exile = getattr(opp.zones, "exile", [])
-            opp.zones.exile.append(target)
+            leave_battlefield(opp, target, "exile")
             gs._log(f"  Emeritus of Truce ETB: StoP proxy -- exile {target.name}")
 
 
@@ -28873,9 +28863,7 @@ def _salvation_swan_etb(gs, card):
                    and (getattr(c,'cmc',0) or 0) >= 3]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.exile = getattr(opp.zones, "exile", [])
-            opp.zones.exile.append(target)
+            leave_battlefield(opp, target, "exile")
             gs._log(f"  Salvation Swan ETB: exile {target.name}")
 
 
@@ -29018,9 +29006,7 @@ def _the_spot_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.exile = getattr(opp.zones, "exile", [])
-            opp.zones.exile.append(target)
+            leave_battlefield(opp, target, "exile")
             gs._log(f"  The Spot ETB: exile {target.name}")
     # Reanimate our best GY creature
     gy_c = [c for c in gs.zones.graveyard if not c.is_land() and c.has(_Tag.CREATURE)]
@@ -29332,9 +29318,7 @@ def _koh_etb(gs, card):
                    if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.exile = getattr(opp.zones, "exile", [])
-            opp.zones.exile.append(target)
+            leave_battlefield(opp, target, "exile")
             gs._log(f"  Koh ETB: exile {target.name}")
 
 
@@ -31079,8 +31063,7 @@ def _cathartic_parting_spell(gs, card):
                    if not c.is_land() and any(t in (c.type_line or '') for t in ('Artifact','Enchantment'))]
         if targets:
             target = max(targets, key=lambda c: getattr(c,'cmc',0) or 0)
-            opp.zones.battlefield.remove(target)
-            opp.zones.library.append(target)
+            leave_battlefield(opp, target, "library")
             gs._log(f"  Cathartic Parting: shuffle {target.name} into opp library")
 
 def _savior_small_etb(gs, card):
@@ -31291,9 +31274,7 @@ def _veteran_survivor_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.exile = getattr(opp.zones, "exile", [])
-            opp.zones.exile.append(target)
+            leave_battlefield(opp, target, "exile")
             gs._log(f"  Veteran Survivor ETB: Survival exile {target.name}")
 
 def _unwilling_vessel_etb(gs, card):
@@ -31413,8 +31394,7 @@ def _zoyowa_justice_spell(gs, card):
                    if not c.is_land() and (c.has(_Tag.CREATURE) or 'Artifact' in (c.type_line or ''))]
         if targets:
             target = max(targets, key=lambda c: getattr(c,'cmc',0) or 0)
-            opp.zones.battlefield.remove(target)
-            opp.zones.library.append(target)
+            leave_battlefield(opp, target, "library")
             gs._log(f"  Zoyowa's Justice: shuffle {target.name} into library")
 
 def _glowcap_lantern_etb(gs, card):
@@ -31596,8 +31576,7 @@ def _unlucky_drop_spell(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.library.append(target)  # bottom of library
+            leave_battlefield(opp, target, "library")  # bottom of library
             gs._log(f"  Unlucky Drop: {target.name} to bottom of library")
 
 def _malamet_scythe_etb(gs, card):
@@ -31963,9 +31942,7 @@ def _close_encounter_spell(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.exile = getattr(opp.zones, "exile", [])
-            opp.zones.exile.append(target)
+            leave_battlefield(opp, target, "exile")
             gs._log(f"  Close Encounter: exile {target.name} until EOT")
 
 def _nanoform_sentinel_etb(gs, card):
@@ -32360,9 +32337,7 @@ def _henchbots_etb(gs, card):
             threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.exile = getattr(opp.zones, "exile", [])
-            opp.zones.exile.append(target)
+            leave_battlefield(opp, target, "exile")
             gs._log(f"  Henchbots ETB: exile {target.name} until this leaves")
 
 def _foot_mystic_etb(gs, card):
@@ -32488,8 +32463,7 @@ def _return_sewers_spell(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.library.append(target)
+            leave_battlefield(opp, target, "library")
             gs._log(f"  Return to the Sewers: {target.name} to bottom of library")
 
 def _rat_king_etb(gs, card):
@@ -32559,9 +32533,7 @@ def _koya_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.exile = getattr(opp.zones, "exile", [])
-            opp.zones.exile.append(target)
+            leave_battlefield(opp, target, "exile")
             gs._log(f"  Koya ETB: flying + exile {target.name} (returns next upkeep)")
 
 def _quintessential_katana_etb(gs, card):
@@ -32643,8 +32615,7 @@ def _misleading_motes_spell(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.library.append(target)
+            leave_battlefield(opp, target, "library")
             gs._log(f"  Misleading Motes: {target.name} to bottom of library")
 
 def _wicked_visitor_etb(gs, card):
@@ -32815,9 +32786,7 @@ def _extraordinary_journey_etb(gs, card):
     if opp:
         threats = sorted([c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)], key=lambda c: -c.effective_power())
         for target in threats[:2]:
-            opp.zones.battlefield.remove(target)
-            opp.zones.exile = getattr(opp.zones, "exile", [])
-            opp.zones.exile.append(target)
+            leave_battlefield(opp, target, "exile")
         gs._log(f"  Extraordinary Journey ETB: exile {len(threats[:2])} opp creatures")
 
 def _ashioks_reaper_etb(gs, card):
@@ -34116,8 +34085,7 @@ def _swat_away_spell(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.library.append(target)
+            leave_battlefield(opp, target, "library")
             gs._log(f"  Swat Away: {target.name} to bottom of library")
 
 def _meanders_guide_etb(gs, card):
@@ -34582,8 +34550,7 @@ def _trip_up_spell(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.library.append(target)
+            leave_battlefield(opp, target, "library")
             gs._log(f"  Trip Up: {target.name} to bottom of library")
 
 def _streaking_oilgorger_etb(gs, card):
@@ -35306,8 +35273,7 @@ def _sudden_setback_spell(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.library.append(target)
+            leave_battlefield(opp, target, "library")
             gs._log(f"  Sudden Setback: {target.name} to bottom")
 
 def _case_trampled_garden_etb(gs, card):
@@ -36271,9 +36237,7 @@ def _aang_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.exile = getattr(opp.zones, "exile", [])
-            opp.zones.exile.append(target)
+            leave_battlefield(opp, target, "exile")
             gs._log(f"  Aang ETB: flying + airbend exile {target.name}")
 
 def _suki_courageous_etb(gs, card):
@@ -36341,9 +36305,7 @@ def _glider_staff_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.exile = getattr(opp.zones, "exile", [])
-            opp.zones.exile.append(target)
+            leave_battlefield(opp, target, "exile")
             gs._log(f"  Glider Staff ETB: airbend exile {target.name}")
 
 def _beifongs_bounty_etb(gs, card):

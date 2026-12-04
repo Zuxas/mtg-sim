@@ -64,6 +64,24 @@ def test_living_end_does_not_bring_sacrificed_tokens_back():
     assert "Living End" in SPELL_EFFECTS
 
 
+def test_library_front_and_end():
+    top, bottom = _card("Top"), _card("Bottom")
+    gs = _gs(top, bottom)
+    gs.zones.library[:] = [_card("Middle")]
+    leave_battlefield(gs, bottom, "library")
+    leave_battlefield(gs, top, "library", at=0)
+    assert [c.name for c in gs.zones.library] == ["Top", "Middle", "Bottom"]
+
+
+def test_handlers_only_remove_by_hand_for_control_changes():
+    """What is left in the handlers is not a permanent leaving the battlefield:
+    nine steals and one donation (it moves to the other battlefield) and one
+    land that turns into a creature. Shrink-only."""
+    src = open(os.path.join(ROOT, "engine", "card_handlers_verified.py"),
+               encoding="utf-8").read()
+    assert src.count("battlefield.remove(") <= 11
+
+
 def test_owner_without_the_hook_still_works():
     class Bare:                          # match views and test doubles
         zones = Zones([])
@@ -90,6 +108,8 @@ if __name__ == "__main__":
     test_token_ceases_to_exist_at_once()
     test_the_exact_card_leaves_not_one_with_the_same_name()
     test_living_end_does_not_bring_sacrificed_tokens_back()
+    test_library_front_and_end()
+    test_handlers_only_remove_by_hand_for_control_changes()
     test_owner_without_the_hook_still_works()
     test_engine_has_no_hand_written_remove_then_append_pair()
     print("ok")

@@ -78,8 +78,12 @@ OPP_THREAT_MODEL: dict[str, dict] = {
     # Bant Airbending: taps out; no main-deck removal; Disdainful Stroke only in SB
     "bantairbending":       {"removal": 0, "counters": 1, "pump": 0, "rep_mana": 0},
     # bantrhythm: see PT Lorwyn Eclipsed section above (3x Seam Rip main deck)
-    # Sultai Control: Deceit as primary interaction ({2UB}); holds 4 mana when Deceit in hand
-    "sultaicontrol":        {"removal": 1, "counters": 0, "pump": 0, "rep_mana": 4},
+    # Sultai Control, counted from decks/sultai_control_standard.txt (#132): the
+    # model is about instants the opponent can hold up. Removal = Requiting Hex 2,
+    # Shoot the Sheriff 2, Witherbloom Charm 2; counters = Quandrix Charm 2; all
+    # cost two or less. Deceit is a creature cast at sorcery speed, so it is not
+    # counted (the earlier 1 / 0 / rep_mana 4 entry modelled only Deceit).
+    "sultaicontrol":        {"removal": 6, "counters": 2, "pump": 0, "rep_mana": 2},
     # Jeskai Oculus (current Standard): Torch the Tower {R} + Spell Pierce {U}; holds 1 mana
     "jeskaioculus":         {"removal": 4, "counters": 2, "pump": 0, "rep_mana": 1},
     # Temur Omniscience / Bant Omniscience / Simic Omni: all combo, hold counters

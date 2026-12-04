@@ -82,6 +82,31 @@ def test_handlers_only_remove_by_hand_for_control_changes():
     assert src.count("battlefield.remove(") <= 11
 
 
+def test_flickering_a_token_removes_it_without_an_error():
+    """Ephemerate on a token: it is exiled, ceases to exist, and does not
+    return. The handler used to raise ValueError looking for it in exile."""
+    from data.card import Tag
+    from engine.card_handlers_verified import SPELL_EFFECTS
+    token = _card("Elemental Token", "Token Creature - Elemental")
+    token.tags.add(Tag.CREATURE)
+    gs = _gs(token)
+    gs.turn = 3
+    gs._log = lambda *_: None
+    SPELL_EFFECTS["Ephemerate"](gs, _card("Ephemerate", "Instant"))
+    assert gs.zones.battlefield == [] and gs.zones.exile == []
+
+
+def test_flickering_a_real_creature_still_returns_it():
+    from data.card import Tag
+    from engine.card_handlers_verified import SPELL_EFFECTS
+    bear = _card("Bear"); bear.tags.add(Tag.CREATURE)
+    gs = _gs(bear)
+    gs.turn = 3
+    gs._log = lambda *_: None
+    SPELL_EFFECTS["Ephemerate"](gs, _card("Ephemerate", "Instant"))
+    assert gs.zones.battlefield == [bear] and gs.zones.exile == []
+
+
 def test_owner_without_the_hook_still_works():
     class Bare:                          # match views and test doubles
         zones = Zones([])
@@ -110,6 +135,8 @@ if __name__ == "__main__":
     test_living_end_does_not_bring_sacrificed_tokens_back()
     test_library_front_and_end()
     test_handlers_only_remove_by_hand_for_control_changes()
+    test_flickering_a_token_removes_it_without_an_error()
+    test_flickering_a_real_creature_still_returns_it()
     test_owner_without_the_hook_still_works()
     test_engine_has_no_hand_written_remove_then_append_pair()
     print("ok")

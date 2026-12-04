@@ -8396,6 +8396,8 @@ def _ephemerate_spell(gs, card):
     if not my_cr: return
     t = max(my_cr, key=lambda c: getattr(c, 'cmc', 0))
     leave_battlefield(gs, t, "exile")
+    if t not in gs.zones.exile:
+        return          # a token: it ceased to exist and does not come back
     # Return
     gs.zones.exile.remove(t)
     gs.zones.battlefield.append(t)
@@ -8446,6 +8448,8 @@ def _essence_flux_spell(gs, card):
     if not my_cr: return
     t = max(my_cr, key=lambda c: getattr(c, 'cmc', 0))
     leave_battlefield(gs, t, "exile")
+    if t not in gs.zones.exile:
+        return          # a token: it ceased to exist and does not come back
     gs.zones.exile.remove(t)
     gs.zones.battlefield.append(t)
     t.turn_entered = gs.turn
@@ -9603,6 +9607,8 @@ def _go_ninja_go_spell(gs, card):
     if my_cr:
         target = max(my_cr, key=lambda c: getattr(c, 'cmc', 0))
         leave_battlefield(gs, target, "exile")
+        if target not in gs.zones.exile:
+            return          # a token: it ceased to exist and does not come back
         gs.zones.exile.remove(target)
         gs.zones.battlefield.append(target)
         target.turn_entered = gs.turn
@@ -15314,6 +15320,8 @@ def _splash_portal_spell(gs, card):
     t = max(my_cr, key=lambda c: getattr(c, 'cmc', 0))
     # Flicker
     leave_battlefield(gs, t, "exile")
+    if t not in gs.zones.exile:
+        return          # a token: it ceased to exist and does not come back
     gs.zones.exile.remove(t)
     gs.zones.battlefield.append(t)
     t.turn_entered = gs.turn

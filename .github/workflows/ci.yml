@@ -186,6 +186,7 @@ jobs:
           # minus signs, and the verifier died printing them mid-file.
           PYTHONIOENCODING: utf-8
           CHANGED_FILES: ${{ steps.changed.outputs.files }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           PASS=0; DISCREPANCY=0; VERIFIER_ERROR=0; UNVERIFIED=0; UNVERIFIED_ANY=0
           # File names come from the PR: read them from the environment, never
@@ -203,14 +204,28 @@ jobs:
             #    verifier error -- never as a Gemma discrepancy, and never hidden
             #    behind an earlier card's "unavailable" line.
             has_fail=false; has_unavail=false; has_crash=false
-            # Only discrepancies that are not already recorded for this file in
-            # tests/oracle_baseline.json count (#147): the verifier re-checks
-            # every card in a touched file, and most files carry old ones.
-            if new_fails=$(echo "$result" | python scripts/oracle_gate_classify.py "$f"); then :; else has_fail=true; fi
+            # Only cards this diff touches count (#147): the verifier re-checks
+            # every card in a touched file, and verdicts on unchanged code
+            # differ run to run, so they say nothing about the PR.
+            git diff -U0 "$BASE_SHA" HEAD -- "$f" > "$RUNNER_TEMP/oracle.diff"
+            # Relative gate: ask the same model about the file as it is on the
+            # base branch, and count a card only if it passes there and fails
+            # here. An absolute verdict drifts with every model update; the
+            # difference between two runs of the same model does not.
+            base_copy="$RUNNER_TEMP/oracle_base/$f"
+            mkdir -p "$(dirname "$base_copy")"
+            if git show "$BASE_SHA:$f" > "$base_copy" 2>/dev/null; then
+              python "$HARNESS_ROOT/scripts/verify_oracle.py" --batch "$base_copy" > "$RUNNER_TEMP/oracle_base.out" 2>&1 || true
+            else
+              : > "$RUNNER_TEMP/oracle_base.out"      # new file: every failing card is new
+            fi
+            if new_fails=$(echo "$result" | python scripts/oracle_gate_classify.py "$f" --diff "$RUNNER_TEMP/oracle.diff" --base "$RUNNER_TEMP/oracle_base.out"); then :; else has_fail=true; fi
             [ -n "$new_fails" ] && echo "$new_fails"
-            echo "$result" | grep -q "Gemma unavailable" && has_unavail=true
+            echo "$new_fails" | grep -q "^UNVERIFIED " && has_unavail=true
             echo "$result" | grep -q "Traceback (most recent call last)" && has_crash=true
-            if [ $rc -ne 0 ] && ! $has_fail && ! $has_unavail; then has_crash=true; fi
+            # A nonzero exit is a crash only if the verifier reported neither a
+            # discrepancy nor an outage at all (in scope or not).
+            if [ $rc -ne 0 ] && ! echo "$result" | grep -qE "^[[:space:]]*FAIL[[:space:]]|Gemma unavailable"; then has_crash=true; fi
             # Count any file that left cards unverified, even one also classified
             # as a discrepancy, so a mixed run is never reported as 0 unverified.
             $has_unavail && UNVERIFIED_ANY=$((UNVERIFIED_ANY+1))

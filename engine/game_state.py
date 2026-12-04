@@ -492,12 +492,25 @@ class GameState:
             card.tags -= getattr(card, flag + "_tags", set())
         return True
 
+    def _tokens_cease(self):
+        """Rule 111.7: a token that left the battlefield ceases to exist.
+        Zone changes append straight to the graveyard list (combat deaths,
+        handlers, Zones.destroy), so dead tokens used to stay there and
+        count for delirium, mana values in the graveyard and anything else
+        that reads it. Swept here instead of at each of those sites (#191)."""
+        gy = self.zones.graveyard
+        def token(c):
+            return getattr(c, "is_token", False) or "Token" in (c.type_line or "").split()
+        if any(token(c) for c in gy):
+            gy[:] = [c for c in gy if not token(c)]
+
     def _check_continuous(self):
         """Continuous abilities whose condition the engine can evaluate.
         Not upkeep triggers: call wherever the answer matters (start of
         turn, and before combat in the match loop). Set AND unset from the
         condition each time, so the ability goes away if the condition does.
         (engine.keywords leaves these keywords untagged: this sets them.)"""
+        self._tokens_cease()
         from engine.keywords import KWTag
         bonus = {   # name: (flag, +power, +toughness, keywords)
             "Warden of the Inner Sky": ("_warden_on", 0, 0, (KWTag.FLYING, KWTag.VIGILANCE)),
@@ -852,6 +865,7 @@ class GameState:
     def _cleanup_step(self):
         """Cleanup step: "until end of turn" effects on this battlefield end."""
         self.revolt_this_turn = False
+        self._tokens_cease()
         # "Until end of turn" pumps wear off (card_handlers_verified._pump_eot)
         for card in self.zones.battlefield:
             bonus = getattr(card, "_pump_until_eot", 0)

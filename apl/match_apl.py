@@ -475,9 +475,9 @@ class MatchAPL(BaseAPL):
         Default: use optimal blocking algorithm.
         Returns {attacker_card: [blocker_cards]}.
         """
-        from engine.match_runner import _can_fight
+        from engine.match_runner import _can_fight, _can_block
         my_creatures = [c for c in gs.zones.battlefield
-                        if not c.is_land() and _can_fight(c)
+                        if not c.is_land() and _can_block(c)
                         and not getattr(c, 'tapped', False)]
         attacker_clock = 99
         opp_creatures = [c for c in opponent.zones.battlefield

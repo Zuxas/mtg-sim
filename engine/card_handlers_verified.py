@@ -2267,6 +2267,9 @@ def _kaito_bane_etb(gs, card):
     # Real card: 3/4 while loyalty > 0 on your turn.
     card.power = 3
     card.toughness = 4
+    # A creature only during your turn: he attacks, he does not block
+    # (engine.match_runner._can_block reads this).
+    card._creature_on_own_turn_only = True
     # Hexproof during your turn (approximated as always-hexproof here)
     card.tags.add(KWTag.HEXPROOF)
     # Loyalty starts at 3 (already in card_db, but ensure it's set)

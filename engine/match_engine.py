@@ -34,6 +34,7 @@ from data.card import Card, Tag
 
 
 from engine.match_runner import _can_fight   # a creature, not just any permanent
+from engine.match_runner import _can_block   # ...and a creature on the opponent's turn
 
 
 def _do_mulligan(apl: MatchAPL, gs: GameState, rng: random.Random) -> int:
@@ -623,7 +624,7 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
                     opp_gs, gs, attackers) or {}
                 blocker_assignments = {
                     k: kept for k, kept in
-                    ((k, [b for b in v if _can_fight(b)])
+                    ((k, [b for b in v if _can_block(b)])
                      for k, v in blocker_assignments.items()) if kept}
 
                 # --- WINDOW 2: after blockers declared, before combat damage ---

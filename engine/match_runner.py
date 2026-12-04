@@ -796,6 +796,13 @@ def _can_fight(card) -> bool:
     return card.has(Tag.CREATURE) or "creature" in types or "vehicle" in types
 
 
+def _can_block(card) -> bool:
+    """_can_fight, minus permanents that are creatures only during their
+    controller's turn (Kaito, Bane of Nightmares): blockers are declared on
+    the opponent's turn, when such a card is not a creature (#140)."""
+    return _can_fight(card) and not getattr(card, "_creature_on_own_turn_only", False)
+
+
 def _legal_blockers(atk, blockers):
     """Filter blockers list to those legally able to block `atk` per
     evasion keywords. Returns a new list (does not mutate input).
@@ -1115,7 +1122,7 @@ def _resolve_combat(gs: TwoPlayerGameState, attacker: str):
                           or KWTag.HASTE in c.tags)]
         blockers  = [c for c in gs.bf_b
                      if not c.is_land()
-                     and _can_fight(c)
+                     and _can_block(c)
                      and not getattr(c, 'tapped_from_attack', False)
                      and _pw_blockable(c)]
     else:
@@ -1128,7 +1135,7 @@ def _resolve_combat(gs: TwoPlayerGameState, attacker: str):
                           or KWTag.HASTE in c.tags)]
         blockers  = [c for c in gs.bf_a
                      if not c.is_land()
-                     and _can_fight(c)
+                     and _can_block(c)
                      and not getattr(c, 'tapped_from_attack', False)
                      and _pw_blockable(c)]
 

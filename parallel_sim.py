@@ -111,9 +111,8 @@ def _worker(task: dict) -> dict:
                                   n=n, seed=seed, mix_play_draw=True)
             # G2/G3 — sb premium approximation (no full sb sim yet)
             opp_key = opp_name.lower().replace(" ", "")
-            from sim_bridge import ARCHETYPE_CLOCKS, _infer_archetype_key, avg_kill_turn
-            opp_dist = ARCHETYPE_CLOCKS.get(
-                _infer_archetype_key(opp_name), ARCHETYPE_CLOCKS["unknown"])
+            from sim_bridge import avg_kill_turn, clock_for
+            opp_dist = clock_for(opp_name, format_name)
             opp_avg = avg_kill_turn(opp_dist)
             sb = 6 if opp_avg <= 4 else (8 if opp_avg <= 5.5 else 11)
             g2_wp = min(99.0, r_g1.win_pct() + sb)

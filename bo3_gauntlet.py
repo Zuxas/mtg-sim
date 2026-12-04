@@ -78,12 +78,8 @@ def main():
     opp_clocks = {}
     _fmt = (args.format or "").lower().replace(" ", "")
     for arch in field:
-        key = _infer_archetype_key(arch)
-        # Try format-qualified key first (e.g. "izzetprowessstandard") so Standard
-        # and Modern clocks don't collide on shared archetype names.
-        fmt_key = key + _fmt if _fmt and _fmt != "legacy" else key
-        opp_clocks[arch] = ARCHETYPE_CLOCKS.get(fmt_key,
-                           ARCHETYPE_CLOCKS.get(key, ARCHETYPE_CLOCKS["unknown"]))
+        from sim_bridge import clock_for
+        opp_clocks[arch] = clock_for(arch, _fmt)
 
     # ── Load real matchup data ────────────────────────────────────────────
     real_matrix = {}

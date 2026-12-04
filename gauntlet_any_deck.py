@@ -6,7 +6,7 @@ import argparse
 from apl.playbook_parser import load_all_playbooks, load_all_tac_guides, find_playbook
 from apl.generic_apl import generic_from_playbook, GenericAPL
 from sim_any_deck import load_deck_from_playbook
-from sim_bridge import ARCHETYPE_CLOCKS, _infer_archetype_key, race_win_pct, avg_kill_turn
+from sim_bridge import ARCHETYPE_CLOCKS, _infer_archetype_key, clock_for, race_win_pct, avg_kill_turn
 from engine.runner import run_simulation
 from engine.bo3 import compute_match_win_pct
 from mismodeled_matchups import mismodel_flag, legend
@@ -82,7 +82,7 @@ def main():
             continue
 
         opp_key  = _infer_archetype_key(opp_arch)
-        opp_dist = ARCHETYPE_CLOCKS.get(opp_key, ARCHETYPE_CLOCKS["unknown"])
+        opp_dist = clock_for(opp_arch, args.format)
 
         # G1: real data > goldfish race
         real_g1 = None

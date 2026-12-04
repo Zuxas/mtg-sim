@@ -873,6 +873,12 @@ class GameState:
                 card.counters -= bonus
                 card._pump_until_eot = 0
 
+        # "Can't be blocked this turn" (Escape Tunnel) ends
+        for card in self.zones.battlefield:
+            if getattr(card, "_unblockable_until_eot", False):
+                card.tags.discard(KWTag.UNBLOCKABLE)
+                card._unblockable_until_eot = False
+
         # Revert Mutavault / Restless lands back to non-creature lands
         for card in self.zones.battlefield:
             if not getattr(card, "_revert_at_eot", False):
@@ -1698,6 +1704,30 @@ class GameState:
                 self.life -= 1
             self.zones.shuffle()
             self._log(f"  Fetch: {card.name} found nothing (life={self.life})")
+        return True
+
+    def escape_tunnel_targets(self) -> list:
+        """Legal targets for Escape Tunnel's second ability among my creatures:
+        "target creature with power 2 or less"."""
+        from engine.match_state import safe_power
+        return [c for c in self.zones.battlefield
+                if c.has(Tag.CREATURE) and safe_power(c) <= 2]
+
+    def escape_tunnel_unblockable(self, tunnel: Card, creature: Card) -> bool:
+        """Escape Tunnel's second ability: "{T}, Sacrifice this land: Target
+        creature with power 2 or less can't be blocked this turn." The land
+        must have been played with hold_fetch=True. False (nothing happens) if
+        the Tunnel is not untapped on the battlefield or the creature is not
+        a legal target."""
+        if (tunnel.name != "Escape Tunnel" or tunnel.tapped
+                or tunnel not in self.zones.battlefield
+                or creature not in self.escape_tunnel_targets()):
+            return False
+        leave_battlefield(self, tunnel)
+        if KWTag.UNBLOCKABLE not in creature.tags:
+            creature.tags.add(KWTag.UNBLOCKABLE)
+            creature._unblockable_until_eot = True      # _cleanup_step takes it off
+        self._log(f"  Escape Tunnel: {creature.name} can't be blocked this turn")
         return True
 
     def _resolve_fetch(self, card: Card, need_mana_now: bool = True) -> bool:

@@ -36,6 +36,7 @@ from data.card import Card, Tag
 from engine.match_runner import _can_fight   # a creature, not just any permanent
 from engine.match_runner import _can_block   # ...and a creature on the opponent's turn
 from engine.zones import leave_battlefield
+from engine.mana import FETCH_LANDS
 
 
 def _do_mulligan(apl: MatchAPL, gs: GameState, rng: random.Random) -> int:
@@ -60,7 +61,7 @@ def _tap_for_response(gs: GameState):
     In real MTG, players can tap lands whenever they could cast an instant.
     """
     for land in gs.zones.lands_on_battlefield():
-        if not land.tapped:
+        if not land.tapped and land.name.lower() not in FETCH_LANDS:   # a held fetch is not mana
             land.tapped = True
             gs.mana_pool.add_land(land.type_line, land.name, land.oracle_text or "")
 

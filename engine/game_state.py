@@ -24,7 +24,7 @@ import functools
 from engine.zones import leave_battlefield
 from enum import Enum
 from data.card import Card, Tag
-from engine.mana import ManaPool
+from engine.mana import ManaPool, FETCH_LANDS
 from engine.zones import Zones
 from engine.keywords import KWTag
 
@@ -1412,7 +1412,8 @@ class GameState:
         """
         from engine.keywords import KWTag
         reserve = getattr(self, 'mana_reserve', 0)
-        untapped = [l for l in self.zones.lands_on_battlefield() if not l.tapped]
+        untapped = [l for l in self.zones.lands_on_battlefield()
+                    if not l.tapped and l.name.lower() not in FETCH_LANDS]   # a held fetch stays untapped
 
         if reserve <= 0:
             for land in untapped:
@@ -1510,13 +1511,7 @@ class GameState:
     # -------------------------------------------------------------------
 
     # Fetch lands: sacrifice → search library for a land → put into play
-    FETCH_LANDS = {
-        "flooded strand", "polluted delta", "bloodstained mire",
-        "windswept heath", "wooded foothills", "scalding tarn",
-        "misty rainforest", "verdant catacombs", "arid mesa",
-        "marsh flats", "prismatic vista", "fabled passage",
-        "escape tunnel", "evolving wilds", "terramorphic expanse",
-    }
+    FETCH_LANDS = FETCH_LANDS      # engine.mana: one list, also what never taps for mana
 
     # Fetch lands that sacrifice without paying life
     FREE_FETCHES = {"fabled passage", "escape tunnel", "evolving wilds",
@@ -1681,6 +1676,30 @@ class GameState:
         """Call when a permanent leaves the battlefield under this player's control."""
         self.revolt_this_turn = True
 
+    def crack_fetch(self, card: Card, need_mana_now: bool = True) -> bool:
+        """Activate a fetch land that was played with hold_fetch=True: any time
+        the pilot has priority, on either player's turn. The land it finds is
+        a landfall event of its own. False (nothing happens) if the card is
+        not a fetch on the battlefield, it is tapped (every fetch costs {T}),
+        or the life cannot be paid. need_mana_now only steers which land is
+        found and whether a shock land is paid for or enters tapped."""
+        if (card not in self.zones.battlefield or not self._is_fetch_land(card)
+                or card.tapped):
+            return False
+        pays_life = card.name.lower() not in self.FREE_FETCHES
+        if pays_life and self.life < 1:
+            return False                    # cannot pay the life
+        if not self._resolve_fetch(card, need_mana_now=need_mana_now):
+            # Nothing left to find: the cost is still paid and the land is
+            # still sacrificed. (play_land's automatic crack does not do this:
+            # nobody cracks a fetch into an empty library by choice.)
+            leave_battlefield(self, card)
+            if pays_life:
+                self.life -= 1
+            self.zones.shuffle()
+            self._log(f"  Fetch: {card.name} found nothing (life={self.life})")
+        return True
+
     def _resolve_fetch(self, card: Card, need_mana_now: bool = True) -> bool:
         """
         Resolve a fetch land: sacrifice it, search library for a matching
@@ -1789,7 +1808,10 @@ class GameState:
             return self.zones.count_lands_in_play() < 4
         return False
 
-    def play_land(self, card: Card) -> bool:
+    def play_land(self, card: Card, hold_fetch: bool = False) -> bool:
+        """Play a land. A fetch land is cracked at once unless `hold_fetch`:
+        then it stays on the battlefield, untapped and making no mana, until
+        the pilot calls crack_fetch() (#171)."""
         if card not in self.playable_lands():
             return False
         if card in self.zones.hand:
@@ -1811,6 +1833,10 @@ class GameState:
             # fetches produced ZERO landfall triggers (latent bug).
             from engine.card_effects import on_landfall
             on_landfall(self)
+            if hold_fetch:
+                card.tapped = False
+                self._log(f"  Land: {card.name} (held)")
+                return True
             # Do we need mana from this fetch? Check if we have castable spells
             castable_after = any(
                 not c.is_land() and c.cmc <= self.mana_pool.total() + 1

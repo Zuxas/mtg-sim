@@ -69,6 +69,16 @@ def _land_mana(oracle_text: str):
     return "C" if made else None
 
 
+# Lands that sacrifice themselves to search for a land. They never make mana.
+FETCH_LANDS = frozenset({
+    "flooded strand", "polluted delta", "bloodstained mire",
+    "windswept heath", "wooded foothills", "scalding tarn",
+    "misty rainforest", "verdant catacombs", "arid mesa",
+    "marsh flats", "prismatic vista", "fabled passage",
+    "escape tunnel", "evolving wilds", "terramorphic expanse",
+})
+
+
 @dataclass
 class ManaPool:
     W: int = 0
@@ -109,6 +119,8 @@ class ManaPool:
         Wasteland / Ghost Quarter → 1 C (colorless only).
         Cavern / Ziggurat / Unclaimed Territory → 1 flex (any color for creatures).
         """
+        if land_name.lower() in FETCH_LANDS:
+            return      # a fetch held on the battlefield has no mana ability (#171)
         t = type_line.lower()
         n = land_name.lower()
 

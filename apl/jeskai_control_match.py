@@ -165,8 +165,8 @@ class JeskaiControlMatchAPL(MatchAPL):
         # Oracle: "{W}: Prevent all combat damage that would be dealt to and dealt
         # by target creature this turn." Pay {W} to remove biggest attacker's damage.
         for c in list(gs.zones.hand):
-            if c.name == ORIM and gs.mana_pool.total() >= 1:
-                gs.mana_pool.pay("{W}", 1) if gs.mana_pool.can_pay("{W}", 1) else None
+            if c.name == ORIM and gs.mana_pool.total() >= 1 and gs.mana_pool.can_pay("{W}", 1):
+                gs.mana_pool.pay("{W}", 1)
                 biggest = max(attackers, key=lambda a: safe_power(a))
                 gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                 gs._log(f"  Orim's Chant: prevent {biggest.name} combat damage")

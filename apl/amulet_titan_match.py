@@ -150,8 +150,8 @@ class AmuletTitanMatchAPL(MatchAPL):
 
         # 4. Malevolent Rumble ({1}{G}) — card selection + Spawn token
         for c in list(gs.zones.hand):
-            if c.name == RUMBLE and avail >= 2:
-                gs.mana_pool.pay("{1}{G}", 2) if gs.mana_pool.can_pay("{1}{G}", 2) else None
+            if c.name == RUMBLE and avail >= 2 and gs.mana_pool.can_pay("{1}{G}", 2):
+                gs.mana_pool.pay("{1}{G}", 2)
                 gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                 gs.zones.draw(1)  # simulate finding best card
                 for _ in range(3):

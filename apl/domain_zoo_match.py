@@ -228,8 +228,8 @@ class DomainZooMatchAPL(MatchAPL):
         # Playbook: "Two Flames = 10 damage from hand. At 20 life: lethal with one attack."
         if opponent:
             for c in list(gs.zones.hand):
-                if c.name == TRIBAL and avail >= 2:
-                    gs.mana_pool.pay("{1}{R}", 2) if gs.mana_pool.can_pay("{1}{R}", 2) else None
+                if c.name == TRIBAL and avail >= 2 and gs.mana_pool.can_pay("{1}{R}", 2):
+                    gs.mana_pool.pay("{1}{R}", 2)
                     gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                     dmg = self._domain_count  # 5 with full domain
                     # Target: kill big creature if possible, otherwise FACE
@@ -410,8 +410,8 @@ class DomainZooMatchAPL(MatchAPL):
                            if not c.is_land() and c.has(Tag.CREATURE))
         if has_ferocious:
             for c in list(gs.zones.hand):
-                if c.name == DENIAL and gs.mana_pool.total() >= 1:
-                    gs.mana_pool.pay("{U}", 1) if gs.mana_pool.can_pay("{U}", 1) else None
+                if c.name == DENIAL and gs.mana_pool.total() >= 1 and gs.mana_pool.can_pay("{U}", 1):
+                    gs.mana_pool.pay("{U}", 1)
                     gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                     gs._log(f"  Stubborn Denial: HARD counter {spell.name} (ferocious)")
                     return c

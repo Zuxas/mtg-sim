@@ -148,8 +148,8 @@ class EldraziRampMatchAPL(MatchAPL):
 
         # 3. Malevolent Rumble ({1}{G}) — card selection + GY fill + Spawn token
         for c in list(gs.zones.hand):
-            if c.name == RUMBLE and avail >= 2:
-                gs.mana_pool.pay("{1}{G}", 2) if gs.mana_pool.can_pay("{1}{G}", 2) else None
+            if c.name == RUMBLE and avail >= 2 and gs.mana_pool.can_pay("{1}{G}", 2):
+                gs.mana_pool.pay("{1}{G}", 2)
                 gs.zones.hand.remove(c)
                 gs.zones.graveyard.append(c)
                 # Reveal top 4: simulate by drawing 1 (best card) + putting rest in GY
@@ -166,8 +166,8 @@ class EldraziRampMatchAPL(MatchAPL):
 
         # 4. Formidable Speaker ({2}{G}) — discard → tutor creature
         for c in list(gs.zones.hand):
-            if c.name == FORMIDABLE and avail >= 3:
-                gs.mana_pool.pay("{2}{G}", 3) if gs.mana_pool.can_pay("{2}{G}", 3) else None
+            if c.name == FORMIDABLE and avail >= 3 and gs.mana_pool.can_pay("{2}{G}", 3):
+                gs.mana_pool.pay("{2}{G}", 3)
                 gs.zones.hand.remove(c)
                 gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn; c.summoning_sickness = True
@@ -189,8 +189,8 @@ class EldraziRampMatchAPL(MatchAPL):
                              if not c.is_land() and c.has(Tag.CREATURE)]
             if len(opp_creatures) >= 2:
                 for c in list(gs.zones.hand):
-                    if c.name == KOZ_RETURN and avail >= 3:
-                        gs.mana_pool.pay("{2}{R}", 3) if gs.mana_pool.can_pay("{2}{R}", 3) else None
+                    if c.name == KOZ_RETURN and avail >= 3 and gs.mana_pool.can_pay("{2}{R}", 3):
+                        gs.mana_pool.pay("{2}{R}", 3)
                         gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                         for creature in list(opp_creatures):
                             if safe_toughness(creature) <= 2 and creature in opponent.zones.battlefield:
@@ -202,8 +202,8 @@ class EldraziRampMatchAPL(MatchAPL):
 
         # 6. Sowing Mycospawn ({3}{G}) — CAST trigger: land to battlefield + ramp
         for c in list(gs.zones.hand):
-            if c.name == MYCOSPAWN and avail >= 4:
-                gs.mana_pool.pay("{3}{G}", 4) if gs.mana_pool.can_pay("{3}{G}", 4) else None
+            if c.name == MYCOSPAWN and avail >= 4 and gs.mana_pool.can_pay("{3}{G}", 4):
+                gs.mana_pool.pay("{3}{G}", 4)
                 gs.zones.hand.remove(c)
                 gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn; c.summoning_sickness = True

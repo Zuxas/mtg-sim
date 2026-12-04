@@ -80,8 +80,8 @@ class GoryosMatchAPL(MatchAPL):
 
         # 1. Thoughtseize ({B}) — take opponent's best card + see hand
         for c in list(gs.zones.hand):
-            if c.name == THOUGHTSEIZE and avail >= 1:
-                gs.mana_pool.pay("{B}", 1) if gs.mana_pool.can_pay("{B}", 1) else None
+            if c.name == THOUGHTSEIZE and avail >= 1 and gs.mana_pool.can_pay("{B}", 1):
+                gs.mana_pool.pay("{B}", 1)
                 gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                 gs.life -= 2  # Thoughtseize costs 2 life
                 if opponent and opponent.zones.hand:
@@ -115,8 +115,8 @@ class GoryosMatchAPL(MatchAPL):
                             # Oracle (Ephemerate): {W}, exile creature you control, return EOT.
                             # Oracle (Solitude ETB): exile target + controller gains life = power.
                             eph = next((x for x in gs.zones.hand if x.name == EPHEMERATE), None)
-                            if eph and avail >= 1:
-                                gs.mana_pool.pay("{W}", 1) if gs.mana_pool.can_pay("{W}", 1) else None
+                            if eph and avail >= 1 and gs.mana_pool.can_pay("{W}", 1):
+                                gs.mana_pool.pay("{W}", 1)
                                 gs.zones.hand.remove(eph); gs.zones.exile.append(eph)
                                 self._ephemerate_rebound = True
                                 gs.zones.battlefield.append(c)

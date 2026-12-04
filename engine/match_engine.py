@@ -35,6 +35,7 @@ from data.card import Card, Tag
 
 from engine.match_runner import _can_fight   # a creature, not just any permanent
 from engine.match_runner import _can_block   # ...and a creature on the opponent's turn
+from engine.zones import leave_battlefield
 
 
 def _do_mulligan(apl: MatchAPL, gs: GameState, rng: random.Random) -> int:
@@ -663,14 +664,10 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
                 # Remove dead creatures
                 for dead in combat_result.attacker_deaths:
                     if dead in gs.zones.battlefield:
-                        gs.zones.battlefield.remove(dead)
-                        gs.zones.graveyard.append(dead)
-                        gs.permanent_left()          # revolt
+                        leave_battlefield(gs, dead)
                 for dead in combat_result.defender_deaths:
                     if dead in opp_gs.zones.battlefield:
-                        opp_gs.zones.battlefield.remove(dead)
-                        opp_gs.zones.graveyard.append(dead)
-                        opp_gs.permanent_left()
+                        leave_battlefield(opp_gs, dead)
 
             # Prowess bonus is end-of-turn; strip before next phase so
             # the counter stacking stays consistent across turns.

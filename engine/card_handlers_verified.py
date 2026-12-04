@@ -31,6 +31,7 @@ from engine.effect_primitives import run_effects
 from engine.card_effects import ETB_EFFECTS, SPELL_EFFECTS
 from engine.keywords import KWTag
 from data.card import Tag
+from engine.zones import leave_battlefield
 
 
 def _pump_eot(card, n):
@@ -178,8 +179,7 @@ def _deadly_cover_up(gs, card):
         killed = 0
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land():
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 killed += 1
         return killed
 
@@ -228,8 +228,7 @@ def _archenemys_charm(gs, card):
                     and safe_power(c) >= 3]
         if threats:
             t = max(threats, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.exile.append(t)
+            leave_battlefield(opp, t, "exile")
             gs._log(f"  Archenemy's Charm (mode 1): exile {t.name}")
             return
     # Mode 2: return 2 creatures from GY
@@ -272,8 +271,7 @@ def _requiting_hex(gs, card):
         gs._log("  Requiting Hex: no CMC ≤ 2 target")
         return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Requiting Hex: destroy {t.name}")
 
 
@@ -296,8 +294,7 @@ def _destroy_biggest_creature(gs, card, cmc_max=None):
     if not targets:
         return False
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  {card.name}: destroy {t.name}")
     return True
 
@@ -334,8 +331,7 @@ def _go_for_the_throat(gs, card):
         gs._log("  Go for the Throat: no nonartifact target")
         return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Go for the Throat: destroy {t.name}")
 
 
@@ -362,8 +358,7 @@ def _get_lost(gs, card):
         return
     t = max(pool, key=lambda c: safe_power(c)
             if c.has(Tag.CREATURE) else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     # Opp gets 2 Map tokens — ignored (minor card advantage)
     gs._log(f"  Get Lost: exile {t.name} (opp +2 Map tokens)")
 
@@ -389,8 +384,7 @@ def _exorcise(gs, card):
         return
     t = max(pool, key=lambda c: safe_power(c)
             if c.has(Tag.CREATURE) else 3)
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Exorcise: exile {t.name}")
 
 
@@ -411,16 +405,14 @@ def _abrade(gs, card):
     if killable:
         from engine.match_state import safe_power
         t = max(killable, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Abrade: 3 dmg kills {t.name}")
         return
     artifacts = [c for c in opp.zones.battlefield
                  if "Artifact" in (c.type_line or "")]
     if artifacts:
         t = artifacts[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Abrade: destroy artifact {t.name}")
 
 
@@ -450,8 +442,7 @@ def _damage_any_helper(gs, dmg):
                                            controller_is_opp=True)]
         if killable:
             t = max(killable, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"    {dmg} dmg kills {t.name}")
             return
     # Face (HEXPROOF/SHROUD don't protect players)
@@ -504,8 +495,7 @@ def _torch_the_tower(gs, card):
                 if c.has(Tag.CREATURE) and safe_toughness(c) <= dmg]
     if killable:
         t = max(killable, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.exile.append(t)  # "exile it instead" trigger
+        leave_battlefield(opp, t, "exile")  # "exile it instead" trigger
         gs._log(f"  Torch the Tower: {dmg} dmg exiles {t.name}")
 
 
@@ -552,8 +542,7 @@ def _fire_magic(gs, card):
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land() \
                     and safe_toughness(c) <= dmg:
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 killed += 1
         return killed
     my = _wipe_small(gs)
@@ -577,8 +566,7 @@ def _scorching_shot(gs, card):
         gs._log("  Scorching Shot: no killable target")
         return
     t = max(pool, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Scorching Shot: 5 dmg kills {t.name}")
 
 
@@ -596,8 +584,7 @@ def _sear(gs, card):
     if not pool:
         return
     t = max(pool, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Sear: 4 dmg kills {t.name}")
 
 
@@ -699,8 +686,7 @@ def _nova_hellkite_etb(gs, card):
                and safe_toughness(c) <= 1]
     if targets:
         t = max(targets, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Nova Hellkite ETB: 1 dmg kills {t.name}")
     else:
         gs._log("  Nova Hellkite ETB: 1 dmg (no toughness-1 target)")
@@ -784,8 +770,7 @@ def _anoint_with_affliction(gs, card):
     if not targets:
         return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Anoint with Affliction: exile {t.name}")
 
 
@@ -810,8 +795,7 @@ def _archdruids_charm(gs, card):
                       or "Enchantment" in (c.type_line or "")]
         if ae_targets:
             t = ae_targets[0]
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Archdruid's Charm (mode 3): destroy {t.name}")
             return
     # Mode 2: fight + pump
@@ -826,8 +810,7 @@ def _archdruids_charm(gs, card):
             # Fight: target opp creature takes ours.effective_power dmg
             their = max(opp_cr, key=lambda c: safe_power(c))
             if safe_power(ours) >= safe_toughness(their):
-                opp.zones.battlefield.remove(their)
-                opp.zones.graveyard.append(their)
+                leave_battlefield(opp, their)
                 gs._log(f"  Archdruid's Charm (mode 2): "
                         f"+1 to {ours.name}, fight kills {their.name}")
                 return
@@ -902,8 +885,7 @@ def _broadside_barrage(gs, card):
                    and safe_toughness(c) <= 5]
         if targets:
             t = max(targets, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Broadside Barrage: 5 dmg kills {t.name}")
     # Loot: draw 1, discard 1
     gs.zones.draw(1)
@@ -1107,8 +1089,7 @@ def _fear_of_isolation_etb(gs, card):
                   if c is not card and not c.is_land()]
     if candidates:
         target = max(candidates, key=lambda c: getattr(c, 'cmc', 0))
-        gs.zones.battlefield.remove(target)
-        gs.zones.hand.append(target)
+        leave_battlefield(gs, target, "hand")
         gs._log(f"  Fear of Isolation: bounce {target.name} (cost), 2/3 flying")
     else:
         gs._log("  Fear of Isolation: 2/3 flying (no bounce target)")
@@ -1146,8 +1127,7 @@ def _final_vengeance_spell(gs, card):
                 and (c.has(Tag.CREATURE) or "Enchantment" in (c.type_line or ""))]
     if sac_pool:
         victim = min(sac_pool, key=lambda c: getattr(c, 'cmc', 0))
-        gs.zones.battlefield.remove(victim)
-        gs.zones.graveyard.append(victim)
+        leave_battlefield(gs, victim)
     # Exile opp's biggest
     opp = getattr(gs, "_match_opp", None)
     if opp is None:
@@ -1158,8 +1138,7 @@ def _final_vengeance_spell(gs, card):
     if not targets:
         return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Final Vengeance: exile {t.name} (sac paid)")
 
 
@@ -1385,8 +1364,7 @@ def _day_of_judgment_spell(gs, card):
         killed = 0
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land():
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 killed += 1
         return killed
     my = _wipe(gs)
@@ -1542,8 +1520,7 @@ def _devout_decree_spell(gs, card):
         gs._log("  Devout Decree: no black/red target")
         return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Devout Decree: exile {t.name}")
 
 
@@ -1564,8 +1541,7 @@ def _disruptor_of_currents_etb(gs, card):
         return
     t = max(targets,
             key=lambda c: safe_power(c) if c.has(Tag.CREATURE) else 3)
-    opp.zones.battlefield.remove(t)
-    opp.zones.hand.append(t)
+    leave_battlefield(opp, t, "hand")
     gs._log(f"  Disruptor of Currents ETB: bounce {t.name}")
 
 
@@ -1857,8 +1833,7 @@ def _elspeths_smite_spell(gs, card):
     if not targets:
         return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Elspeth's Smite: 3 dmg exiles {t.name}")
 
 
@@ -2117,14 +2092,12 @@ def _heritage_reclamation_spell(gs, card):
         # Prefer destroying a problem enchantment/artifact
         if ench:
             t = ench[0]
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Heritage Reclamation (mode 2): destroy {t.name}")
             return
         if arts:
             t = arts[0]
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Heritage Reclamation (mode 1): destroy {t.name}")
             return
     # Mode 3: exile biggest from opp GY, draw a card
@@ -2222,8 +2195,7 @@ def _into_the_flood_maw_spell(gs, card):
         named = next((c for c in targets if c.name == preferred_name), None)
         if named:
             named.counters = 0
-            opp.zones.battlefield.remove(named)
-            opp.zones.hand.append(named)
+            leave_battlefield(opp, named, "hand")
             gs._log(f"  Into the Flood Maw: bounce {named.name} (named target, counters reset)")
             return
     # Priority: bounce counter-laden creatures (losing counters on re-entry is
@@ -2395,8 +2367,7 @@ def _leyline_binding_etb(gs, card):
         return
     t = max(targets, key=lambda c: safe_power(c)
             if c.has(Tag.CREATURE) else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Leyline Binding: exile {t.name}")
 
 
@@ -2559,12 +2530,10 @@ def _meltstriders_resolve_etb(gs, card):
                     if safe_toughness(c) <= safe_power(attacker) + 0]
         if killable:
             target = max(killable, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             # Did attacker take damage back?
             if safe_power(target) >= safe_toughness(attacker) + 2:
-                gs.zones.battlefield.remove(attacker)
-                gs.zones.graveyard.append(attacker)
+                leave_battlefield(gs, attacker)
                 gs._log(f"  Meltstrider's Resolve: fight kills both")
                 return
             gs._log(f"  Meltstrider's Resolve: fight kills {target.name}")
@@ -2645,8 +2614,7 @@ def _momentum_breaker_etb(gs, card):
     if opp_cr:
         # Opp sacs smallest
         victim = min(opp_cr, key=lambda c: getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(victim)
-        opp.zones.graveyard.append(victim)
+        leave_battlefield(opp, victim)
         gs._log(f"  Momentum Breaker ETB: opp sacs {victim.name}")
     elif opp.zones.hand:
         # Discard
@@ -2778,8 +2746,7 @@ def _nowhere_to_run_etb(gs, card):
     if not targets:
         return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Nowhere to Run: -3/-3 kills {t.name}")
 
 
@@ -2799,8 +2766,7 @@ def _nurturing_pixie_etb(gs, card):
     if candidates:
         # Prefer highest CMC (better ETB value on re-entry)
         target = max(candidates, key=lambda c: getattr(c, 'cmc', 0))
-        gs.zones.battlefield.remove(target)
-        gs.zones.hand.append(target)
+        leave_battlefield(gs, target, "hand")
         card.counters = (card.counters or 0) + 1
         gs._log(f"  Nurturing Pixie: bounce {target.name}, +1/+1 self")
 
@@ -2847,8 +2813,7 @@ def _obliterating_bolt_spell(gs, card):
     if not targets:
         return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)  # "exile instead of die"
+    leave_battlefield(opp, t, "exile")  # "exile instead of die"
     gs._log(f"  Obliterating Bolt: 4 dmg exiles {t.name}")
 
 
@@ -2999,8 +2964,7 @@ def _pawpatch_formation_spell(gs, card):
                   if c.has(Tag.CREATURE) and KWTag.FLYING in c.tags]
         if flyers:
             t = max(flyers, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Pawpatch Formation (mode 1): destroy {t.name}")
             return
     # Mode 3: draw + Food token (proxy as 3 life)
@@ -3069,8 +3033,7 @@ def _pyroclasm_spell(gs, card):
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land() \
                     and safe_toughness(c) <= 2:
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 killed += 1
         return killed
     my = _wipe_small(gs)
@@ -3172,8 +3135,7 @@ def _requisition_raid_spell(gs, card):
                    and "Creature" not in (c.type_line or "")]
         if targets:
             t = targets[0]
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Requisition Raid: destroy {t.name}")
             return
     gs._log("  Requisition Raid: no valid target")
@@ -3254,8 +3216,7 @@ def _scrapshooter_etb(gs, card):
                    and "Creature" not in (c.type_line or ""))]
     if targets:
         t = targets[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Scrapshooter: opp +1 gift, destroy {t.name}")
     else:
         gs._log("  Scrapshooter: opp +1 gift (no target)")
@@ -3286,8 +3247,7 @@ def _seam_rip_etb(gs, card):
         gs._log("  Seam Rip: no cmc<=2 target")
         return
     t = targets[0]
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Seam Rip: exile {t.name}")
 
 
@@ -3334,8 +3294,7 @@ def _sheltered_by_ghosts_spell(gs, card):
             t = max(targets,
                     key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
                                  else getattr(c, 'cmc', 0))
-            opp.zones.battlefield.remove(t)
-            opp.zones.exile.append(t)
+            leave_battlefield(opp, t, "exile")
             gs._log(f"  Sheltered by Ghosts: exile {t.name}")
     # Pump our biggest with lifelink
     my_cr = [c for c in gs.zones.battlefield
@@ -3432,8 +3391,7 @@ def _shoot_the_sheriff_spell(gs, card):
         gs._log("  Shoot the Sheriff: no non-outlaw target")
         return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Shoot the Sheriff: destroy {t.name}")
 
 
@@ -3461,8 +3419,7 @@ def _slagstorm_spell(gs, card):
             for c in list(g.zones.battlefield):
                 if c.has(Tag.CREATURE) and not c.is_land() \
                         and safe_toughness(c) <= 3:
-                    g.zones.battlefield.remove(c)
-                    g.zones.graveyard.append(c)
+                    leave_battlefield(g, c)
                     k += 1
             return k
         my = _wipe(gs)
@@ -3638,8 +3595,7 @@ def _stab_spell(gs, card):
     if not targets:
         return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Stab: -2/-2 kills {t.name}")
 
 
@@ -3748,8 +3704,7 @@ def _strategic_betrayal_spell(gs, card):
           if c.has(Tag.CREATURE) and not c.is_land()]
     if cr:
         victim = min(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(victim)
-        opp.zones.exile.append(victim)
+        leave_battlefield(opp, victim, "exile")
     # Exile their GY
     n = len(opp.zones.graveyard)
     for c in list(opp.zones.graveyard):
@@ -3791,8 +3746,7 @@ def _sunderflock_etb(gs, card):
             if c.is_land(): continue
             if not c.has(Tag.CREATURE): continue
             if "Elemental" in (c.type_line or ""): continue
-            g.zones.battlefield.remove(c)
-            g.zones.hand.append(c)
+            leave_battlefield(g, c, "hand")
             bounced.append(c)
         return bounced
 
@@ -3811,8 +3765,7 @@ def _sunfall_spell(gs, card):
         n = 0
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land():
-                g.zones.battlefield.remove(c)
-                g.zones.exile.append(c)
+                leave_battlefield(g, c, "exile")
                 n += 1
         return n
 
@@ -3852,8 +3805,7 @@ def _sunpearl_kirin_etb(gs, card):
     else:
         # Prefer highest CMC non-token for best re-ETB value (blink loop)
         target = max(candidates, key=lambda c: getattr(c, 'cmc', 0))
-        gs.zones.battlefield.remove(target)
-        gs.zones.hand.append(target)
+        leave_battlefield(gs, target, "hand")
         gs._log(f"  Sunpearl Kirin: bounce {target.name} for re-ETB")
 
 
@@ -3924,8 +3876,7 @@ def _temporary_lockdown_etb(gs, card):
         n = 0
         for c in list(g.zones.battlefield):
             if not c.is_land() and getattr(c, 'cmc', 99) <= 2:
-                g.zones.battlefield.remove(c)
-                g.zones.exile.append(c)
+                leave_battlefield(g, c, "exile")
                 n += 1
         return n
     my = _lockdown(gs)
@@ -3973,8 +3924,7 @@ def _witchs_vanity_etb(gs, card):
                    and getattr(c, 'cmc', 99) <= 2]
         if targets:
             t = max(targets, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Witch's Vanity (I): destroy {t.name}")
             return
     gs._log("  Witch's Vanity (I): no cmc<=2 target")
@@ -4156,8 +4106,7 @@ def _torrent_of_stone_spell(gs, card):
     if not targets:
         return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Torrent of Stone: 4 dmg kills {t.name}")
 
 
@@ -4179,8 +4128,7 @@ def _tragic_trajectory_spell(gs, card):
     if not targets:
         return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     label = "Void -10" if void_active else "-2"
     gs._log(f"  Tragic Trajectory ({label}): kills {t.name}")
 
@@ -4233,8 +4181,7 @@ def _ultima_spell(gs, card):
             if (c.has(Tag.CREATURE)
                 or "Artifact" in (c.type_line or "")) \
                     and not c.is_land():
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 n += 1
         return n
 
@@ -4328,8 +4275,7 @@ def _ureni_etb(gs, card):
     for t in opp_cr:
         t_tough = safe_toughness(t)
         if remaining >= t_tough:
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             remaining -= t_tough
             killed += 1
         if remaining <= 0:
@@ -4480,8 +4426,7 @@ def _wistfulness_etb(gs, card):
                       or "Enchantment" in (c.type_line or "")]
         if ae_targets:
             t = ae_targets[0]
-            opp.zones.battlefield.remove(t)
-            opp.zones.exile.append(t)
+            leave_battlefield(opp, t, "exile")
             gs._log(f"  Wistfulness (G): exile {t.name}")
     # U mode: draw 2 discard 1
     gs.zones.draw(2)
@@ -4619,8 +4564,7 @@ def _aangs_iceberg_etb(gs, card):
     if targets:
         t = max(targets, key=lambda c: safe_power(c)
                 if c.has(Tag.CREATURE) else getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.exile.append(t)
+        leave_battlefield(opp, t, "exile")
         gs._log(f"  Aang's Iceberg: exile {t.name}")
 
 
@@ -4713,8 +4657,7 @@ def _abrupt_decay_spell(gs, card):
         return
     t = max(targets, key=lambda c: safe_power(c)
             if c.has(Tag.CREATURE) else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Abrupt Decay: destroy {t.name}")
 
 
@@ -4752,8 +4695,7 @@ def _accursed_marauder_etb(gs, card):
         if not cr:
             return None
         victim = min(cr, key=lambda c: safe_power(c))
-        g.zones.battlefield.remove(victim)
-        g.zones.graveyard.append(victim)
+        leave_battlefield(g, victim)
         return victim
     mine = _sac_worst(gs, exclude=card)
     opp = getattr(gs, "_match_opp", None)
@@ -4909,8 +4851,7 @@ def _all_is_dust_spell(gs, card):
         n = 0
         for c in list(g.zones.battlefield):
             if not c.is_land() and c.colors and len(c.colors) > 0:
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 n += 1
         return n
     my = _sac_colored(gs)
@@ -4991,8 +4932,7 @@ def _ancient_grudge_spell(gs, card):
             if "Artifact" in (c.type_line or "")]
     if arts:
         t = arts[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Ancient Grudge: destroy {t.name}")
 
 
@@ -5056,8 +4996,7 @@ def _anger_of_the_gods_spell(gs, card):
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land() \
                     and safe_toughness(c) <= 3:
-                g.zones.battlefield.remove(c)
-                g.zones.exile.append(c)  # "exile instead of die"
+                leave_battlefield(g, c, "exile")  # "exile instead of die"
                 n += 1
         return n
 
@@ -5228,8 +5167,7 @@ def _archon_of_cruelty_etb(gs, card):
           if not c.is_land() and c.has(Tag.CREATURE)]
     if cr:
         victim = min(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(victim)
-        opp.zones.graveyard.append(victim)
+        leave_battlefield(opp, victim)
     # Discard a card
     if opp.zones.hand:
         d = max(opp.zones.hand, key=lambda c: getattr(c, 'cmc', 0))
@@ -5303,8 +5241,7 @@ def _armaggon_etb(gs, card):
     cr.sort(key=lambda c: -safe_power(c))
     killed = []
     for t in cr[:3]:
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         killed.append(t.name)
     gs._log(f"  Armaggon: destroy {', '.join(killed) or 'nothing'}")
 
@@ -5344,8 +5281,7 @@ def _ashlings_command_spell(gs, card):
         for c in list(opp.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land() \
                     and safe_toughness(c) <= 2:
-                opp.zones.battlefield.remove(c)
-                opp.zones.graveyard.append(c)
+                leave_battlefield(opp, c)
     gs._log("  Ashling's Command: draw 2 + 2 dmg each opp creature")
 
 
@@ -5376,8 +5312,7 @@ def _assassins_trophy_spell(gs, card):
         return
     t = max(pool, key=lambda c: safe_power(c)
             if c.has(Tag.CREATURE) else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     # Opp gets a basic land (ramp)
     opp.mana_pool.flex += 1
     gs._log(f"  Assassin's Trophy: destroy {t.name} (opp +1 land)")
@@ -5612,8 +5547,7 @@ def _baleful_mastery_spell(gs, card):
         return
     t = max(targets, key=lambda c: safe_power(c)
             if c.has(Tag.CREATURE) else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Baleful Mastery: exile {t.name} (opp +1 draw)")
 
 
@@ -5675,8 +5609,7 @@ def _battle_menu_spell(gs, card):
                if c.has(Tag.CREATURE) and safe_power(c) >= 4]
         if big:
             t = max(big, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Battle Menu (Magic): destroy {t.name}")
             return
     # Attack mode: 2/2 Knight
@@ -5703,8 +5636,7 @@ def _beast_within_spell(gs, card):
         return
     t = max(pool, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
             else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     # Opp gets a 3/3 Beast
     tok_opp = __import__("data.card", fromlist=["Card"]).Card(
         name="Beast", mana_cost="", cmc=0,
@@ -5734,8 +5666,7 @@ def _bedeck_bedazzle_spell(gs, card):
     if not targets:
         return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Bedeck: +3/-3 kills {t.name}")
 
 
@@ -5869,8 +5800,7 @@ def _blasphemous_act_spell(gs, card):
         n = 0
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land():
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 n += 1
         return n
 
@@ -5953,14 +5883,12 @@ def _boil_spell(gs, card):
     destroyed = 0
     for c in list(opp.zones.battlefield):
         if c.is_land() and "Island" in (c.type_line or ""):
-            opp.zones.battlefield.remove(c)
-            opp.zones.graveyard.append(c)
+            leave_battlefield(opp, c)
             destroyed += 1
     # Also our own (rare for us to run Islands if we cast Boil but still)
     for c in list(gs.zones.battlefield):
         if c.is_land() and "Island" in (c.type_line or ""):
-            gs.zones.battlefield.remove(c)
-            gs.zones.graveyard.append(c)
+            leave_battlefield(gs, c)
     gs._log(f"  Boil: destroy {destroyed} opp Islands")
 
 
@@ -5994,8 +5922,7 @@ def _bonfire_of_damned_spell(gs, card):
     for c in list(opp.zones.battlefield):
         if c.has(Tag.CREATURE) and not c.is_land() \
                 and safe_toughness(c) <= x:
-            opp.zones.battlefield.remove(c)
-            opp.zones.graveyard.append(c)
+            leave_battlefield(opp, c)
     gs._log(f"  Bonfire of the Damned: X={x} wipe")
 
 
@@ -6126,8 +6053,7 @@ def _bovine_intervention_spell(gs, card):
     if not pool: return
     t = max(pool, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
             else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     # Opp gets 2/2 Ox
     from data.card import Card
     ox = Card(name="Ox", mana_cost="", cmc=0,
@@ -6204,8 +6130,7 @@ def _break_the_ice_spell(gs, card):
              if c.is_land() and "Basic" not in (c.type_line or "")]
     if lands:
         t = lands[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Break the Ice: destroy {t.name}")
 
 
@@ -6227,8 +6152,7 @@ def _bridgeworks_battle_spell(gs, card):
                   and safe_toughness(c) <= safe_power(attacker)]
         if opp_cr:
             t = max(opp_cr, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Bridgeworks Battle: +2/+2 on {attacker.name}, fight kills {t.name}")
             return
     gs._log(f"  Bridgeworks Battle: +2/+2 on {attacker.name}")
@@ -6306,8 +6230,7 @@ def _brotherhoods_end_spell(gs, card):
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land() \
                     and safe_toughness(c) <= 3:
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 n += 1
         return n
     my = _wipe(gs)
@@ -6366,8 +6289,7 @@ def _bushwhack_spell(gs, card):
                   and safe_toughness(c) <= safe_power(attacker)]
         if opp_cr:
             t = max(opp_cr, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Bushwhack (fight): {attacker.name} kills {t.name}")
             return
     gs.mana_pool.flex += 1
@@ -6561,8 +6483,7 @@ def _caustic_exhale_spell(gs, card):
                and safe_toughness(c) <= 3]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Caustic Exhale: -3/-3 kills {t.name}")
 
 
@@ -6600,8 +6521,7 @@ def _celestial_purge_spell(gs, card):
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c)
             if c.has(Tag.CREATURE) else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Celestial Purge: exile {t.name}")
 
 
@@ -6707,8 +6627,7 @@ def _chomping_changeling_etb(gs, card):
                or "Enchantment" in (c.type_line or "")]
     if targets:
         t = targets[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Chomping Changeling: destroy {t.name}")
 
 
@@ -6755,8 +6674,7 @@ def _cityscape_leveler_etb(gs, card):
     if pool:
         t = max(pool, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
                 else getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Cityscape Leveler: destroy {t.name}")
 
 
@@ -6815,8 +6733,7 @@ def _cleansing_wildfire_spell(gs, card):
                      if c.is_land() and "Basic" not in (c.type_line or "")]
         if nonbasics:
             t = nonbasics[0]
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             opp.mana_pool.flex += 1  # opp gets basic back
             gs._log(f"  Cleansing Wildfire: destroy {t.name}")
     gs.zones.draw(1)
@@ -7000,8 +6917,7 @@ def _coordinated_maneuver_spell(gs, card):
               and safe_toughness(c) <= x]
         if cr:
             t = max(cr, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Coordinated Maneuver: {x} dmg kills {t.name}")
             return
     gs._log(f"  Coordinated Maneuver: X={x} (no target)")
@@ -7088,8 +7004,7 @@ def _creeping_corrosion_spell(gs, card):
         n = 0
         for c in list(g.zones.battlefield):
             if "Artifact" in (c.type_line or "") and not c.is_land():
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 n += 1
         return n
     my = _wipe_arts(gs)
@@ -7186,8 +7101,7 @@ def _culling_ritual_spell(gs, card):
         n = 0
         for c in list(g.zones.battlefield):
             if not c.is_land() and getattr(c, 'cmc', 99) <= 2:
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 n += 1
         return n
     my = _cull(gs)
@@ -7294,8 +7208,7 @@ def _damn_spell(gs, card):
           if c.has(Tag.CREATURE) and not c.is_land()]
     if not cr: return
     t = max(cr, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Damn: destroy {t.name}")
 
 
@@ -7362,8 +7275,7 @@ def _dawnbringer_cleric_etb(gs, card):
                 and "Creature" not in (c.type_line or "")]
         if ench:
             t = ench[0]
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Dawnbringer Cleric: destroy {t.name}")
             return
         if opp.zones.graveyard:
@@ -7387,8 +7299,7 @@ def _day_of_black_sun_spell(gs, card):
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land() \
                     and getattr(c, 'cmc', 99) <= x:
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 n += 1
         return n
     my = _wipe(gs)
@@ -7455,8 +7366,7 @@ def _deathmark_spell(gs, card):
           and any(col in (c.colors or []) for col in ("G", "W"))]
     if not cr: return
     t = max(cr, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Deathmark: destroy {t.name}")
 
 
@@ -7563,8 +7473,7 @@ def _destroy_evil_spell(gs, card):
            and safe_toughness(c) >= 4]
     if big:
         t = max(big, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Destroy Evil: destroy {t.name}")
         return
     ench = [c for c in opp.zones.battlefield
@@ -7572,8 +7481,7 @@ def _destroy_evil_spell(gs, card):
             and "Creature" not in (c.type_line or "")]
     if ench:
         t = ench[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Destroy Evil: destroy {t.name}")
 
 
@@ -7637,8 +7545,7 @@ def _disciple_of_freyalise_etb(gs, card):
         return
     # Sac the one with highest power (not biggest body — best value)
     victim = min(my_cr, key=lambda c: safe_power(c))
-    gs.zones.battlefield.remove(victim)
-    gs.zones.graveyard.append(victim)
+    leave_battlefield(gs, victim)
     x = safe_power(victim)
     gs.life += x
     gs.zones.draw(x)
@@ -7656,8 +7563,7 @@ def _disenchant_spell(gs, card):
                and not c.is_land()]
     if not targets: return
     t = targets[0]
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Disenchant: destroy {t.name}")
 
 
@@ -7673,8 +7579,7 @@ def _dismember_spell(gs, card):
                and safe_toughness(c) <= 5]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     # Pay 4 life for Phyrexian
     gs.life -= 4
     gs._log(f"  Dismember: -5/-5 kills {t.name} (-4 life)")
@@ -7711,8 +7616,7 @@ def _disruptive_stormbrood_etb(gs, card):
                and not c.is_land()]
     if targets:
         t = targets[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Disruptive Stormbrood: destroy {t.name}")
 
 
@@ -7970,8 +7874,7 @@ def _drown_in_ichor_spell(gs, card):
                and safe_toughness(c) <= 4]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Drown in Ichor: -4/-4 kills {t.name}")
 
 
@@ -7991,8 +7894,7 @@ def _drown_in_the_loch_spell(gs, card):
                and getattr(c, 'cmc', 99) <= x]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Drown in the Loch: destroy {t.name}")
 
 
@@ -8031,8 +7933,7 @@ def _dusk_rose_reliquary_etb(gs, card):
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c)
             if c.has(Tag.CREATURE) else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Dusk Rose Reliquary: exile {t.name}")
 
 
@@ -8065,8 +7966,7 @@ def _earth_kingdom_jailer_etb(gs, card):
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c)
             if c.has(Tag.CREATURE) else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Earth Kingdom Jailer: exile {t.name}")
 
 
@@ -8163,8 +8063,7 @@ def _echoing_truth_spell(gs, card):
     bounced = 0
     for c in list(opp.zones.battlefield):
         if c.name == t.name:
-            opp.zones.battlefield.remove(c)
-            opp.zones.hand.append(c)
+            leave_battlefield(opp, c, "hand")
             bounced += 1
     gs._log(f"  Echoing Truth: bounce {bounced}x {t.name}")
 
@@ -8222,8 +8121,7 @@ def _eldritch_evolution_spell(gs, card):
     if not my_cr: return
     # Sac smallest, tutor bigger
     victim = min(my_cr, key=lambda c: getattr(c, 'cmc', 0))
-    gs.zones.battlefield.remove(victim)
-    gs.zones.graveyard.append(victim)
+    leave_battlefield(gs, victim)
     x = getattr(victim, 'cmc', 0) + 2
     eligible = [c for c in gs.zones.library
                 if c.has(Tag.CREATURE) and getattr(c, 'cmc', 99) <= x]
@@ -8268,8 +8166,7 @@ def _elesh_norn_grand_cenobite_etb(gs, card):
                 if c.effective_toughness() <= 0:
                     deaths.append(c)
         for c in deaths:
-            opp.zones.battlefield.remove(c)
-            opp.zones.graveyard.append(c)
+            leave_battlefield(opp, c)
     gs._log("  Elesh Norn, Grand Cenobite: +2/+2 friends, -2/-2 opp")
 
 
@@ -8358,8 +8255,7 @@ def _emrakul_aeons_torn_etb(gs, card):
             cr = [c for c in opp.zones.battlefield if not c.is_land()]
             if not cr: break
             victim = min(cr, key=lambda c: getattr(c, 'cmc', 0))
-            opp.zones.battlefield.remove(victim)
-            opp.zones.graveyard.append(victim)
+            leave_battlefield(opp, victim)
     gs._log("  Emrakul, the Aeons Torn: 15/15 flying (annihilator 6)")
 
 
@@ -8433,8 +8329,7 @@ def _end_the_festivities_spell(gs, card):
         if c.has(Tag.CREATURE) and not c.is_land():
             c.counters = (c.counters or 0) - 1
             if c.effective_toughness() <= 0:
-                opp.zones.battlefield.remove(c)
-                opp.zones.graveyard.append(c)
+                leave_battlefield(opp, c)
     gs._log("  End the Festivities: 1 to opp + each creature")
 
 
@@ -8504,8 +8399,7 @@ def _ephemerate_spell(gs, card):
              if not c.is_land() and c.has(Tag.CREATURE)]
     if not my_cr: return
     t = max(my_cr, key=lambda c: getattr(c, 'cmc', 0))
-    gs.zones.battlefield.remove(t)
-    gs.zones.exile.append(t)
+    leave_battlefield(gs, t, "exile")
     # Return
     gs.zones.exile.remove(t)
     gs.zones.battlefield.append(t)
@@ -8555,8 +8449,7 @@ def _essence_flux_spell(gs, card):
              if not c.is_land() and c.has(Tag.CREATURE)]
     if not my_cr: return
     t = max(my_cr, key=lambda c: getattr(c, 'cmc', 0))
-    gs.zones.battlefield.remove(t)
-    gs.zones.exile.append(t)
+    leave_battlefield(gs, t, "exile")
     gs.zones.exile.remove(t)
     gs.zones.battlefield.append(t)
     t.turn_entered = gs.turn
@@ -8609,8 +8502,7 @@ def _explosive_prodigy_etb(gs, card):
                and safe_toughness(c) <= x]
     if targets:
         t = max(targets, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Explosive Prodigy: {x} dmg kills {t.name}")
 
 
@@ -8657,16 +8549,14 @@ def _extinguisher_battleship_etb(gs, card):
                 if not c.is_land() and not c.has(Tag.CREATURE)]
         if nonc:
             t = nonc[0]
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Extinguisher: destroy {t.name}")
     # 4 dmg to each creature
     def _wipe_small(g):
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land() \
                     and safe_toughness(c) <= 4:
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
     _wipe_small(gs)
     if opp is not None: _wipe_small(opp)
     gs._log("  Extinguisher Battleship: 4 to each creature")
@@ -8783,8 +8673,7 @@ def _fade_from_history_spell(gs, card):
             if ("Artifact" in (c.type_line or "")
                 or "Enchantment" in (c.type_line or "")) \
                     and not c.is_land() and not c.has(Tag.CREATURE):
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 n += 1
         return n
 
@@ -8916,8 +8805,7 @@ def _fatal_push_spell(gs, card):
                and getattr(c, 'cmc', 99) <= limit]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Fatal Push: destroy {t.name}")
 
 
@@ -8950,8 +8838,7 @@ def _feed_the_cycle_spell(gs, card):
                if not c.is_land() and c.has(Tag.CREATURE)]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Feed the Cycle: destroy {t.name}")
 
 
@@ -8966,8 +8853,7 @@ def _fell_the_profane_spell(gs, card):
                if not c.is_land() and c.has(Tag.CREATURE)]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Fell the Profane: destroy {t.name}")
 
 
@@ -8984,8 +8870,7 @@ def _fiery_annihilation_spell(gs, card):
                and safe_toughness(c) <= 5]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Fiery Annihilation: 5 dmg exiles {t.name}")
 
 
@@ -9066,8 +8951,7 @@ def _firespout_spell(gs, card):
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land() \
                     and safe_toughness(c) <= 3:
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 n += 1
         return n
     my = _wipe(gs)
@@ -9098,8 +8982,7 @@ def _flame_slash_spell(gs, card):
                and safe_toughness(c) <= 4]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Flame Slash: 4 dmg kills {t.name}")
 
 
@@ -9122,8 +9005,7 @@ def _flame_of_anor_spell(gs, card):
                    and safe_toughness(c) <= 5]
         if targets:
             t = max(targets, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Flame of Anor: draw 2 + 5 dmg kills {t.name}")
             return
     gs._log("  Flame of Anor: draw 2")
@@ -9179,8 +9061,7 @@ def _flare_of_malice_spell(gs, card):
           if c.has(Tag.CREATURE) and not c.is_land()]
     if not cr: return
     biggest = max(cr, key=lambda c: getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(biggest)
-    opp.zones.graveyard.append(biggest)
+    leave_battlefield(opp, biggest)
     gs._log(f"  Flare of Malice: opp sacs {biggest.name}")
 
 
@@ -9207,8 +9088,7 @@ def _flickerwisp_etb(gs, card):
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
             else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Flickerwisp: exile {t.name} (returns EOT)")
 
 
@@ -9243,8 +9123,7 @@ def _focus_fire_spell(gs, card):
                and safe_toughness(c) <= x]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Focus Fire: X={x} dmg kills {t.name}")
 
 
@@ -9260,8 +9139,7 @@ def _force_of_despair_spell(gs, card):
     for c in list(opp.zones.battlefield):
         if c.has(Tag.CREATURE) and not c.is_land() \
                 and getattr(c, 'turn_entered', 0) >= gs.turn - 1:
-            opp.zones.battlefield.remove(c)
-            opp.zones.graveyard.append(c)
+            leave_battlefield(opp, c)
             killed += 1
     gs._log(f"  Force of Despair: destroy {killed} recent opp creatures")
 
@@ -9285,8 +9163,7 @@ def _force_of_vigor_spell(gs, card):
           and not c.is_land()]
     killed = 0
     for t in ae[:2]:
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         killed += 1
     gs._log(f"  Force of Vigor: destroy {killed} art/enchs")
 
@@ -9351,8 +9228,7 @@ def _foundation_breaker_etb(gs, card):
           and not c.is_land()]
     if ae:
         t = ae[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Foundation Breaker: destroy {t.name}")
 
 
@@ -9389,8 +9265,7 @@ def _fracturing_gust_spell(gs, card):
             if (("Artifact" in (c.type_line or "")
                  or "Enchantment" in (c.type_line or ""))
                 and not c.is_land()):
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 n += 1
         return n
     my = _wipe_ae(gs)
@@ -9450,8 +9325,7 @@ def _fry_spell(gs, card):
                and any(col in (c.colors or []) for col in ("W", "U"))]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Fry: 5 dmg kills {t.name}")
 
 
@@ -9510,8 +9384,7 @@ def _galvanic_discharge_spell(gs, card):
     if killable:
         t = max(killable, key=lambda c: safe_power(c))
         gs.energy -= safe_toughness(t)
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"    Galvanic Discharge: pay {safe_toughness(t)} energy, kills {t.name}")
     else:
         gs._log("    Galvanic Discharge: +3 energy, nothing worth paying for")
@@ -9733,8 +9606,7 @@ def _go_ninja_go_spell(gs, card):
     # Mode 1: flicker best — re-ETB value
     if my_cr:
         target = max(my_cr, key=lambda c: getattr(c, 'cmc', 0))
-        gs.zones.battlefield.remove(target)
-        gs.zones.exile.append(target)
+        leave_battlefield(gs, target, "exile")
         gs.zones.exile.remove(target)
         gs.zones.battlefield.append(target)
         target.turn_entered = gs.turn
@@ -9946,8 +9818,7 @@ def _grim_bauble_etb(gs, card):
           and safe_toughness(c) <= 2]
     if cr:
         t = max(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Grim Bauble: -2/-2 kills {t.name}")
 
 
@@ -10114,8 +9985,7 @@ def _harbinger_of_the_tides_etb(gs, card):
               and getattr(c, 'tapped', False)]
     if tapped:
         t = max(tapped, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.hand.append(t)
+        leave_battlefield(opp, t, "hand")
         gs._log(f"  Harbinger of the Tides: bounce {t.name}")
 
 
@@ -10147,8 +10017,7 @@ def _heartless_act_spell(gs, card):
                and (c.counters or 0) <= 0]
     if targets:
         t = max(targets, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Heartless Act: destroy {t.name}")
         return
     # Mode 2: strip counters from biggest threat
@@ -10341,8 +10210,7 @@ def _hurkyls_recall_spell(gs, card):
     bounced = 0
     for c in list(opp.zones.battlefield):
         if "Artifact" in (c.type_line or "") and not c.is_land():
-            opp.zones.battlefield.remove(c)
-            opp.zones.hand.append(c)
+            leave_battlefield(opp, c, "hand")
             bounced += 1
     gs._log(f"  Hurkyl's Recall: bounce {bounced} opp artifacts")
 
@@ -10421,8 +10289,7 @@ def _ill_timed_explosion_spell(gs, card):
             for c in list(g.zones.battlefield):
                 if c.has(Tag.CREATURE) and not c.is_land() \
                         and safe_toughness(c) <= x:
-                    g.zones.battlefield.remove(c)
-                    g.zones.graveyard.append(c)
+                    leave_battlefield(g, c)
         _wipe(gs)
         opp = getattr(gs, "_match_opp", None)
         if opp: _wipe(opp)
@@ -10466,8 +10333,7 @@ def _indomitable_creativity_spell(gs, card):
               else -getattr(c, 'cmc', 0))
     killed = 0
     for t in pool[:x]:
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         killed += 1
     gs._log(f"  Indomitable Creativity: destroy {killed}")
 
@@ -10502,8 +10368,7 @@ def _inevitable_defeat_spell(gs, card):
     if pool:
         t = max(pool, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
                 else getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.exile.append(t)
+        leave_battlefield(opp, t, "exile")
         gs._log(f"  Inevitable Defeat: exile {t.name}, drain 3")
     opp.life -= 3
     gs.life += 3
@@ -10518,8 +10383,7 @@ def _ingot_chewer_etb(gs, card):
             if "Artifact" in (c.type_line or "")]
     if arts:
         t = arts[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Ingot Chewer: destroy {t.name}")
 
 
@@ -10736,8 +10600,7 @@ def _jill_shivas_etb(gs, card):
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
             else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.hand.append(t)
+    leave_battlefield(opp, t, "hand")
     gs._log(f"  Jill, Shiva's Dominant: bounce {t.name}")
 
 
@@ -10892,8 +10755,7 @@ def _keep_out_spell(gs, card):
               and safe_toughness(c) <= 4]
     if tapped:
         t = max(tapped, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Keep Out: 4 dmg kills {t.name}")
         return
     # Destroy enchantment
@@ -10902,8 +10764,7 @@ def _keep_out_spell(gs, card):
             and not c.has(Tag.CREATURE)]
     if ench:
         t = ench[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Keep Out: destroy {t.name}")
 
 
@@ -11001,8 +10862,7 @@ def _kozileks_command_spell(gs, card):
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land() \
                     and safe_toughness(c) <= x:
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
     _wipe(gs)
     opp = getattr(gs, "_match_opp", None)
     if opp is not None: _wipe(opp)
@@ -11021,8 +10881,7 @@ def _kozileks_return_spell(gs, card):
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land() \
                     and safe_toughness(c) <= 2:
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
     _wipe(gs)
     opp = getattr(gs, "_match_opp", None)
     if opp is not None: _wipe(opp)
@@ -11042,8 +10901,7 @@ def _kozilek_butcher_etb(gs, card):
             cr = [c for c in opp.zones.battlefield if not c.is_land()]
             if not cr: break
             victim = min(cr, key=lambda c: getattr(c, 'cmc', 0))
-            opp.zones.battlefield.remove(victim)
-            opp.zones.graveyard.append(victim)
+            leave_battlefield(opp, victim)
     gs._log("  Kozilek, Butcher of Truth: 12/12, draw 4, annihilator 4")
 
 
@@ -11088,8 +10946,7 @@ def _kraul_harpooner_etb(gs, card):
                     if safe_toughness(c) <= attacker_power]
         if killable:
             t = killable[0]
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Kraul Harpooner: fight kills {t.name}")
 
 
@@ -11226,8 +11083,7 @@ def _leonardos_technique_spell(gs, card):
     pool.sort(key=lambda c: -safe_power(c) if c.has(Tag.CREATURE)
               else -getattr(c, 'cmc', 0))
     for t in pool[:2]:
-        opp.zones.battlefield.remove(t)
-        opp.zones.hand.append(t)
+        leave_battlefield(opp, t, "hand")
     gs._log(f"  Leonardo's Technique: bounce {min(len(pool),2)} opp perms")
 
 
@@ -11322,8 +11178,7 @@ def _lightning_axe_spell(gs, card):
                and safe_toughness(c) <= 5]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Lightning Axe: discard + 5 dmg kills {t.name}")
 
 
@@ -11375,8 +11230,7 @@ def _lithomantic_barrage_spell(gs, card):
                   and safe_toughness(c) <= 5]
     if wu_targets:
         t = max(wu_targets, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Lithomantic Barrage: 5 dmg kills {t.name}")
         return
     # Otherwise 1 dmg to anything toughness 1
@@ -11385,8 +11239,7 @@ def _lithomantic_barrage_spell(gs, card):
              and safe_toughness(c) <= 1]
     if small:
         t = max(small, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Lithomantic Barrage: 1 dmg kills {t.name}")
 
 
@@ -11449,8 +11302,7 @@ def _living_end_spell(gs, card):
         sacs = []
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land():
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 sacs.append(c)
         # Reanimate all GY creatures except just-sacced (actually Living End
         # includes both in the reanim pool — simplify)
@@ -11504,8 +11356,7 @@ def _longstalk_brawl_spell(gs, card):
               and safe_toughness(c) <= safe_power(attacker)]
     if opp_cr:
         t = max(opp_cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Longstalk Brawl: fight kills {t.name}")
 
 
@@ -11639,8 +11490,7 @@ def _maelstrom_pulse_spell(gs, card):
     killed = 0
     for c in list(opp.zones.battlefield):
         if c.name == t.name:
-            opp.zones.battlefield.remove(c)
-            opp.zones.graveyard.append(c)
+            leave_battlefield(opp, c)
             killed += 1
     gs._log(f"  Maelstrom Pulse: destroy {killed}x {t.name}")
 
@@ -11656,8 +11506,7 @@ def _magmatic_hellkite_etb(gs, card):
                  if c.is_land() and "Basic" not in (c.type_line or "")]
     if nonbasics:
         t = nonbasics[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Magmatic Hellkite: destroy {t.name}")
 
 
@@ -11775,8 +11624,7 @@ def _marang_river_regent_etb(gs, card):
     pool.sort(key=lambda c: -safe_power(c) if c.has(Tag.CREATURE)
               else -getattr(c, 'cmc', 0))
     for t in pool[:2]:
-        opp.zones.battlefield.remove(t)
-        opp.zones.hand.append(t)
+        leave_battlefield(opp, t, "hand")
     gs._log(f"  Marang River Regent: bounce {min(len(pool),2)}")
 
 
@@ -11794,8 +11642,7 @@ def _march_otherworldly_light_spell(gs, card):
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
             else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  March of Otherworldly Light: exile {t.name}")
 
 
@@ -11825,8 +11672,7 @@ def _march_wretched_sorrow_spell(gs, card):
                and safe_toughness(c) <= x]
     if targets:
         t = max(targets, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
     gs.life += x
     gs._log(f"  March of Wretched Sorrow: -{x}/-{x} kill + {x} life")
 
@@ -11862,8 +11708,7 @@ def _massacre_wurm_etb(gs, card):
             if c.effective_toughness() <= 0:
                 deaths.append(c)
     for c in deaths:
-        opp.zones.battlefield.remove(c)
-        opp.zones.graveyard.append(c)
+        leave_battlefield(opp, c)
     opp.life -= 2 * len(deaths)
     # Revert counters on survivors (EOT)
     for c in opp.zones.battlefield:
@@ -11902,8 +11747,7 @@ def _meltdown_spell(gs, card):
         for c in list(g.zones.battlefield):
             if "Artifact" in (c.type_line or "") and not c.is_land() \
                     and getattr(c, 'cmc', 99) <= x:
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 n += 1
         return n
     my = _wipe(gs)
@@ -11968,8 +11812,7 @@ def _meteor_sword_etb(gs, card):
     if pool:
         t = max(pool, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
                 else getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Meteor Sword: destroy {t.name}")
 
 
@@ -12096,8 +11939,7 @@ def _mine_collapse_spell(gs, card):
                and safe_toughness(c) <= 5]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Mine Collapse: 5 dmg kills {t.name}")
 
 
@@ -12160,8 +12002,7 @@ def _molten_collapse_spell(gs, card):
           if c.has(Tag.CREATURE) and not c.is_land()]
     if cr:
         t = max(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Molten Collapse: destroy {t.name}")
 
 
@@ -12174,8 +12015,7 @@ def _molten_rain_spell(gs, card):
                  if c.is_land() and "Basic" not in (c.type_line or "")]
     if nonbasics:
         t = nonbasics[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         opp.life -= 2
         gs._log(f"  Molten Rain: destroy {t.name} (-2 opp life)")
     else:
@@ -12184,8 +12024,7 @@ def _molten_rain_spell(gs, card):
                   if c.is_land() and "Basic" in (c.type_line or "")]
         if basics:
             t = basics[0]
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Molten Rain: destroy basic {t.name}")
 
 
@@ -12350,8 +12189,7 @@ def _murderous_cut_spell(gs, card):
           if c.has(Tag.CREATURE) and not c.is_land()]
     if not cr: return
     t = max(cr, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Murderous Cut: destroy {t.name}")
 
 
@@ -12455,8 +12293,7 @@ def _natural_state_spell(gs, card):
                and not c.is_land() and getattr(c, 'cmc', 99) <= 3]
     if targets:
         t = targets[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Natural State: destroy {t.name}")
 
 
@@ -12471,8 +12308,7 @@ def _natures_claim_spell(gs, card):
                and not c.is_land()]
     if targets:
         t = targets[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         opp.life += 4
         gs._log(f"  Nature's Claim: destroy {t.name} (opp +4 life)")
 
@@ -12497,8 +12333,7 @@ def _neoform_spell(gs, card):
              if not c.is_land() and c.has(Tag.CREATURE)]
     if not my_cr: return
     victim = min(my_cr, key=lambda c: getattr(c, 'cmc', 0))
-    gs.zones.battlefield.remove(victim)
-    gs.zones.graveyard.append(victim)
+    leave_battlefield(gs, victim)
     x = getattr(victim, 'cmc', 0) + 1
     eligible = [c for c in gs.zones.library
                 if c.has(Tag.CREATURE) and getattr(c, 'cmc', 99) == x]
@@ -12617,8 +12452,7 @@ def _null_elemental_blast_spell(gs, card):
     if multi:
         t = max(multi, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
                 else getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Null Elemental Blast: destroy {t.name}")
 
 
@@ -12636,8 +12470,7 @@ def _nulldrifter_etb(gs, card):
         cr = [c for c in opp.zones.battlefield if not c.is_land()]
         if cr:
             victim = min(cr, key=lambda c: getattr(c, 'cmc', 0))
-            opp.zones.battlefield.remove(victim)
-            opp.zones.graveyard.append(victim)
+            leave_battlefield(opp, victim)
     gs._log("  Nulldrifter: 5/5 flying + draw 2 + annihilator 1")
 
 
@@ -12688,8 +12521,7 @@ def _obsidian_charmaw_etb(gs, card):
                  if c.is_land() and "Basic" not in (c.type_line or "")]
     if nonbasics:
         t = nonbasics[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Obsidian Charmaw: destroy {t.name}")
 
 
@@ -12881,8 +12713,7 @@ def _overwhelming_surge_spell(gs, card):
                 and safe_toughness(c) <= 3]
     if killable:
         t = max(killable, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Overwhelming Surge: 3 dmg kills {t.name}")
     # Mode 2: destroy non-creature artifact
     arts = [c for c in opp.zones.battlefield
@@ -12890,8 +12721,7 @@ def _overwhelming_surge_spell(gs, card):
             and not c.has(Tag.CREATURE)]
     if arts:
         t = arts[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Overwhelming Surge: destroy {t.name}")
 
 
@@ -12941,8 +12771,7 @@ def _parting_gust_spell(gs, card):
           if c.has(Tag.CREATURE) and not c.is_land()]
     if cr:
         t = max(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.exile.append(t)
+        leave_battlefield(opp, t, "exile")
         gs._log(f"  Parting Gust: exile {t.name}")
 
 
@@ -12970,8 +12799,7 @@ def _path_to_exile_spell(gs, card):
           if c.has(Tag.CREATURE) and not c.is_land()]
     if not cr: return
     t = max(cr, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     opp.mana_pool.flex += 1
     gs._log(f"  Path to Exile: exile {t.name} (opp +1 basic)")
 
@@ -13012,8 +12840,7 @@ def _pest_control_spell(gs, card):
         n = 0
         for c in list(g.zones.battlefield):
             if not c.is_land() and getattr(c, 'cmc', 99) <= 1:
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 n += 1
         return n
     my = _wipe(gs)
@@ -13151,8 +12978,7 @@ def _pile_on_spell(gs, card):
           if c.has(Tag.CREATURE) and not c.is_land()]
     if not cr: return
     t = max(cr, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Pile On: destroy {t.name}")
 
 
@@ -13183,8 +13009,7 @@ def _pillage_spell(gs, card):
                    if "Artifact" in (c.type_line or "")]
     if targets:
         t = targets[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Pillage: destroy {t.name}")
 
 
@@ -13221,8 +13046,7 @@ def _pinnacle_starcage_etb(gs, card):
             if not c.is_land() and getattr(c, 'cmc', 99) <= 2 \
                     and (c.has(Tag.CREATURE)
                          or "Artifact" in (c.type_line or "")):
-                g.zones.battlefield.remove(c)
-                g.zones.exile.append(c)
+                leave_battlefield(g, c, "exile")
                 n += 1
         return n
     my = _exile(gs)
@@ -13313,8 +13137,7 @@ def _portable_hole_etb(gs, card):
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
             else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Portable Hole: exile {t.name}")
 
 
@@ -13387,8 +13210,7 @@ def _press_the_enemy_spell(gs, card):
     if pool:
         t = max(pool, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
                 else getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.hand.append(t)
+        leave_battlefield(opp, t, "hand")
         gs._log(f"  Press the Enemy: bounce {t.name}")
 
 
@@ -13404,8 +13226,7 @@ def _price_of_freedom_spell(gs, card):
                or "Artifact" in (c.type_line or "")]
     if targets:
         t = targets[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         opp.mana_pool.flex += 1
         gs._log(f"  Price of Freedom: destroy {t.name}")
 
@@ -13429,8 +13250,7 @@ def _primal_might_spell(gs, card):
               and safe_toughness(c) <= safe_power(attacker)]
         if cr:
             t = max(cr, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Primal Might (X={x}): fight kills {t.name}")
 
 
@@ -13472,8 +13292,7 @@ def _prismatic_ending_spell(gs, card):
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
             else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Prismatic Ending: exile {t.name}")
 
 
@@ -13525,8 +13344,7 @@ def _pyrrhic_strike_spell(gs, card):
           and safe_toughness(c) <= 4]
     if cr:
         t = max(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Pyrrhic Strike: kill {t.name}")
 
 
@@ -13636,8 +13454,7 @@ def _rakdos_charm_spell(gs, card):
             if "Artifact" in (c.type_line or "")]
     if arts:
         t = arts[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Rakdos Charm: destroy {t.name}")
         return
     # Mode 3: 1 dmg per creature
@@ -13761,8 +13578,7 @@ def _ravnica_at_war_spell(gs, card):
         n = 0
         for c in list(g.zones.battlefield):
             if not c.is_land() and len(c.colors or []) >= 2:
-                g.zones.battlefield.remove(c)
-                g.zones.exile.append(c)
+                leave_battlefield(g, c, "exile")
                 n += 1
         return n
     my = _exile(gs)
@@ -13783,8 +13599,7 @@ def _razorgrass_ambush_spell(gs, card):
           and safe_toughness(c) <= 3]
     if cr:
         t = max(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Razorgrass Ambush: 3 dmg kills {t.name}")
 
 
@@ -13806,8 +13621,7 @@ def _reckless_air_strike_spell(gs, card):
               and safe_toughness(c) <= 3]
     if flyers:
         t = max(flyers, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Reckless Air Strike: 3 dmg kills {t.name}")
 
 
@@ -13832,8 +13646,7 @@ def _reclamation_sage_etb(gs, card):
           and not c.is_land()]
     if ae:
         t = ae[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Reclamation Sage: destroy {t.name}")
 
 
@@ -13919,8 +13732,7 @@ def _repeal_spell(gs, card):
     if targets:
         t = max(targets, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
                 else getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.hand.append(t)
+        leave_battlefield(opp, t, "hand")
     gs.zones.draw(1)
     gs._log("  Repeal: bounce + draw 1")
 
@@ -13977,8 +13789,7 @@ def _restricted_office_etb(gs, card):
         for c in list(g.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land() \
                     and safe_power(c) >= 3:
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 n += 1
         return n
     my = _wipe(gs)
@@ -14042,8 +13853,7 @@ def _roaring_furnace_etb(gs, card):
           and safe_toughness(c) <= x]
     if cr:
         t = max(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Roaring Furnace: {x} dmg kills {t.name}")
 
 
@@ -14119,8 +13929,7 @@ def _rough_tumble_spell(gs, card):
             if c.has(Tag.CREATURE) and not c.is_land() \
                     and KWTag.FLYING not in c.tags \
                     and safe_toughness(c) <= 2:
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
     _wipe_nonflying(gs)
     opp = getattr(gs, "_match_opp", None)
     if opp is not None: _wipe_nonflying(opp)
@@ -14164,8 +13973,7 @@ def _rush_of_dread_spell(gs, card):
     half = math.ceil(len(cr) / 2)
     cr.sort(key=lambda c: safe_power(c))  # smallest first — opp's choice
     for t in cr[:half]:
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
     gs._log(f"  Rush of Dread: opp sacs {half} creatures")
 
 
@@ -14179,16 +13987,14 @@ def _ruthless_lawbringer_etb(gs, card):
              if not c.is_land() and c.has(Tag.CREATURE) and c is not card]
     if not my_cr: return
     victim = min(my_cr, key=lambda c: safe_power(c))
-    gs.zones.battlefield.remove(victim)
-    gs.zones.graveyard.append(victim)
+    leave_battlefield(gs, victim)
     opp = getattr(gs, "_match_opp", None)
     if opp is not None:
         pool = [c for c in opp.zones.battlefield if not c.is_land()]
         if pool:
             t = max(pool, key=lambda c: safe_power(c)
                     if c.has(Tag.CREATURE) else getattr(c, 'cmc', 0))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Ruthless Lawbringer: sac {victim.name}, destroy {t.name}")
 
 
@@ -14491,8 +14297,7 @@ def _search_for_frozen_esper_spell(gs, card):
                and safe_toughness(c) <= 4]
     if targets:
         t = max(targets, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Search for the Frozen Esper: 4 dmg kills {t.name}")
 
 
@@ -14513,8 +14318,7 @@ def _searing_blaze_spell(gs, card):
               and safe_toughness(c) <= dmg]
         if cr:
             t = max(cr, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
         opp.life -= dmg
     gs.damage_dealt += dmg
     gs._log(f"  Searing Blaze: {dmg} to opp + {dmg} to creature")
@@ -14532,8 +14336,7 @@ def _searing_blood_spell(gs, card):
           and safe_toughness(c) <= 2]
     if cr:
         t = max(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         opp.life -= 3  # dies → 3 to controller
         gs._log(f"  Searing Blood: 2 dmg kills {t.name} (-3 opp life)")
 
@@ -14584,8 +14387,7 @@ def _seedship_impact_spell(gs, card):
           and not c.is_land()]
     if ae:
         t = ae[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         if getattr(t, 'cmc', 99) <= 2:
             gs.make_treasure_token()  # Lander proxy
         gs._log(f"  Seedship Impact: destroy {t.name}")
@@ -14748,8 +14550,7 @@ def _shattering_spree_spell(gs, card):
     arts.sort(key=lambda c: -getattr(c, 'cmc', 0))
     killed = 0
     for t in arts[:2]:
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         killed += 1
     gs._log(f"  Shattering Spree: destroy {killed} artifacts")
 
@@ -14771,8 +14572,7 @@ def _shatterskull_smashing_spell(gs, card):
     remaining = x
     for t in cr[:2]:
         if remaining >= safe_toughness(t):
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             remaining -= safe_toughness(t)
             killed += 1
     gs._log(f"  Shatterskull Smashing: X={x}, killed {killed}")
@@ -14785,8 +14585,7 @@ def _shatterstorm_spell(gs, card):
         n = 0
         for c in list(g.zones.battlefield):
             if "Artifact" in (c.type_line or "") and not c.is_land():
-                g.zones.battlefield.remove(c)
-                g.zones.graveyard.append(c)
+                leave_battlefield(g, c)
                 n += 1
         return n
     my = _wipe(gs)
@@ -14807,8 +14606,7 @@ def _sheoldreds_edict_spell(gs, card):
           and "Token" not in (c.type_line or "")]
     if cr:
         victim = min(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(victim)
-        opp.zones.graveyard.append(victim)
+        leave_battlefield(opp, victim)
         gs._log(f"  Sheoldred's Edict: opp sacs {victim.name}")
 
 
@@ -14879,8 +14677,7 @@ def _shredders_technique_spell(gs, card):
           if c.has(Tag.CREATURE) and not c.is_land()]
     if cr:
         t = max(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Shredder's Technique: destroy {t.name}")
 
 
@@ -14894,8 +14691,7 @@ def _siege_smash_spell(gs, card):
                    or (c.is_land() and "Basic" not in (c.type_line or "")))]
     if targets:
         t = targets[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Siege Smash: destroy {t.name}")
 
 
@@ -14983,8 +14779,7 @@ def _sink_into_stupor_spell(gs, card):
     if pool:
         t = max(pool, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
                 else getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.hand.append(t)
+        leave_battlefield(opp, t, "hand")
         gs._log(f"  Sink into Stupor: bounce {t.name}")
 
 
@@ -15046,8 +14841,7 @@ def _skred_spell(gs, card):
               and safe_toughness(c) <= snows]
         if cr:
             t = max(cr, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Skred: {snows} dmg kills {t.name}")
 
 
@@ -15110,8 +14904,7 @@ def _skyclave_apparition_etb(gs, card):
     if targets:
         t = max(targets, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
                 else getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.exile.append(t)
+        leave_battlefield(opp, t, "exile")
         gs._log(f"  Skyclave Apparition: exile {t.name}")
 
 
@@ -15131,8 +14924,7 @@ def _skysovereign_etb(gs, card):
               and safe_toughness(c) <= 3]
         if cr:
             t = max(cr, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Skysovereign ETB: 3 dmg kills {t.name}")
 
 
@@ -15167,8 +14959,7 @@ def _smash_to_smithereens_spell(gs, card):
             if "Artifact" in (c.type_line or "")]
     if arts:
         t = arts[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         opp.life -= 3
         gs._log(f"  Smash to Smithereens: destroy {t.name} + 3 dmg")
 
@@ -15197,8 +14988,7 @@ def _snapback_spell(gs, card):
           if c.has(Tag.CREATURE) and not c.is_land()]
     if cr:
         t = max(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.hand.append(t)
+        leave_battlefield(opp, t, "hand")
         gs._log(f"  Snapback: bounce {t.name}")
 
 
@@ -15267,8 +15057,7 @@ def _solitude_etb(gs, card):
     if cr:
         t = max(cr, key=lambda c: safe_power(c))
         p = safe_power(t)
-        opp.zones.battlefield.remove(t)
-        opp.zones.exile.append(t)
+        leave_battlefield(opp, t, "exile")
         opp.life += p  # opp gains life
         gs._log(f"  Solitude: exile {t.name} (opp +{p} life)")
 
@@ -15324,8 +15113,7 @@ def _soul_partition_spell(gs, card):
     if pool:
         t = max(pool, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
                 else getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.exile.append(t)
+        leave_battlefield(opp, t, "exile")
         gs._log(f"  Soul Partition: exile {t.name}")
 
 
@@ -15398,8 +15186,7 @@ def _spectacular_tactics_spell(gs, card):
                and safe_power(c) >= 4]
         if big:
             t = max(big, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Spectacular Tactics: destroy {t.name}")
             return
     # Mode 1: pump
@@ -15530,8 +15317,7 @@ def _splash_portal_spell(gs, card):
     if not my_cr: return
     t = max(my_cr, key=lambda c: getattr(c, 'cmc', 0))
     # Flicker
-    gs.zones.battlefield.remove(t)
-    gs.zones.exile.append(t)
+    leave_battlefield(gs, t, "exile")
     gs.zones.exile.remove(t)
     gs.zones.battlefield.append(t)
     t.turn_entered = gs.turn
@@ -15563,8 +15349,7 @@ def _split_up_spell(gs, card):
             if c.has(Tag.CREATURE) and not c.is_land():
                 is_tapped = getattr(c, 'tapped', False)
                 if (kill_tapped and is_tapped) or (not kill_tapped and not is_tapped):
-                    g.zones.battlefield.remove(c)
-                    g.zones.graveyard.append(c)
+                    leave_battlefield(g, c)
                     n += 1
         return n
     my = _wipe(gs, kill_tapped)
@@ -15598,8 +15383,7 @@ def _spring_loaded_sawblades_etb(gs, card):
               and safe_toughness(c) <= 5]
     if tapped:
         t = max(tapped, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Spring-Loaded Sawblades: 5 dmg kills {t.name}")
 
 
@@ -15637,8 +15421,7 @@ def _static_prison_etb(gs, card):
     if pool:
         t = max(pool, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
                 else getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.exile.append(t)
+        leave_battlefield(opp, t, "exile")
         gs._log(f"  Static Prison: exile {t.name}")
 
 
@@ -15665,8 +15448,7 @@ def _step_through_spell(gs, card):
     cr.sort(key=lambda c: -safe_power(c))
     bounced = 0
     for t in cr[:2]:
-        opp.zones.battlefield.remove(t)
-        opp.zones.hand.append(t)
+        leave_battlefield(opp, t, "hand")
         bounced += 1
     gs._log(f"  Step Through: bounce {bounced}")
 
@@ -15733,8 +15515,7 @@ def _stone_rain_spell(gs, card):
         targets = [c for c in opp.zones.battlefield if c.is_land()]
     if targets:
         t = targets[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Stone Rain: destroy {t.name}")
 
 
@@ -15828,8 +15609,7 @@ def _teferi_time_raveler_etb(gs, card):
     if pool:
         t = max(pool, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
                 else getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.hand.append(t)
+        leave_battlefield(opp, t, "hand")
         gs._log(f"  Teferi, Time Raveler: bounce {t.name}")
     if gs.zones.library:
         gs.zones.hand.append(gs.zones.library.pop(0))
@@ -15963,8 +15743,7 @@ def _thraben_charm_spell(gs, card):
                if c.has(Tag.CREATURE) and safe_toughness(c) <= dmg]
     if targets and dmg > 0:
         t = max(targets, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Thraben Charm: {dmg} dmg kills {t.name}")
         return
     # Mode 3: GY hate
@@ -15985,8 +15764,7 @@ def _tormods_crypt_etb(gs, card):
         opp.zones.exile.extend(opp.zones.graveyard)
         opp.zones.graveyard.clear()
         if card in gs.zones.battlefield:
-            gs.zones.battlefield.remove(card)
-            gs.zones.graveyard.append(card)
+            leave_battlefield(gs, card)
         gs._log(f"  Tormod's Crypt: exile opp GY ({n})")
 
 
@@ -16008,13 +15786,11 @@ def _toxic_deluge_spell(gs, card):
     killed = 0
     for c in list(opp.zones.battlefield):
         if c.has(Tag.CREATURE) and safe_toughness(c) <= x:
-            opp.zones.battlefield.remove(c)
-            opp.zones.graveyard.append(c)
+            leave_battlefield(opp, c)
             killed += 1
     for c in list(gs.zones.battlefield):
         if c.has(Tag.CREATURE) and safe_toughness(c) <= x:
-            gs.zones.battlefield.remove(c)
-            gs.zones.graveyard.append(c)
+            leave_battlefield(gs, c)
     gs._log(f"  Toxic Deluge: -{x}/-{x}, killed {killed} opp creatures")
 
 
@@ -16039,8 +15815,7 @@ def _tribal_flames_spell(gs, card):
                if c.has(Tag.CREATURE) and safe_toughness(c) <= x]
     if targets and x >= 3:
         t = max(targets, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Tribal Flames: {x} dmg kills {t.name}")
     else:
         opp.life -= x
@@ -16090,8 +15865,7 @@ def _unholy_heat_spell(gs, card):
                if c.has(Tag.CREATURE) and safe_toughness(c) <= dmg]
     if targets:
         t = max(targets, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Unholy Heat: {dmg} dmg kills {t.name}")
 
 
@@ -16123,8 +15897,7 @@ def _untimely_malfunction_spell(gs, card):
             if c.has(Tag.ARTIFACT) and not c.is_land()]
     if arts:
         t = max(arts, key=lambda c: getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Untimely Malfunction: destroy {t.name}")
 
 
@@ -16314,8 +16087,7 @@ def _whipflare_spell(gs, card):
         for c in list(side.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.has(Tag.ARTIFACT):
                 if safe_toughness(c) <= 2:
-                    side.zones.battlefield.remove(c)
-                    side.zones.graveyard.append(c)
+                    leave_battlefield(side, c)
                     if side is opp: killed_opp += 1
     gs._log(f"  Whipflare: 2 dmg sweep, killed {killed_opp} opp")
 
@@ -16331,8 +16103,7 @@ def _white_orchid_phantom_etb(gs, card):
                 if c.is_land() and "Basic" not in (c.type_line or "")]
     if nonbasic:
         t = nonbasic[0]
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  White Orchid Phantom: destroy {t.name}")
 
 
@@ -16360,8 +16131,7 @@ def _witch_enchanter_etb(gs, card):
             and not c.is_land()]
     if pool:
         t = max(pool, key=lambda c: getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Witch Enchanter: destroy {t.name}")
 
 
@@ -16378,8 +16148,7 @@ def _world_breaker_spell(gs, card):
         # Prefer nonland permanents
         non = [c for c in pool if not c.is_land()]
         t = max(non or pool, key=lambda c: getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.exile.append(t)
+        leave_battlefield(opp, t, "exile")
         gs._log(f"  World Breaker: exile {t.name}")
 
 
@@ -16397,8 +16166,7 @@ def _wrath_of_skies_spell(gs, card):
     for c in list(opp.zones.battlefield):
         if (c.has(Tag.CREATURE) or c.has(Tag.ARTIFACT) or c.has(Tag.ENCHANTMENT)) \
            and getattr(c, 'cmc', 0) <= x and not c.is_land():
-            opp.zones.battlefield.remove(c)
-            opp.zones.graveyard.append(c)
+            leave_battlefield(opp, c)
             killed_opp += 1
     # Self sweep too (symmetric)
     for c in list(gs.zones.battlefield):
@@ -16407,8 +16175,7 @@ def _wrath_of_skies_spell(gs, card):
             # Spare biggest creature
             if c.has(Tag.CREATURE) and safe_power(c) >= 4:
                 continue
-            gs.zones.battlefield.remove(c)
-            gs.zones.graveyard.append(c)
+            leave_battlefield(gs, c)
     gs._log(f"  Wrath of the Skies: X=4 wipe, killed {killed_opp} opp")
 
 
@@ -16461,8 +16228,7 @@ def _yawgmoth_etb(gs, card):
                    if c.has(Tag.CREATURE) and c is not card]
     if my_non_yawg and opp:
         sac = min(my_non_yawg, key=lambda c: safe_power(c))
-        gs.zones.battlefield.remove(sac)
-        gs.zones.graveyard.append(sac)
+        leave_battlefield(gs, sac)
         gs.life -= 1
         # -1/-1 to biggest opp creature
         opp_cr = [c for c in opp.zones.battlefield if c.has(Tag.CREATURE)]
@@ -16470,8 +16236,7 @@ def _yawgmoth_etb(gs, card):
             t = min(opp_cr, key=lambda c: c.toughness or 1)
             t.counters = (t.counters or 0) - 1
             if t.effective_toughness() <= 0:
-                opp.zones.battlefield.remove(t)
-                opp.zones.graveyard.append(t)
+                leave_battlefield(opp, t)
         if gs.zones.library:
             gs.zones.hand.append(gs.zones.library.pop(0))
         gs._log("  Yawgmoth: sac + draw + -1/-1")
@@ -16506,13 +16271,11 @@ def _wear_tear_spell(gs, card):
     killed = 0
     if arts:
         t = max(arts, key=lambda c: getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         killed += 1
     if enchs:
         t = max(enchs, key=lambda c: getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         killed += 1
     gs._log(f"  Wear//Tear fuse: destroyed {killed}")
 
@@ -16645,8 +16408,7 @@ def _glistening_deluge_spell(gs, card):
             is_gw = 'G' in colors.upper() or 'W' in colors.upper()
             minus = 3 if is_gw else 1
             if safe_toughness(c) <= minus:
-                side.zones.battlefield.remove(c)
-                side.zones.graveyard.append(c)
+                leave_battlefield(side, c)
                 if not friendly: killed += 1
     gs._log(f"  Glistening Deluge: -1/-1 (G/W -3/-3), killed {killed} opp")
 
@@ -16736,8 +16498,7 @@ def _reflector_mage_etb(gs, card):
     cr = [c for c in opp.zones.battlefield if c.has(Tag.CREATURE)]
     if cr:
         t = max(cr, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.hand.append(t)
+        leave_battlefield(opp, t, "hand")
         gs._log(f"  Reflector Mage: bounce {t.name} + name-lock")
 
 
@@ -16813,8 +16574,7 @@ def _supreme_verdict_spell(gs, card):
         if side is None: continue
         for c in list(side.zones.battlefield):
             if c.has(Tag.CREATURE):
-                side.zones.battlefield.remove(c)
-                side.zones.graveyard.append(c)
+                leave_battlefield(side, c)
                 if not friendly: killed += 1
     gs._log(f"  Supreme Verdict: wipe, killed {killed} opp")
 
@@ -16864,8 +16624,7 @@ def _wandering_emperor_etb(gs, card):
                   if c.has(Tag.CREATURE) and getattr(c, 'tapped', False)]
         if tapped:
             t = max(tapped, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.exile.append(t)
+            leave_battlefield(opp, t, "exile")
             gs.life += 2
             gs._log(f"  Wandering Emperor: exile {t.name}, gain 2")
             return
@@ -16930,8 +16689,7 @@ def _ulamog_ceaseless_spell(gs, card):
     for _ in range(2):
         if pool:
             t = max(pool, key=lambda c: getattr(c, 'cmc', 0))
-            opp.zones.battlefield.remove(t)
-            opp.zones.exile.append(t)
+            leave_battlefield(opp, t, "exile")
             pool.remove(t)
             gs._log(f"  Ulamog, Ceaseless: exile {t.name}")
 
@@ -16957,8 +16715,7 @@ def _ugin_eye_storms_spell(gs, card):
             if not c.is_land() and getattr(c, 'color', None)]
     if pool:
         t = max(pool, key=lambda c: getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.exile.append(t)
+        leave_battlefield(opp, t, "exile")
         gs._log(f"  Ugin EoS: exile {t.name}")
     # +2 gain 3 + draw
     gs.life += 3
@@ -17106,8 +16863,7 @@ def _gruul_turf_etb(gs, card):
                    if c.is_land() and c is not card]
     if other_lands:
         t = other_lands[0]
-        gs.zones.battlefield.remove(t)
-        gs.zones.hand.append(t)
+        leave_battlefield(gs, t, "hand")
         gs._log(f"  Gruul Turf: bounce {t.name}")
 
 
@@ -17151,8 +16907,7 @@ def _fabled_passage_etb(gs, card):
         gs.zones.battlefield.append(t)
         # Sac the fetch itself
         if card in gs.zones.battlefield:
-            gs.zones.battlefield.remove(card)
-            gs.zones.graveyard.append(card)
+            leave_battlefield(gs, card)
         gs._log(f"  Fabled Passage: fetch {t.name}")
 
 
@@ -17237,8 +16992,7 @@ def _fetch_generic(gs, card, types):
         gs.zones.battlefield.append(t)
         gs.life -= 1
         if card in gs.zones.battlefield:
-            gs.zones.battlefield.remove(card)
-            gs.zones.graveyard.append(card)
+            leave_battlefield(gs, card)
         gs._log(f"  fetch: {t.name}")
 
 
@@ -17800,8 +17554,7 @@ def _lotus_field_etb(gs, card):
     other_lands = [c for c in gs.zones.battlefield
                    if c.is_land() and c is not card]
     for t in other_lands[:2]:
-        gs.zones.battlefield.remove(t)
-        gs.zones.graveyard.append(t)
+        leave_battlefield(gs, t)
     gs._log("  Lotus Field: sac 2 lands, triple mana")
 
 
@@ -17949,8 +17702,7 @@ def _simic_growth_chamber_etb(gs, card):
               if c.is_land() and c is not card]
     if others:
         t = others[0]
-        gs.zones.battlefield.remove(t)
-        gs.zones.hand.append(t)
+        leave_battlefield(gs, t, "hand")
     gs._log("  Simic Growth Chamber: bounce")
 
 
@@ -18231,8 +17983,7 @@ def _vampires_vengeance(gs, card):
         if c.effective_toughness() <= 2:
             deaths.append(c)
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     # Blood token ≈ Treasure for goldfish purposes (both sac for a benefit)
     if hasattr(gs, "make_treasure_token"):
         gs.make_treasure_token()
@@ -18482,8 +18233,7 @@ def _meathook_massacre_etb(gs, card):
         if c.effective_toughness() <= X:
             deaths.append(c)
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     gs._log(f"  The Meathook Massacre ETB (X=2): wipe {len(deaths)} small creatures")
 
 
@@ -18648,8 +18398,7 @@ def _sundering_titan_etb(gs, card):
         for c in list(gs.zones.battlefield):
             if c is card: continue
             if c.is_land() and btype in (c.type_line or ""):
-                gs.zones.battlefield.remove(c)
-                gs.zones.graveyard.append(c)
+                leave_battlefield(gs, c)
                 destroyed += 1
                 break
     gs._log(f"  Sundering Titan ETB: 7/10, destroy {destroyed} own basic-type lands (symmetric)")
@@ -18798,8 +18547,7 @@ def _golgari_rot_farm_etb(gs, card):
         # Bounce a basic first, else any land
         basics = [c for c in own_lands if "Basic" in (c.type_line or "")]
         victim = basics[0] if basics else own_lands[0]
-        gs.zones.battlefield.remove(victim)
-        gs.zones.hand.append(victim)
+        leave_battlefield(gs, victim, "hand")
         gs._log(f"  Golgari Rot Farm ETB: bounce {victim.name} to hand")
     else:
         gs._log("  Golgari Rot Farm ETB: no land to bounce")
@@ -18835,8 +18583,7 @@ def _selesnya_sanctuary_etb(gs, card):
     if own_lands:
         basics = [c for c in own_lands if "Basic" in (c.type_line or "")]
         victim = basics[0] if basics else own_lands[0]
-        gs.zones.battlefield.remove(victim)
-        gs.zones.hand.append(victim)
+        leave_battlefield(gs, victim, "hand")
         gs._log(f"  Selesnya Sanctuary ETB: bounce {victim.name} to hand")
     else:
         gs._log("  Selesnya Sanctuary ETB: no land to bounce")
@@ -18880,8 +18627,7 @@ def _thud(gs, card):
     if creatures:
         fuel = max(creatures, key=lambda c: c.effective_power())
         dmg = fuel.effective_power()
-        gs.zones.battlefield.remove(fuel)
-        gs.zones.graveyard.append(fuel)
+        leave_battlefield(gs, fuel)
         if hasattr(gs, 'opp_life'):
             gs.opp_life -= dmg
         gs._log(f"  Thud: sac {fuel.name} for {dmg} damage to face")
@@ -19724,8 +19470,7 @@ def _boros_garrison_etb(gs, card):
     if own_lands:
         basics = [c for c in own_lands if "Basic" in (c.type_line or "")]
         victim = basics[0] if basics else own_lands[0]
-        gs.zones.battlefield.remove(victim)
-        gs.zones.hand.append(victim)
+        leave_battlefield(gs, victim, "hand")
         gs._log(f"  Boros Garrison ETB: bounce {victim.name} to hand")
     else:
         gs._log("  Boros Garrison ETB: no land to bounce")
@@ -19893,8 +19638,7 @@ def _fling(gs, card):
     if creatures:
         fuel = max(creatures, key=lambda c: c.effective_power())
         dmg = fuel.effective_power()
-        gs.zones.battlefield.remove(fuel)
-        gs.zones.graveyard.append(fuel)
+        leave_battlefield(gs, fuel)
         if hasattr(gs, 'opp_life'):
             gs.opp_life -= dmg
         gs._log(f"  Fling: sac {fuel.name} for {dmg} dmg")
@@ -20366,8 +20110,7 @@ def _terminus(gs, card):
     from data.card import Tag
     deaths = [c for c in list(gs.zones.battlefield) if c.has(Tag.CREATURE)]
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     gs._log(f"  Terminus: wipe {len(deaths)} creatures")
 
 
@@ -20398,8 +20141,7 @@ def _battle_of_bywater(gs, card):
         else:
             survivors.append(c)
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     # Food tokens ≈ treasure proxy
     if hasattr(gs, "make_treasure_token"):
         for _ in survivors:
@@ -20824,8 +20566,7 @@ def _zero_point_ballad(gs, card):
         if c.effective_toughness() <= X:
             deaths.append(c)
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     gs.life -= X
     gs._log(f"  Zero Point Ballad (X={X}): wipe {len(deaths)}, -{X} life")
 
@@ -20969,8 +20710,7 @@ def _dragonback_assault_etb(gs, card):
         if c.effective_toughness() <= 3:
             deaths.append(c)
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     gs._log(f"  Dragonback Assault ETB: 3 damage sweep ({len(deaths)} own deaths)")
 
 
@@ -21019,8 +20759,7 @@ def _self_destruct(gs, card):
     if creatures:
         fuel = max(creatures, key=lambda c: c.effective_power())
         dmg = fuel.effective_power()
-        gs.zones.battlefield.remove(fuel)
-        gs.zones.graveyard.append(fuel)
+        leave_battlefield(gs, fuel)
         if hasattr(gs, 'opp_life'):
             gs.opp_life -= dmg
         gs._log(f"  Self-Destruct: sac {fuel.name} for {dmg} damage")
@@ -21297,8 +21036,7 @@ def _singularity_rupture(gs, card):
     deaths = [c for c in list(gs.zones.battlefield)
               if c is not card and not c.is_land() and c.has(Tag.CREATURE)]
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     gs._log(f"  Singularity Rupture: wipe {len(deaths)} creatures")
 
 
@@ -21776,8 +21514,7 @@ def _malicious_eclipse(gs, card):
         if c.effective_toughness() <= 2:
             deaths.append(c)
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     gs._log(f"  Malicious Eclipse: -2/-2 sweep, {len(deaths)} own deaths")
 
 
@@ -22300,8 +22037,7 @@ def _fuel_the_flames(gs, card):
         if c.effective_toughness() <= 2:
             deaths.append(c)
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     gs._log(f"  Fuel the Flames: 2 to each creature, {len(deaths)} own deaths")
 
 
@@ -22495,8 +22231,7 @@ def _poison_the_waters(gs, card):
         if c.effective_toughness() <= 1:
             deaths.append(c)
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     gs._log(f"  Poison the Waters: -1/-1 sweep ({len(deaths)} deaths)")
 
 
@@ -22689,8 +22424,7 @@ def _villainous_wrath(gs, card):
     deaths = [c for c in list(gs.zones.battlefield)
               if c is not card and not c.is_land() and c.has(Tag.CREATURE)]
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     gs._log(f"  Villainous Wrath: wipe {len(deaths)} creatures")
 
 
@@ -23089,8 +22823,7 @@ def _fumigate(gs, card):
     deaths = [c for c in list(gs.zones.battlefield)
               if c is not card and not c.is_land() and c.has(Tag.CREATURE)]
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     gs.life += len(deaths)
     gs._log(f"  Fumigate: wipe {len(deaths)}, +{len(deaths)} life")
 
@@ -24774,8 +24507,7 @@ def _fanatical_offering(gs, card):
     creatures = [c for c in gs.zones.battlefield if c.has(Tag.CREATURE)]
     if creatures:
         victim = min(creatures, key=lambda c: c.effective_power())
-        gs.zones.battlefield.remove(victim)
-        gs.zones.graveyard.append(victim)
+        leave_battlefield(gs, victim)
         gs.zones.draw(2)
         gs._log(f"  Fanatical Offering: sac {victim.name}, draw 2")
     else:
@@ -25219,8 +24951,7 @@ def _nibelheim_aflame(gs, card):
         if c.effective_toughness() <= dmg:
             deaths.append(c)
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     gs._log(f"  Nibelheim Aflame: {source.name} deals {dmg} to each other, {len(deaths)} deaths")
 
 
@@ -25483,8 +25214,7 @@ def _sandmans_quicksand(gs, card):
         if c.effective_toughness() <= 2:
             deaths.append(c)
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     gs._log(f"  Sandman's Quicksand: -2/-2 sweep ({len(deaths)} deaths)")
 
 
@@ -25525,8 +25255,7 @@ def _season_of_loss(gs, card):
                        key=lambda c: c.effective_power())
     sacs = 0
     for c in creatures[:5]:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
         sacs += 1
     gs._log(f"  Season of Loss: symmetric sac x5 ({sacs} own deaths)")
 
@@ -25808,8 +25537,7 @@ def _terror_tide(gs, card):
         if c.effective_toughness() <= X:
             deaths.append(c)
     for c in deaths:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     gs._log(f"  Terror Tide (X={X}): -X/-X sweep ({len(deaths)} deaths)")
 
 
@@ -25972,8 +25700,7 @@ def _unstable_glyphbridge_etb(gs, card):
                   and c.effective_power() <= 2]
     if candidates:
         victim = candidates[0]
-        gs.zones.battlefield.remove(victim)
-        gs.zones.graveyard.append(victim)
+        leave_battlefield(gs, victim)
         gs._log(f"  Unstable Glyphbridge ETB: kill {victim.name} (own pow≤2)")
     else:
         gs._log("  Unstable Glyphbridge ETB: no own pow≤2 target")
@@ -26344,13 +26071,11 @@ def _dead_gone_spell(gs, card):
     burnable = [c for c in creatures if safe_toughness(c) <= 2]
     if burnable:
         t = max(burnable, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Dead / Gone: Dead — 2 dmg kills {t.name}")
     else:
         t = max(creatures, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.hand.append(t)
+        leave_battlefield(opp, t, "hand")
         gs._log(f"  Dead / Gone: Gone — bounce {t.name}")
 
 
@@ -26626,8 +26351,7 @@ def _tear_asunder(gs, card):
         return
     t = max(pool, key=lambda c: safe_power(c)
             if c.has(Tag.CREATURE) else getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     mode = "kicked" if kicked else "base"
     gs._log(f"  Tear Asunder ({mode}): exile {t.name}")
 
@@ -26701,8 +26425,7 @@ def _deceit_etb(gs, card):
         t = max(nonland_perms,
                 key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
                 else getattr(c, 'cmc', 0))
-        opp.zones.battlefield.remove(t)
-        opp.zones.hand.append(t)
+        leave_battlefield(opp, t, "hand")
         gs._log(f"  Deceit (UU mode): bounce {t.name}")
         return
     nonland_hand = [c for c in opp.zones.hand if not c.is_land()]
@@ -26861,15 +26584,13 @@ def _gixs_command_spell(gs, card):
             for c in list(opp.zones.battlefield):
                 if c.has(Tag.CREATURE) and not c.is_land() \
                         and safe_power(c) <= 2:
-                    opp.zones.battlefield.remove(c)
-                    opp.zones.graveyard.append(c)
+                    leave_battlefield(opp, c)
                     killed_opp += 1
         killed_self = 0
         for c in list(gs.zones.battlefield):
             if c.has(Tag.CREATURE) and not c.is_land() \
                     and safe_power(c) <= 2:
-                gs.zones.battlefield.remove(c)
-                gs.zones.graveyard.append(c)
+                leave_battlefield(gs, c)
                 killed_self += 1
         notes.append(f"sweep power<=2 ({killed_opp} opp/{killed_self} self)")
 
@@ -26878,8 +26599,7 @@ def _gixs_command_spell(gs, card):
                 if c.has(Tag.CREATURE) and not c.is_land()]
         if live:
             big = max(live, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(big)
-            opp.zones.graveyard.append(big)
+            leave_battlefield(opp, big)
             notes.append(f"opp sac {big.name}")
 
     if 1 in modes and my_cr:
@@ -26919,8 +26639,7 @@ def _boomerang_basics_spell(gs, card):
         opp_targets = [c for c in opp.zones.battlefield if not c.is_land()]
     if opp_targets:
         t = max(opp_targets, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.hand.append(t)
+        leave_battlefield(opp, t, "hand")
         gs._log(f"  Boomerang Basics: bounce {t.name}")
         return
 
@@ -26928,8 +26647,7 @@ def _boomerang_basics_spell(gs, card):
                   if not c.is_land() and c.has(Tag.CREATURE)]
     if my_targets:
         t = min(my_targets, key=lambda c: safe_power(c))
-        gs.zones.battlefield.remove(t)
-        gs.zones.hand.append(t)
+        leave_battlefield(gs, t, "hand")
         gs.zones.draw(1)
         gs._log(f"  Boomerang Basics: self-bounce {t.name}, draw 1")
         return
@@ -27149,8 +26867,7 @@ def _firebending_lesson(gs, card):
                 and safe_toughness(c) <= dmg]
     if killable:
         t = max(killable, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.graveyard.append(t)
+        leave_battlefield(opp, t)
         gs._log(f"  Firebending Lesson: {dmg} dmg kills {t.name}")
     else:
         gs._log(f"  Firebending Lesson: {dmg} dmg (no legal kill)")
@@ -27226,8 +26943,7 @@ def _combustion_technique(gs, card):
                 and safe_toughness(c) <= dmg]
     if killable:
         t = max(killable, key=lambda c: safe_power(c))
-        opp.zones.battlefield.remove(t)
-        opp.zones.exile.append(t)  # "exile it instead" replacement
+        leave_battlefield(opp, t, "exile")  # "exile it instead" replacement
         gs._log(f"  Combustion Technique: {dmg} dmg exiles {t.name} "
                 f"({lessons_in_gy} Lessons in GY)")
     else:
@@ -27363,8 +27079,7 @@ def _irohs_demonstration_spell(gs, card):
                           if safe_toughness(c) <= 1]
     if len(would_die_to_sweep) >= 2:
         for t in list(would_die_to_sweep):
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
         gs._log(f"  Iroh's Demonstration: 1 dmg sweep kills "
                 f"{len(would_die_to_sweep)} opp creatures")
         return
@@ -27373,8 +27088,7 @@ def _irohs_demonstration_spell(gs, card):
         gs._log("  Iroh's Demonstration: no 4-dmg target available")
         return
     t = max(killable, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.graveyard.append(t)
+    leave_battlefield(opp, t)
     gs._log(f"  Iroh's Demonstration: 4 dmg kills {t.name}")
 
 
@@ -27528,8 +27242,7 @@ def _jeskai_revelation_spell(gs, card):
         targets = [c for c in opp.zones.battlefield if not c.is_land()]
         if targets:
             bounced = max(targets, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(bounced)
-            opp.zones.hand.append(bounced)
+            leave_battlefield(opp, bounced, "hand")
 
     # 2) 4 damage to any target.
     _damage_any_helper(gs, 4)
@@ -27611,8 +27324,7 @@ def _bringer_of_the_last_gift_etb(gs, card):
                    if not c.is_land() and c.has(Tag.CREATURE)
                    and c is not exclude]
         for v in victims:
-            g.zones.battlefield.remove(v)
-            g.zones.graveyard.append(v)
+            leave_battlefield(g, v)
         return {id(v) for v in victims}
 
     def _reanimate_rest(g, just_sacked):
@@ -27775,8 +27487,7 @@ def _werefox_bodyguard_etb(gs, card):
     if not targets:
         return
     t = max(targets, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(t)
-    opp.zones.exile.append(t)
+    leave_battlefield(opp, t, "exile")
     gs._log(f"  Werefox Bodyguard: exile {t.name}")
 
 
@@ -27986,8 +27697,7 @@ def _prismari_charm_spell(gs, card):
         if opp_threats:
             # Mode 3: bounce biggest threat
             target = max(opp_threats, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(target)
-            opp.zones.hand.append(target)
+            leave_battlefield(opp, target, "hand")
             gs._log(f"  Prismari Charm: bounce {target.name}")
         else:
             # Mode 2: 1 damage each to up to 2 smallest creatures
@@ -27997,8 +27707,7 @@ def _prismari_charm_spell(gs, card):
                            key=lambda c: safe_power(c))[:2]
             for t in small:
                 if t in opp.zones.battlefield:
-                    opp.zones.battlefield.remove(t)
-                    opp.zones.graveyard.append(t)
+                    leave_battlefield(opp, t)
             gs._log(f"  Prismari Charm: 1 dmg x{len(small)} small creatures")
     else:
         gs.zones.draw(1)
@@ -28020,8 +27729,7 @@ def _traumatic_critique_spell(gs, card):
                    and safe_toughness(c) <= x_paid]
         if targets:
             t = max(targets, key=lambda c: safe_power(c))
-            opp.zones.battlefield.remove(t)
-            opp.zones.graveyard.append(t)
+            leave_battlefield(opp, t)
             gs._log(f"  Traumatic Critique X={x_paid}: kill {t.name}")
         else:
             opp.life -= x_paid
@@ -28069,8 +27777,7 @@ def _impractical_joke_spell(gs, card):
         if targets:
             t = max(targets, key=lambda c: safe_power(c))
             if t in opp.zones.battlefield:
-                opp.zones.battlefield.remove(t)
-                opp.zones.graveyard.append(t)
+                leave_battlefield(opp, t)
             gs._log(f"  Impractical Joke: kill {t.name} (3 dmg, unpreventable)")
         else:
             opp.life -= 3
@@ -28145,8 +27852,7 @@ def _professor_dellian_fel_etb(gs, card):
         if targets:
             t = max(targets, key=lambda c: safe_power(c))
             if t in opp.zones.battlefield:
-                opp.zones.battlefield.remove(t)
-                opp.zones.graveyard.append(t)
+                leave_battlefield(opp, t)
             gs._log(f"  Prof. Dellian Fel: -3 destroy {t.name}")
             return
     gs.zones.draw(1)
@@ -28292,8 +27998,7 @@ def _erode(gs, card):
         gs._log("  Erode: no opp creatures to destroy")
         return
     target = max(threats, key=lambda c: getattr(c, 'cmc', 0))
-    opp.zones.battlefield.remove(target)
-    opp.zones.graveyard.append(target)
+    leave_battlefield(opp, target)
     # Opponent searches a basic land (tapped)
     basics = [c for c in opp.zones.library if c.is_land()
               and "basic" in (c.type_line or "").lower()]
@@ -28319,8 +28024,7 @@ def _planar_engineering(gs, card):
     my_lands = [c for c in gs.zones.battlefield if c.is_land()]
     sacrificed = 0
     for land in my_lands[:2]:
-        gs.zones.battlefield.remove(land)
-        gs.zones.graveyard.append(land)
+        leave_battlefield(gs, land)
         sacrificed += 1
     # Search library for 4 basics, put tapped
     basics = [c for c in gs.zones.library
@@ -28354,8 +28058,7 @@ def _witherbloom_charm(gs, card):
                  if not c.is_land() and getattr(c, 'cmc', 99) <= 2]
         if small:
             target = max(small, key=lambda c: getattr(c, 'cmc', 0))
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Witherbloom Charm (mode 3): destroy {target.name} "
                     f"(MV {getattr(target,'cmc',0)})")
             return
@@ -28914,8 +28617,7 @@ def _doran_besieged_etb(gs, card):
             opp_power = target.effective_power()
             our_power = max(1, int(card.power or 1))
             if our_power >= int(target.toughness or 1):
-                opp.zones.battlefield.remove(target)
-                opp.zones.graveyard.append(target)
+                leave_battlefield(opp, target)
     gs._log("  Doran ETB: cost -1 + fight trigger active")
 
 
@@ -29493,8 +29195,7 @@ def _ultima_etb(gs, card):
                      if c.is_land() and 'Basic' not in (c.type_line or '')]
         if nonbasics:
             target = nonbasics[0]
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Ultima ETB: blight attack proxy -- destroy {target.name}")
         else:
             gs._log("  Ultima ETB: no nonbasic to blight")
@@ -29708,8 +29409,7 @@ def _renet_etb(gs, card):
                              if not c.is_land()
                              and getattr(c, 'turn_entered', -1) == getattr(gs, 'turn', 0)]
         for c in entered_this_turn:
-            opp.zones.battlefield.remove(c)
-            opp.zones.hand.append(c)
+            leave_battlefield(opp, c, "hand")
             returned += 1
     gs._log(f"  Renet ETB: returned {returned} opp permanents that entered this turn")
 
@@ -29890,16 +29590,14 @@ def _abyssal_gorestalker_etb(gs, card):
                   if not c.is_land() and c.has(_Tag.CREATURE)],
                  key=lambda c: c.effective_power())
     for c in our[:2]:
-        gs.zones.battlefield.remove(c)
-        gs.zones.graveyard.append(c)
+        leave_battlefield(gs, c)
     opp = getattr(gs, "_match_opp", None)
     if opp:
         opp_c = sorted([c for c in opp.zones.battlefield
                         if not c.is_land() and c.has(_Tag.CREATURE)],
                        key=lambda c: -c.effective_power())
         for c in opp_c[:2]:
-            opp.zones.battlefield.remove(c)
-            opp.zones.graveyard.append(c)
+            leave_battlefield(opp, c)
     gs._log(f"  Abyssal Gorestalker ETB: each player sacs 2 creatures")
 
 
@@ -29990,8 +29688,7 @@ def _pitiless_carnage_spell(gs, card):
     our = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if our:
         worst = min(our, key=lambda c: c.effective_power())
-        gs.zones.battlefield.remove(worst)
-        gs.zones.graveyard.append(worst)
+        leave_battlefield(gs, worst)
         if gs.zones.library:
             gs.zones.hand.append(gs.zones.library.pop(0))
     gs._log("  Pitiless Carnage: sacrifice weakest creature, draw 1")
@@ -30048,15 +29745,13 @@ def _meathook_massacre_ii_etb(gs, card):
     our = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if our:
         worst = min(our, key=lambda c: c.effective_power())
-        gs.zones.battlefield.remove(worst)
-        gs.zones.graveyard.append(worst)
+        leave_battlefield(gs, worst)
     opp = getattr(gs, "_match_opp", None)
     if opp:
         opp_c = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if opp_c:
             target = max(opp_c, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
     gs._log("  Meathook Massacre II ETB: each player sacs a creature (X=1 proxy)")
 
 
@@ -30162,8 +29857,7 @@ def _krenko_buzzcrusher_etb(gs, card):
                      if c.is_land() and 'Basic' not in (c.type_line or '')]
         if nonbasics:
             target = nonbasics[0]
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Krenko's Buzzcrusher ETB: destroy {target.name}")
 
 
@@ -30207,8 +29901,7 @@ def _bigfin_bouncer_etb(gs, card):
                    if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.hand.append(target)
+            leave_battlefield(opp, target, "hand")
             gs._log(f"  Bigfin Bouncer ETB: bounce {target.name}")
 
 
@@ -30272,8 +29965,7 @@ def _ambush_wolf_etb(gs, card):
             target = max(threats, key=lambda c: c.effective_power())
             try:
                 if 2 >= int(target.toughness or 1):
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Ambush Wolf ETB: kill {target.name} (2 damage)")
             except (ValueError, TypeError):
                 pass
@@ -30354,16 +30046,14 @@ def _blasphemous_edict_spell(gs, card):
     our_creatures = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if our_creatures:
         worst = min(our_creatures, key=lambda c: c.effective_power())
-        gs.zones.battlefield.remove(worst)
-        gs.zones.graveyard.append(worst)
+        leave_battlefield(gs, worst)
     # Opp sacrifices their best
     opp = getattr(gs, "_match_opp", None)
     if opp:
         opp_creatures = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if opp_creatures:
             target = max(opp_creatures, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Blasphemous Edict: sacrifice {worst.name if our_creatures else 'nothing'}, opp sacs {target.name}")
 
 
@@ -30412,8 +30102,7 @@ def _exclusion_mage_etb(gs, card):
                    if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.hand.append(target)
+            leave_battlefield(opp, target, "hand")
             gs._log(f"  Exclusion Mage ETB: bounce {target.name}")
 
 
@@ -30430,8 +30119,7 @@ def _volley_veteran_etb(gs, card):
             target = max(threats, key=lambda c: c.effective_power())
             try:
                 if 2 >= int(target.toughness or 1):
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Volley Veteran ETB: kill {target.name} (2 damage)")
             except (ValueError, TypeError):
                 pass
@@ -30480,8 +30168,7 @@ def _mischievous_pup_etb(gs, card):
                  and (c.effective_power() or 0) <= 2]
         if small:
             target = max(small, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.hand.append(target)
+            leave_battlefield(opp, target, "hand")
             gs._log(f"  Mischievous Pup ETB: bounce small {target.name}")
 
 
@@ -30493,8 +30180,7 @@ def _time_stop_spell(gs, card):
     if opp:
         creatures = [c for c in list(opp.zones.battlefield) if not c.is_land()]
         for c in creatures:
-            opp.zones.battlefield.remove(c)
-            opp.zones.hand.append(c)
+            leave_battlefield(opp, c, "hand")
         gs._log(f"  Time Stop: end turn proxy -- bounce {len(creatures)} opp permanents")
 
 
@@ -30627,8 +30313,7 @@ def _affectionate_indrik_etb(gs, card):
             our_power = max(1, int(card.power or 1))
             their_tough = int(target.toughness or 1)
             if our_power >= their_tough:
-                opp.zones.battlefield.remove(target)
-                opp.zones.graveyard.append(target)
+                leave_battlefield(opp, target)
                 gs._log(f"  Indrik ETB: fight kills {target.name} ({our_power}>={their_tough})")
             else:
                 gs._log(f"  Indrik ETB: fight survives {target.name}")
@@ -30799,8 +30484,7 @@ def _rivers_rebuke_spell(gs, card):
     if opp:
         to_bounce = [c for c in list(opp.zones.battlefield) if not c.is_land()]
         for c in to_bounce:
-            opp.zones.battlefield.remove(c)
-            opp.zones.hand.append(c)
+            leave_battlefield(opp, c, "hand")
         gs._log(f"  River's Rebuke: bounce {len(to_bounce)} opp nonland permanents")
     else:
         gs._log("  River's Rebuke: goldfish no-op")
@@ -30942,8 +30626,7 @@ def _molten_note_spell(gs, card):
             except (ValueError, TypeError):
                 toughness = 2
             if 2 >= toughness:  # kills it
-                opp.zones.battlefield.remove(target)
-                opp.zones.graveyard.append(target)
+                leave_battlefield(opp, target)
                 gs._log(f"  Molten Note: kill {target.name} (2 damage >= {toughness} toughness)")
             else:
                 gs._log(f"  Molten Note: ping {target.name} for 2 (survives)")
@@ -31066,8 +30749,7 @@ def _pox_plague_spell(gs, card):
         # Remove half opp permanents (biggest first)
         opp_perms = [c for c in opp.zones.battlefield if not c.is_land()]
         for c in opp_perms[:len(opp_perms)//2]:
-            opp.zones.battlefield.remove(c)
-            opp.zones.graveyard.append(c)
+            leave_battlefield(opp, c)
         gs._log(f"  Pox Plague: opp discards {discard_n}, loses {len(opp_perms)//2} permanents")
     # Each player loses half their life, rounded down. (The old line here was
     # `gs.zones.life -= 5`, which raised; the card text is symmetric.)
@@ -31324,8 +31006,7 @@ def _run_behind_spell(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.hand.append(target)
+            leave_battlefield(opp, target, "hand")
             gs._log(f"  Run Behind: bounce {target.name} to hand")
     else:
         gs._log("  Run Behind: goldfish no-op")
@@ -31339,8 +31020,7 @@ def _shattered_acolyte_spell(gs, card):
                    if not c.is_land() and any(t in (c.type_line or '') for t in ('Artifact','Enchantment'))]
         if targets:
             target = max(targets, key=lambda c: getattr(c,'cmc',0) or 0)
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Shattered Acolyte: destroy {target.name}")
 
 def _eternal_student_spell(gs, card):
@@ -31473,8 +31153,7 @@ def _anthropede_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Anthropede ETB: destroy {target.name} (pay 2 proxy)")
 
 def _trial_of_agony_spell(gs, card):
@@ -31488,13 +31167,11 @@ def _trial_of_agony_spell(gs, card):
         if len(threats) >= 2:
             # opp chooses which of top-2 to keep -- they keep their best, sac weakest
             target = threats[1]
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Trial of Agony: opp sacrifices {target.name}")
         elif threats:
             target = threats[0]
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Trial of Agony: opp sacrifices {target.name} (only 1 target)")
 
 def _sporogenic_infection_etb(gs, card):
@@ -31506,8 +31183,7 @@ def _sporogenic_infection_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Sporogenic Infection ETB: opp sacrifices {target.name}")
 
 def _hand_that_feeds_etb(gs, card):
@@ -31699,8 +31375,7 @@ def _rumbling_rockslide_spell(gs, card):
             target = max(threats, key=lambda c: c.effective_power())
             try:
                 if lands >= int(target.toughness or 1):
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Rumbling Rockslide: kill {target.name} ({lands} damage)")
             except (ValueError, TypeError):
                 gs._log(f"  Rumbling Rockslide: {lands} damage to {target.name}")
@@ -31804,8 +31479,7 @@ def _cosmium_blast_spell(gs, card):
             target = max(threats, key=lambda c: c.effective_power())
             try:
                 if 4 >= int(target.toughness or 1):
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Cosmium Blast: kill {target.name} (4 damage)")
             except (ValueError, TypeError):
                 gs._log(f"  Cosmium Blast: 4 damage to {target.name}")
@@ -32212,8 +31886,7 @@ def _spider_slayer_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Spider-Slayer ETB: destroy {target.name} (Spider-hit proxy)")
 
 def _spider_girl_etb(gs, card):
@@ -32478,8 +32151,7 @@ def _exosuit_savior_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.hand.append(target)
+            leave_battlefield(opp, target, "hand")
             gs._log(f"  Exosuit Savior ETB: flying + bounce {target.name}")
 
 def _weftstalker_ardent_etb(gs, card):
@@ -32507,8 +32179,7 @@ def _pinnacle_kill_ship_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Pinnacle Kill-Ship ETB: 10 damage kills {target.name}")
 
 def _lightless_evangel_etb(gs, card):
@@ -32623,8 +32294,7 @@ def _susurian_dirgecraft_etb(gs, card):
                    if not c.is_land() and c.has(_Tag.CREATURE) and not getattr(c,'is_token',False)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Susurian Dirgecraft ETB: opp sacrifices {target.name}")
 
 def _voidforged_titan_etb(gs, card):
@@ -32642,8 +32312,7 @@ def _specimen_freighter_etb(gs, card):
         threats = sorted([c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)],
                          key=lambda c: -c.effective_power())
         for target in threats[:2]:
-            opp.zones.battlefield.remove(target)
-            opp.zones.hand.append(target)
+            leave_battlefield(opp, target, "hand")
         gs._log(f"  Specimen Freighter ETB: bounce {len(threats[:2])} opp creatures")
 
 
@@ -33088,8 +32757,7 @@ def _kellans_lightblades_spell(gs, card):
             target = max(threats, key=lambda c: c.effective_power())
             try:
                 if 3 >= int(target.toughness or 1):
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Kellan's Lightblades: kill {target.name} (3 damage)")
             except (ValueError, TypeError):
                 gs._log(f"  Kellan's Lightblades: 3 damage to {target.name}")
@@ -33170,8 +32838,7 @@ def _redtooth_vanguard_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.hand.append(target)
+            leave_battlefield(opp, target, "hand")
             gs._log(f"  Redtooth Vanguard ETB: trample + enchantment-bounce {target.name}")
 
 def _talion_etb(gs, card):
@@ -33332,8 +32999,7 @@ def _this_town_spell(gs, card):
     if opp:
         threats = sorted([c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)], key=lambda c: -c.effective_power())
         for t in threats[:2]:
-            opp.zones.battlefield.remove(t)
-            opp.zones.hand.append(t)
+            leave_battlefield(opp, t, "hand")
         gs._log(f"  This Town Ain't Big Enough: bounce {len(threats[:2])} opp creatures")
 
 def _steer_clear_spell(gs, card):
@@ -33347,8 +33013,7 @@ def _steer_clear_spell(gs, card):
             target = max(threats, key=lambda c: c.effective_power())
             try:
                 if 4 >= int(target.toughness or 1):
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Steer Clear: 4 damage kills {target.name}")
             except (ValueError, TypeError):
                 gs._log(f"  Steer Clear: 4 damage to {target.name}")
@@ -33564,8 +33229,7 @@ def _caught_crossfire_spell(gs, card):
             target = max(threats, key=lambda c: c.effective_power())
             try:
                 if 2 >= int(target.toughness or 1):
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Caught in the Crossfire: 2 damage kills {target.name}")
             except (ValueError, TypeError):
                 gs._log(f"  Caught in the Crossfire: 2 damage to {target.name}")
@@ -33708,8 +33372,7 @@ def _hivespine_wolverine_etb(gs, card):
         artifacts = [c for c in opp.zones.battlefield if 'Artifact' in (c.type_line or '')]
         if artifacts:
             target = max(artifacts, key=lambda c: getattr(c,'cmc',0) or 0)
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Hivespine Wolverine ETB: destroy {target.name} (choice B)")
             return
     from data.card import Tag as _Tag
@@ -33943,8 +33606,7 @@ def _polliwallop_spell(gs, card):
             target.counters = (target.counters or 0) - 3
             try:
                 if int(target.toughness or 1) + (target.counters or 0) <= 0:
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Polliwallop: kill {target.name} (-3/-3)")
             except (ValueError, TypeError):
                 gs._log(f"  Polliwallop: -3/-3 to {target.name}")
@@ -34272,8 +33934,7 @@ def _pitiless_fists_etb(gs, card):
             target = min(threats, key=lambda c: c.effective_power())
             try:
                 if int(attacker.effective_power()) >= int(target.toughness or 1):
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Pitiless Fists ETB: fight kills {target.name}")
             except (ValueError, TypeError):
                 gs._log("  Pitiless Fists ETB: fight trigger registered")
@@ -34334,8 +33995,7 @@ def _run_away_together_spell(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.hand.append(target)
+            leave_battlefield(opp, target, "hand")
             gs._log(f"  Run Away Together: bounce {target.name} to opp hand")
 
 def _dawn_blessed_pennant_etb(gs, card):
@@ -34401,8 +34061,7 @@ def _temporal_cleansing_spell(gs, card):
     if opp:
         to_bounce = [c for c in list(opp.zones.battlefield) if not c.is_land()]
         for c in to_bounce:
-            opp.zones.battlefield.remove(c)
-            opp.zones.hand.append(c)
+            leave_battlefield(opp, c, "hand")
         gs._log(f"  Temporal Cleansing: bounce {len(to_bounce)} opp nonlands")
 
 def _sizzling_changeling_etb(gs, card):
@@ -34418,8 +34077,7 @@ def _flock_impostor_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.hand.append(target)
+            leave_battlefield(opp, target, "hand")
             gs._log(f"  Flock Impostor ETB: flash flying Changeling + bounce {target.name}")
 
 def _glister_bairn_etb(gs, card):
@@ -34488,8 +34146,7 @@ def _winnowing_spell(gs, card):
             target.counters = (target.counters or 0) - 3
             try:
                 if int(target.toughness or 1) + (target.counters or 0) <= 0:
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Winnowing: kill {target.name} (-3/-3)")
             except (ValueError, TypeError):
                 gs._log(f"  Winnowing: -3/-3 to {target.name}")
@@ -34510,8 +34167,7 @@ def _champions_perfect_spell(gs, card):
     if opp:
         to_destroy = [c for c in list(opp.zones.battlefield) if not c.is_land() and c.has(_Tag.CREATURE)]
         for c in to_destroy:
-            opp.zones.battlefield.remove(c)
-            opp.zones.graveyard.append(c)
+            leave_battlefield(opp, c)
         gs._log(f"  Champions of the Perfect: destroy {len(to_destroy)} opp creatures")
 
 def _thoughtweft_imbuer_etb(gs, card):
@@ -34590,8 +34246,7 @@ def _blight_rot_spell(gs, card):
             target.counters = (target.counters or 0) - 4
             try:
                 if int(target.toughness or 1) + (target.counters or 0) <= 0:
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Blight Rot: kill {target.name} (-4/-4)")
             except (ValueError, TypeError):
                 gs._log(f"  Blight Rot: -4/-4 to {target.name}")
@@ -34618,8 +34273,7 @@ def _nameless_inversion_spell(gs, card):
             target.counters = (target.counters or 0) - 3
             try:
                 if int(target.toughness or 1) + (target.counters or 0) <= 0:
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Nameless Inversion: kill {target.name} (+3/-3)")
             except (ValueError, TypeError):
                 gs._log(f"  Nameless Inversion: -3 toughness to {target.name}")
@@ -35170,8 +34824,7 @@ def _iceridge_serpent_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.hand.append(target)
+            leave_battlefield(opp, target, "hand")
             gs._log(f"  Iceridge Serpent ETB: bounce {target.name}")
 
 def _temur_monument_etb(gs, card):
@@ -35232,8 +34885,7 @@ def _dragonclaw_strike_spell(gs, card):
             target = max(threats, key=lambda c: c.effective_power())
             try:
                 if doubled_power >= int(target.toughness or 1):
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Dragonclaw Strike: double {best.name} + fight kills {target.name}")
             except (ValueError, TypeError):
                 gs._log(f"  Dragonclaw Strike: double power + fight {target.name}")
@@ -35290,8 +34942,7 @@ def _twin_bolt_spell(gs, card):
             target = max(threats, key=lambda c: c.effective_power())
             try:
                 if 2 >= int(target.toughness or 1):
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Twin Bolt: 2 damage kills {target.name}")
             except (ValueError, TypeError):
                 gs._log(f"  Twin Bolt: 2 damage to {target.name}")
@@ -35521,8 +35172,7 @@ def _gearbane_orangutan_etb(gs, card):
         artifacts = [c for c in opp.zones.battlefield if 'Artifact' in (c.type_line or '')]
         if artifacts:
             target = max(artifacts, key=lambda c: getattr(c,'cmc',0) or 0)
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Gearbane Orangutan ETB: reach + destroy {target.name}")
 
 def _rot_farm_mortipede_etb(gs, card):
@@ -35627,8 +35277,7 @@ def _slice_shadows_spell(gs, card):
             target.counters = (target.counters or 0) - 4
             try:
                 if int(target.toughness or 1) + (target.counters or 0) <= 0:
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Slice from the Shadows: kill {target.name} (-4/-4)")
             except (ValueError, TypeError):
                 gs._log(f"  Slice from the Shadows: -4 to {target.name}")
@@ -35856,8 +35505,7 @@ def _case_gorgons_kiss_spell(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Case of the Gorgon's Kiss: destroy {target.name}")
 
 def _chalk_outline_etb(gs, card):
@@ -35879,8 +35527,7 @@ def _kraul_whipcracker_etb(gs, card):
             tokens = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if tokens:
             target = min(tokens, key=lambda c: getattr(c,'cmc',0) or 0)
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Kraul Whipcracker ETB: reach + destroy token {target.name}")
 
 def _pride_hull_clade_etb(gs, card):
@@ -36025,8 +35672,7 @@ def _coliseum_behemoth_etb(gs, card):
         targets = [c for c in opp.zones.battlefield if 'Artifact' in (c.type_line or '') or 'Enchantment' in (c.type_line or '')]
         if targets:
             target = max(targets, key=lambda c: getattr(c,'cmc',0) or 0)
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Coliseum Behemoth ETB: trample + destroy {target.name}")
             return
     card.counters = (card.counters or 0) + 4
@@ -36065,8 +35711,7 @@ def _ultima_weapon_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Ultima Weapon ETB: attack-destroy {target.name}")
 
 def _ragnarok_divine_etb(gs, card):
@@ -36134,8 +35779,7 @@ def _qutrub_forayer_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Qutrub Forayer ETB: destroy {target.name}")
 
 def _cloud_of_darkness_etb(gs, card):
@@ -36248,8 +35892,7 @@ def _barret_wallace_etb(gs, card):
             target = max(threats, key=lambda c: c.effective_power())
             try:
                 if 3 >= int(target.toughness or 1):
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Barret Wallace ETB: reach + attack-damage kills {target.name}")
             except (ValueError, TypeError):
                 gs._log(f"  Barret Wallace ETB: reach + 3 damage to {target.name}")
@@ -36405,8 +36048,7 @@ def _sandworm_etb(gs, card):
         nonbasics = [c for c in opp.zones.battlefield if c.is_land() and 'Basic' not in (c.type_line or '')]
         if nonbasics:
             target = nonbasics[0]
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Sandworm ETB: haste + destroy {target.name}")
 
 def _matoya_etb(gs, card):
@@ -36426,8 +36068,7 @@ def _zodiark_etb(gs, card):
     if opp:
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         for c in threats[:len(threats)//2]:
-            opp.zones.battlefield.remove(c)
-            opp.zones.graveyard.append(c)
+            leave_battlefield(opp, c)
     gs._log("  Zodiark ETB: indestructible + each player sacs half creatures")
 
 def _zell_etb(gs, card):
@@ -36583,8 +36224,7 @@ def _combustion_man_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Combustion Man ETB: attack-destroy {target.name} (Combustion proxy)")
 
 def _fire_nation_cadets_etb(gs, card):
@@ -36607,8 +36247,7 @@ def _airbender_reversal_spell(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Airbender's Reversal: destroy attacking {target.name}")
 
 def _tiger_seal_etb(gs, card):
@@ -36683,8 +36322,7 @@ def _jet_etb(gs, card):
             target = max(threats, key=lambda c: c.effective_power())
             try:
                 if 3 >= int(target.toughness or 1):
-                    opp.zones.battlefield.remove(target)
-                    opp.zones.graveyard.append(target)
+                    leave_battlefield(opp, target)
                     gs._log(f"  Jet ETB: 3 damage kills {target.name}")
             except (ValueError, TypeError):
                 gs._log(f"  Jet ETB: 3 damage to {target.name}")
@@ -36749,8 +36387,7 @@ def _destined_confrontation_spell(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE) and c.effective_power() <= 4]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            opp.zones.battlefield.remove(target)
-            opp.zones.graveyard.append(target)
+            leave_battlefield(opp, target)
             gs._log(f"  Destined Confrontation: battles kill {target.name}")
 
 def _fire_nation_warship_etb(gs, card):
@@ -36784,8 +36421,7 @@ def _ran_shaw_etb(gs, card):
                 c.counters = (c.counters or 0) - 5
                 try:
                     if int(c.toughness or 1) + (c.counters or 0) <= 0:
-                        opp.zones.battlefield.remove(c)
-                        opp.zones.graveyard.append(c)
+                        leave_battlefield(opp, c)
                 except (ValueError, TypeError):
                     pass
     gs._log("  Ran and Shaw ETB: flying Firebending 2 + 5 damage to each opp creature")

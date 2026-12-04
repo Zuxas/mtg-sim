@@ -16,6 +16,7 @@ from enum import Enum
 from typing import Optional, Callable
 
 from data.card import Card, Tag
+from engine.zones import leave_battlefield
 
 
 class InteractionType(str, Enum):
@@ -280,8 +281,7 @@ def resolve_interaction(resolution: Resolution, caster_gs, target_gs):
         if targets:
             target = targets[0]
             if target in target_gs.zones.battlefield:
-                target_gs.zones.battlefield.remove(target)
-                target_gs.zones.graveyard.append(target)
+                leave_battlefield(target_gs, target)
         else:
             # No explicit target — kill the biggest creature
             creatures = [c for c in target_gs.zones.battlefield
@@ -289,8 +289,7 @@ def resolve_interaction(resolution: Resolution, caster_gs, target_gs):
             if creatures:
                 from engine.match_state import safe_power
                 best = max(creatures, key=lambda c: safe_power(c))
-                target_gs.zones.battlefield.remove(best)
-                target_gs.zones.graveyard.append(best)
+                leave_battlefield(target_gs, best)
     
     elif itype == InteractionType.BURN:
         damage = item.damage or get_burn_damage(item.card)
@@ -300,8 +299,7 @@ def resolve_interaction(resolution: Resolution, caster_gs, target_gs):
                 # Burn a creature — check if it dies
                 from engine.match_state import safe_toughness
                 if damage >= safe_toughness(target):
-                    target_gs.zones.battlefield.remove(target)
-                    target_gs.zones.graveyard.append(target)
+                    leave_battlefield(target_gs, target)
             else:
                 # Burn the player
                 target_gs.life -= damage
@@ -330,27 +328,23 @@ def resolve_interaction(resolution: Resolution, caster_gs, target_gs):
         targets = item.targets
         if targets and targets[0] in target_gs.zones.battlefield:
             target = targets[0]
-            target_gs.zones.battlefield.remove(target)
-            target_gs.zones.hand.append(target)
+            leave_battlefield(target_gs, target, "hand")
         else:
             creatures = [c for c in target_gs.zones.battlefield
                          if not c.is_land() and c.has(Tag.CREATURE)]
             if creatures:
                 from engine.match_state import safe_power
                 best = max(creatures, key=lambda c: safe_power(c))
-                target_gs.zones.battlefield.remove(best)
-                target_gs.zones.hand.append(best)
+                leave_battlefield(target_gs, best, "hand")
     
     elif itype == InteractionType.WRATH:
         # Destroy all creatures on BOTH boards
         for c in list(target_gs.zones.battlefield):
             if not c.is_land() and c.has(Tag.CREATURE):
-                target_gs.zones.battlefield.remove(c)
-                target_gs.zones.graveyard.append(c)
+                leave_battlefield(target_gs, c)
         for c in list(caster_gs.zones.battlefield):
             if not c.is_land() and c.has(Tag.CREATURE):
-                caster_gs.zones.battlefield.remove(c)
-                caster_gs.zones.graveyard.append(c)
+                leave_battlefield(caster_gs, c)
     
     elif itype == InteractionType.PUMP:
         # +N/+N to own creature — handled as temporary counters

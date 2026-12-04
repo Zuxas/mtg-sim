@@ -29,6 +29,7 @@ N damage but doesn't change loyalty further -- here we only check the
 ability's own loyalty cost, which is the change parameter).
 """
 from typing import Callable
+from engine.zones import leave_battlefield
 
 
 # ── R5 instrumentation (test-only, zero-RNG, no game-state mutation) ──
@@ -576,8 +577,7 @@ def _pw_zero_loyalty_sba(card, gs) -> bool:
     way as one dropped to 0 by its own minus ability (no divergent death code).
     Behavior is byte-identical to the prior inline block (gate-OFF safe)."""
     if card.loyalty <= 0 and card in gs.zones.battlefield:
-        gs.zones.battlefield.remove(card)
-        gs.zones.graveyard.append(card)
+        leave_battlefield(gs, card)
         gs._log(f"  {card.name} loyalty 0, sent to graveyard")
         return True
     return False

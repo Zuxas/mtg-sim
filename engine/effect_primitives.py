@@ -30,6 +30,7 @@ Catalog groups:
 
 from __future__ import annotations
 from typing import Optional
+from engine.zones import leave_battlefield
 
 
 # ─── Card-flow primitives ─────────────────────────────────────────
@@ -129,15 +130,13 @@ def damage_creature(gs, ctx, n: int = 1, target: str = "opp_biggest"):
             if n >= safe_toughness(c):
                 deaths.append(c)
         for c in deaths:
-            opp.zones.battlefield.remove(c)
-            opp.zones.graveyard.append(c)
+            leave_battlefield(opp, c)
         gs._log(f"    primitive: {n} to each opp creature ({len(deaths)} die)")
         return
     # Single target — biggest
     tgt = ctx.get("chosen_target") or max(creatures, key=lambda c: safe_power(c))
     if n >= safe_toughness(tgt) and tgt in opp.zones.battlefield:
-        opp.zones.battlefield.remove(tgt)
-        opp.zones.graveyard.append(tgt)
+        leave_battlefield(opp, tgt)
         gs._log(f"    primitive: {n} dmg kills {tgt.name}")
 
 
@@ -173,8 +172,7 @@ def destroy(gs, ctx, target: str = "opp_biggest_creature"):
         return
     tgt = ctx.get("chosen_target") or max(pool, key=lambda c: safe_power(c))
     if tgt in opp.zones.battlefield:
-        opp.zones.battlefield.remove(tgt)
-        opp.zones.graveyard.append(tgt)
+        leave_battlefield(opp, tgt)
         gs._log(f"    primitive: destroy {tgt.name}")
 
 
@@ -192,8 +190,7 @@ def exile(gs, ctx, target: str = "opp_biggest_creature"):
     tgt = ctx.get("chosen_target") or max(pool, key=lambda c: safe_power(c)
                                            if c.has(Tag.CREATURE) else 3)
     if tgt in opp.zones.battlefield:
-        opp.zones.battlefield.remove(tgt)
-        opp.zones.exile.append(tgt)
+        leave_battlefield(opp, tgt, "exile")
         gs._log(f"    primitive: exile {tgt.name}")
 
 
@@ -209,8 +206,7 @@ def destroy_all_creatures(gs, ctx, max_toughness: Optional[int] = None):
                   and (max_toughness is None
                        or safe_toughness(c) <= max_toughness)]
         for c in deaths:
-            g.zones.battlefield.remove(c)
-            g.zones.graveyard.append(c)
+            leave_battlefield(g, c)
         return len(deaths)
 
     my = _wipe(gs)
@@ -230,8 +226,7 @@ def bounce_to_hand(gs, ctx, target: str = "opp_creature"):
     if not pool:
         return
     tgt = max(pool, key=lambda c: safe_power(c))
-    opp.zones.battlefield.remove(tgt)
-    opp.zones.hand.append(tgt)
+    leave_battlefield(opp, tgt, "hand")
     gs._log(f"    primitive: bounce {tgt.name} to hand")
 
 

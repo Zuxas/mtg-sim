@@ -267,8 +267,8 @@ def main():
                        "Mono Red Prison": 0.03}
         real_matrix = {}
 
-    opp_clocks = {arch: ARCHETYPE_CLOCKS.get(_infer_archetype_key(arch),
-                  ARCHETYPE_CLOCKS["unknown"]) for arch in field}
+    from sim_bridge import clock_for
+    opp_clocks = {arch: clock_for(arch, args.format) for arch in field}
 
     # Build matchup table
     print(f"\nBuilding matchup table...")

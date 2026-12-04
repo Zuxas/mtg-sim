@@ -100,6 +100,12 @@ ARCHETYPE_CLOCKS = {
     # ── Standard field clocks (PT SOS 2026 — measured 2026-05-04, 500 games on play) ─
     # These override the Modern/generic entries above for Standard gauntlet accuracy.
     "izzetprowess":        {4: 0.2, 5: 12.6, 6: 29.6, 7: 20.0, 8: 16.4, 9: 9.8, 10: 6.4},   # avg T7.00
+    # Modern Izzet Prowess, goldfish, the list the `izzetprowess` registry key
+    # runs (the 60-card gauntlet stub), n=2000 seed 1, 2026-12-04: average T5.1.
+    # STALE: pre-ban list; remeasure when a post-ban 75 is committed.
+    # Format-qualified so it cannot collide with the Standard deck of the same
+    # name (#209); reached through clock_for().
+    "izzetprowessmodern":  {3: 2.9, 4: 31.2, 5: 36.2, 6: 17.9, 7: 6.9, 8: 2.4, 9: 1.4, 10: 0.8},
     "izzetprowessstandard":{4: 0.2, 5: 12.6, 6: 29.6, 7: 20.0, 8: 16.4, 9: 9.8, 10: 6.4},   # alias
     "monogreenlandfall":   {4: 4.2, 5: 42.2, 6: 32.8, 7: 16.6, 8: 2.6,  9: 1.2, 10: 0.4},   # avg T5.76
     "izzetspellementals":  {4: 0.2, 5: 3.2,  6: 9.8,  7: 18.0, 8: 16.8, 9: 20.0, 10: 14.2}, # avg T8.00
@@ -139,6 +145,27 @@ def _try_register_apls():
         pass
 
 _try_register_apls()
+
+_CLOCK_FORMATS = ("standard", "pioneer", "modern", "legacy")
+
+
+def clock_for(deck_name: str, fmt: str = "") -> dict:
+    """Kill-turn distribution for an archetype in a format (#209).
+
+    Clocks are keyed by name, and the same name can be a different deck in
+    another format. A format-qualified key ("izzetprowessmodern") wins when it
+    exists. A name that has format-qualified clocks, but none for this format,
+    gets "unknown" rather than another format's clock. Otherwise the plain
+    key, then "unknown"."""
+    key = _infer_archetype_key(deck_name)
+    fmt = (fmt or "").lower().replace(" ", "")
+    if fmt:
+        if key + fmt in ARCHETYPE_CLOCKS:
+            return ARCHETYPE_CLOCKS[key + fmt]
+        if any(key + f in ARCHETYPE_CLOCKS for f in _CLOCK_FORMATS):
+            return ARCHETYPE_CLOCKS["unknown"]
+    return ARCHETYPE_CLOCKS.get(key, ARCHETYPE_CLOCKS["unknown"])
+
 
 def _infer_archetype_key(deck_name: str, explicit: str = "") -> str:
     s       = (explicit or deck_name).lower()

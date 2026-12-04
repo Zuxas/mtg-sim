@@ -322,8 +322,8 @@ def main():
 
     opp_clocks = {}
     for arch in field:
-        key = _infer_archetype_key(arch)
-        opp_clocks[arch] = ARCHETYPE_CLOCKS.get(key, ARCHETYPE_CLOCKS["unknown"])
+        from sim_bridge import clock_for
+        opp_clocks[arch] = clock_for(arch, args.format)
 
     target = args.matchup if args.matchup else None
     results = optimize_sideboard(

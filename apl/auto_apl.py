@@ -23,6 +23,10 @@ import re
 import importlib.util
 import sys
 import traceback
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from engine.runner import SimulationResults
 from pathlib import Path
 from typing import Optional
 

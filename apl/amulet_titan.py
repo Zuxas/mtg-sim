@@ -2144,7 +2144,7 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
         2. Call self.upkeep() for Pact debt + Saga chapters
         3. Handle the Amulet-specific turn structure
         """
-        from engine.game_state import GameState, GameResult, Phase
+        from engine.game_state import GameState
         from apl.mulligan import take_opening_hand
         import random
 

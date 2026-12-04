@@ -20,6 +20,11 @@ select = ["E", "F", "W", "I", "N", "B", "UP"]
 # Line length handled by formatter, not linter
 ignore = ["E501"]
 
+[tool.ruff.lint.per-file-ignores]
+# `keep` is defined twice; the second (short) one runs. Which one is meant is
+# the owner's call (#132), and the file is a match pilot, so it is not edited here.
+"apl/dimir_midrange_jermey_match.py" = ["F811"]
+
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"

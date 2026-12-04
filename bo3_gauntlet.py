@@ -101,7 +101,7 @@ def main():
 
     # ── Run Bo3 gauntlet ──────────────────────────────────────────────────
     from engine.bo3 import simulate_bo3_gauntlet
-    from sim_bridge import race_win_pct, avg_kill_turn
+    from sim_bridge import race_win_pct
     from engine.runner import run_simulation as _rs
     from data.deck import load_deck_from_file as _ldf
 

@@ -51,7 +51,6 @@ OPP_THREAT_MODEL: dict[str, dict] = {
     "dimirmidrangestd":     {"removal": 6, "counters": 2, "pump": 0, "rep_mana": 2},
     "dimirexcruciator":     {"removal": 4, "counters": 2, "pump": 0, "rep_mana": 2},
     "izzetmaestro":         {"removal": 3, "counters": 3, "pump": 2, "rep_mana": 1},
-    "sultaicontrol":        {"removal": 6, "counters": 2, "pump": 0, "rep_mana": 2},
     # Low-interaction archetypes
     "monoredaggro":         {"removal": 4, "counters": 0, "pump": 2, "rep_mana": 1},
     "monogreenaggro":       {"removal": 0, "counters": 0, "pump": 3, "rep_mana": 1},

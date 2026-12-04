@@ -105,7 +105,6 @@ def simulate_bo3_match(
     G3: post-board 50/50 play/draw
     """
     from engine.sideboard import get_sb_plan, apply_sideboard_plan
-    from sim_bridge import race_win_pct, avg_kill_turn
 
     result = Bo3Result(
         deck_name=our_deck_name or (our_apl.name if our_apl else "Unknown"),

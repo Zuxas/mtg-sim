@@ -121,7 +121,6 @@ APL_REGISTRY = {
     # ── Standard / Pioneer ──
     "dimirmidrange":   ("apl.dimir_midrange",   "DimirMidrangeAPL",  "decks/dimir_midrange_modern.txt"),
     "dimir":           ("apl.dimir_midrange",   "DimirMidrangeAPL",  "decks/dimir_midrange_modern.txt"),
-    "dimirmidrangestd": ("apl.dimir_midrange",  "DimirMidrangeAPL",  "decks/dimir_midrange_standard.txt"),
     "monogreenlandfall": ("apl.mono_green_landfall", "MonoGreenLandfallAPL", "decks/mono_green_landfall_standard.txt"),
     "standardaggro":   ("apl.standard_aggro",   "StandardAggroAPL",  None),
     "rakdosmidrange":  ("apl.rakdos_midrange",  "RakdosMidrangeAPL", None),
@@ -136,11 +135,7 @@ APL_REGISTRY = {
     "jeskaioculus":    ("apl.jeskai_oculus_standard_match",  "JeskaiOculusMatchAPL",       "decks/jeskai_oculus_standard.txt"),
     "simicouroboroid": ("apl.simic_ouroboroid_standard_match","SimicOuroboroidMatchAPL",   "decks/simic_ouroboroid_standard.txt"),
     "sultaireanimator":("apl.sultai_reanimator_standard_match","SultaiReanimatorStandardMatchAPL","decks/sultai_reanimator_standard.txt"),
-    "selesnyalandfall": ("apl.selesnya_landfall_standard_match","SelesnyaLandfallStandardMatchAPL","decks/selesnya_landfall_standard.txt"),
     "izzetspellementals":("apl.izzet_spellementals_standard_match","IzzetSpellementalsStandardMatchAPL","decks/izzet_spellementals_standard.txt"),
-    "azoriusmomo":       ("apl.azorius_momo_standard_match",     "AzoriusMomoStandardMatchAPL",    "decks/azorius_momo_standard.txt"),
-    "golgari":          ("apl.golgari_midrange_standard_match", "GolgariMidrangeStandardMatchAPL", "decks/golgari_midrange_standard.txt"),
-    "golgarimidrange":  ("apl.golgari_midrange_standard_match", "GolgariMidrangeStandardMatchAPL", "decks/golgari_midrange_standard.txt"),
     "domainramp":      ("apl.sultai_reanimator_standard_match","SultaiReanimatorStandardMatchAPL","decks/domain_ramp_standard.txt"),
     "grixisdiscard":   ("apl.izzet_cauldron_standard_match",  "IzzetCauldronMatchAPL",           "decks/grixis_discard_standard.txt"),
     "esperraffine":    ("apl.esper_raffine_standard_match",   "EsperRaffineMatchAPL",            "decks/esper_raffine_standard.txt"),
@@ -149,9 +144,6 @@ APL_REGISTRY = {
     "azoriusomniscience":("apl.azorius_omniscience_standard_match","AzoriusOmniscienceMatchAPL","decks/azorius_omniscience_standard.txt"),
 
     # ── Standard Strixhaven brews (GenericAPL shims, 2026-04-23) ──
-    "izzetcontrol":       ("apl.izzet_control_standard",      "IzzetControlAPL",      "decks/izzet_control_standard.txt"),
-    "roamingelementals":  ("apl.roaming_elementals_standard", "RoamingElementalsAPL", "decks/roaming_elementals_standard.txt"),
-    "monogreenaggro":     ("apl.mono_green_aggro_standard",   "MonoGreenAggroAPL",    "decks/mono_green_aggro_standard.txt"),
 
     # ── Standard existing APLs not previously registered (2026-04-23) ──
     # APL files and decklists have existed in the repo but were never wired
@@ -159,26 +151,16 @@ APL_REGISTRY = {
     # failed with "Could not load deck." Surfaced during narrow-gauntlet run.
     "izzetlesson":        ("apl.izzet_lesson",                "IzzetLessonAPL",       "decks/izzet_lesson_standard.txt"),
     "izzetlessons":       ("apl.izzet_lesson",                "IzzetLessonAPL",       "decks/izzet_lesson_standard.txt"),
-    "superiordoomsday":   ("apl.superior_doomsday_standard",  "SuperiorDoomsdayAPL",  "decks/superior_doomsday_standard.txt"),
-    "doomsday":           ("apl.superior_doomsday_standard",  "SuperiorDoomsdayAPL",  "decks/superior_doomsday_standard.txt"),
-    "azoriusaggro":       ("apl.azorius_aggro_standard",      "AzoriusAggroAPL",      "decks/azorius_aggro_standard.txt"),
     # ── PT SOS 2026 Standard APLs (2026-05-03) ──────────────────────────
     "selesnyalandfall":   ("apl.selesnya_landfall_standard",  "SelesnyaLandfallAPL",  "decks/selesnya_landfall_standard.txt"),
     "golgarimidrange":    ("apl.golgari_midrange_standard",   "GolgariMidrangeAPL",   "decks/golgari_midrange_standard.txt"),
     "golgari":            ("apl.golgari_midrange_standard",   "GolgariMidrangeAPL",   "decks/golgari_midrange_standard.txt"),
     "azoriusmomo":        ("apl.azorius_momo_standard",       "AzoriusMomoAPL",       "decks/azorius_momo_standard.txt"),
     "momo":               ("apl.azorius_momo_standard",       "AzoriusMomoAPL",       "decks/azorius_momo_standard.txt"),
-    "azoriustempo":       ("apl.azorius_tempo_standard",      "AzoriusTempoAPL",      "decks/azorius_tempo_standard.txt"),
     "tempo":              ("apl.azorius_tempo_standard",      "AzoriusTempoAPL",      "decks/azorius_tempo_standard.txt"),
-    "izzetmaestro":       ("apl.izzet_maestro_standard",      "IzzetMaestroAPL",      "decks/izzet_maestro_standard.txt"),
-    "maestro":            ("apl.izzet_maestro_standard",      "IzzetMaestroAPL",      "decks/izzet_maestro_standard.txt"),
     # ── PT SOS 2026 new archetypes ───────────────────────────────────────
     # Dimir Excruciator: 3.1% of PT field (Victor Santos Esquici list)
-    "dimirexcruciator":   ("apl.generic_apl",                 "GenericAPL",           "decks/dimir_excruciator_standard.txt"),
-    "excruciator":        ("apl.generic_apl",                 "GenericAPL",           "decks/dimir_excruciator_standard.txt"),
     # Selesnya Ouroboroid: Matt Nass #2 seed PT SOS (Ouroboroid engine)
-    "selesnyaouroboroid": ("apl.selesnya_ouroboroid_standard", "SelesnyaOuroboroidAPL", "decks/selesnya_ouroboroid_standard.txt"),
-    "ouroboroid":         ("apl.selesnya_ouroboroid_standard", "SelesnyaOuroboroidAPL", "decks/selesnya_ouroboroid_standard.txt"),
     # ── PT SOS 2026 named archetypes (each gets its own APL) ────────────
     "temurlute":           ("apl.lute_control_standard",       "TemurLuteAPL",           "decks/temur_lute_standard.txt"),
     "temurlutestd":        ("apl.lute_control_standard",       "TemurLuteAPL",           "decks/temur_lute_standard.txt"),
@@ -327,7 +309,6 @@ MATCH_APL_REGISTRY = {
     "esperpixie":      ("apl.esper_pixie_standard_match",    "EsperPixieMatchAPL"),
     "jeskaioculus":    ("apl.jeskai_oculus_standard_match",  "JeskaiOculusMatchAPL"),
     "simicouroboroid": ("apl.simic_ouroboroid_standard_match","SimicOuroboroidMatchAPL"),
-    "sultaireanimator":  ("apl.sultai_reanimator_standard_match","SultaiReanimatorStandardMatchAPL"),
     "selesnyalandfall":  ("apl.selesnya_landfall_standard_match","SelesnyaLandfallStandardMatchAPL"),
     "golgarimidrange":   ("apl.golgari_midrange_standard_match", "GolgariMidrangeStandardMatchAPL"),
     "golgari":           ("apl.golgari_midrange_standard_match", "GolgariMidrangeStandardMatchAPL"),
@@ -362,7 +343,6 @@ MATCH_APL_REGISTRY = {
     "selesnyaouroboroid":  ("apl.selesnya_ouroboroid_standard_match",      "SelesnyaOuroboroidStandardMatchAPL"),
     "ouroboroid":          ("apl.selesnya_ouroboroid_standard_match",      "SelesnyaOuroboroidStandardMatchAPL"),
     "simicjackal":         ("apl.experimental.simic_jackal_standard_match","SimicJackalStandardMatchAPL"),
-    "simicrhythm":         ("apl.experimental.simic_rhythm_standard_match","SimicRhythmStandardMatchAPL"),
     "superiordoomsday":    ("apl.superior_doomsday_standard_match",        "SuperiorDoomsdayStandardMatchAPL"),
     "doomsday":            ("apl.superior_doomsday_standard_match",        "SuperiorDoomsdayStandardMatchAPL"),
     "simiccub":            ("apl.simic_cub_standard_match",                "SimicCubStandardMatchAPL"),

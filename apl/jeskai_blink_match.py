@@ -284,7 +284,7 @@ class JeskaiBlinkMatchAPL(MatchAPL):
             if opp_creatures:
                 for c in list(gs.zones.hand):
                     if c.name == GALVANIC and avail >= 1:
-                        gs.mana_pool.pay("{R}", 1) if gs.mana_pool.can_pay("{R}", 1) else None
+                        gs.mana_pool.pay("{R}", 1) or gs.mana_pool.pay("{1}", 1)
                         gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                         base_energy = getattr(gs, 'energy', 0)
                         damage = 2 + base_energy  # oracle: X = 2 + energy you have
@@ -318,7 +318,7 @@ class JeskaiBlinkMatchAPL(MatchAPL):
             if bolt_targets:
                 for c in list(gs.zones.hand):
                     if c.name == BOLT and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                        gs.mana_pool.pay("{R}", 1) if gs.mana_pool.can_pay("{R}", 1) else None
+                        gs.mana_pool.pay("{R}", 1) or gs.mana_pool.pay("{1}", 1)
                         gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                         target = max(bolt_targets, key=lambda x: safe_power(x))
                         if target in opponent.zones.battlefield:
@@ -389,7 +389,7 @@ class JeskaiBlinkMatchAPL(MatchAPL):
         if gy_phlages and other_gy >= 5 and gs.mana_pool.total() >= 4:
             phlage = gy_phlages[0]
             # Pay escape cost: {R}{R}{W}{W} = 4 mana
-            gs.mana_pool.pay("{R}{R}{W}{W}", 4) if gs.mana_pool.can_pay("{R}{R}{W}{W}", 4) else None
+            gs.mana_pool.pay("{R}{R}{W}{W}", 4) or gs.mana_pool.pay("{4}", 4)
             for _ in range(5):
                 non_phlage = [x for x in gs.zones.graveyard if x.name != PHLAGE]
                 if non_phlage:
@@ -439,7 +439,7 @@ class JeskaiBlinkMatchAPL(MatchAPL):
 
                 if use_consign:
                     # Pay {U} for Consign to counter the sacrifice trigger
-                    gs.mana_pool.pay("{U}", 1) if gs.mana_pool.can_pay("{U}", 1) else None
+                    gs.mana_pool.pay("{U}", 1) or gs.mana_pool.pay("{1}", 1)
                     gs.zones.hand.remove(consign_card)
                     gs.zones.graveyard.append(consign_card)
                     gs.zones.battlefield.append(c)
@@ -650,7 +650,7 @@ class JeskaiBlinkMatchAPL(MatchAPL):
                     opp_cr = [x for x in opponent.zones.battlefield
                              if not x.is_land() and x.has(Tag.CREATURE)]
                     if opp_cr:
-                        gs.mana_pool.pay("{3}{W}{W}", 5) if gs.mana_pool.can_pay("{3}{W}{W}", 5) else None
+                        gs.mana_pool.pay("{3}{W}{W}", 5) or gs.mana_pool.pay("{5}", 5)
                         gs.zones.hand.remove(c)
                         gs.zones.battlefield.append(c)
                         c.turn_entered = gs.turn; c.summoning_sickness = True
@@ -948,7 +948,7 @@ class JeskaiBlinkMatchAPL(MatchAPL):
             if spell_cmc >= 3:
                 for c in list(gs.zones.hand):
                     if c.name == STRIX and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                        gs.mana_pool.pay("{U}", 1) if gs.mana_pool.can_pay("{U}", 1) else None
+                        gs.mana_pool.pay("{U}", 1) or gs.mana_pool.pay("{1}", 1)
                         gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                         # Opponent gets a 2/2 Bird token as compensation
                         if opponent:
@@ -973,7 +973,7 @@ class JeskaiBlinkMatchAPL(MatchAPL):
                     "Griselbrand", "Ulamog, the Defiler")):
                 continue
             # Base cost: {U}
-            gs.mana_pool.pay("{U}", 1) if gs.mana_pool.can_pay("{U}", 1) else None
+            gs.mana_pool.pay("{U}", 1) or gs.mana_pool.pay("{1}", 1)
             gs.zones.hand.remove(c)
             gs.zones.graveyard.append(c)
             # Replicate: pay {1} per extra copy if we have spare mana

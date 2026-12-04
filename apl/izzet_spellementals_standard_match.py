@@ -170,6 +170,24 @@ class IzzetSpellementalsStandardMatchAPL(AwareMatchAPL, IzzetProwessAPL):
                 gs.mana_pool.cost_reduction = 0
                 break
 
+    def main_phase(self, gs: GameState):
+        """The Prowess plan with the Elementals around it. Shared by the
+        goldfish and the match, so the two kill at the same speed."""
+        gs.tap_lands()
+        self._cast_elementals(gs)        # before the cantrips spend the mana
+        IzzetProwessAPL.main_phase(self, gs)
+        self._cast_elementals(gs)        # and again with the graveyard they filled
+
+    def _cast_elementals(self, gs: GameState):
+        """Hearth Elemental and Eddymurk Crab cost {1} less per instant and
+        sorcery in the graveyard. main_phase() is the Prowess goldfish plan,
+        which does not know these cards and never cast them: the deck died
+        with them in hand."""
+        for name in (HEARTH, EDDYMURK):
+            for c in list(gs.zones.hand):
+                if c.name == name and gs.can_cast(c):
+                    gs.cast_spell(c)
+
     # ---------------------------------------------------------------------------
     # Pre-combat: Pyroclasm sweep + priority kill targets
     # ---------------------------------------------------------------------------

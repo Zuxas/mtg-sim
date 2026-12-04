@@ -23,6 +23,10 @@ jobs:
           python-version: '3.x'
       - name: Registry / handler / deck consistency
         run: python scripts/lint_ci.py
+      - name: Undefined names, repeated dict keys, redefinitions (#130, #132)
+        run: |
+          pip install -q ruff==0.16.9
+          ruff check --select F821,F601,F811 .
       - name: Report failure
         if: failure()
         uses: actions/github-script@v8

@@ -34,6 +34,7 @@ Key decision nodes currently modeled:
   - thalia_timing(): Cast Thalia pre or post other creatures
 """
 
+import math
 from engine.opponent_model import OpponentHandModel, ARCHETYPE_HAND_PRIORS
 
 
@@ -51,7 +52,6 @@ MEDDLING_EV_TABLE = {
     "Exhume":               2.0,
     "Faithless Looting":    1.0,   # slows setup but doesn't stop combo
     "Dark Ritual":          1.5,   # buying a turn vs fast kills
-    "Force of Will":        1.2,   # prevents them protecting their combo
 
     # Lotus Combo — name spells only (Lotus Field is a land, unnameable)
     "Lotus Field":          (0, 0.0),   # LAND — cannot be named by Meddling Mage
@@ -65,7 +65,6 @@ MEDDLING_EV_TABLE = {
     # Dimir Tempo
     "Force of Will":        1.5,
     "Murktide Regent":      1.0,   # removes their win con
-    "Brainstorm":           0.8,   # slows them down
     "Daze":                 0.7,
 
     # Sneak and Show

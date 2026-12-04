@@ -253,7 +253,6 @@ class MTGSim:
 def _bo3_worker(args):
     """Multiprocessing worker for the Bo3 matrix: one pair, n matches."""
     deck_a, deck_b, sb_a, sb_b, na, nb, n, seed, apl_a, apl_b, sp_a, sp_b = args
-    import random
     from engine.bo3_match import run_bo3
     rng = random.Random(seed)
     a = apl_a() if apl_a else GenericMatchAPL()

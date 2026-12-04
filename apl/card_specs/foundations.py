@@ -2,7 +2,7 @@
 
 Cards (all reprints or near-reprints; simple effects):
 Burst Lightning {R} - 2 damage; kicker {4} = 4 damage
-Llanowar Elves {G} 1/1 - {T}: add {G}
+Llanowar Elves {G} 1/1 - {{T}}: add {G}
 Duress {B} - opponent reveals hand, exile a noncreature nonland card
 Mossborn Hydra {2}{G} 0/0 - trample, enters with X +1/+1 counters
 Opt {U} - scry 1, draw 1
@@ -59,7 +59,7 @@ def _on_resolve(gs, name: str, card, opponent):
         gs._log(f"  Burst Lightning: 2 damage ({gs.damage_dealt} total)")
 
     elif name == LLANOWAR_ELVES:
-        gs._log(f"  Llanowar Elves: 1/1, {T}: add {{G}}")
+        gs._log(f"  Llanowar Elves: 1/1, {{T}}: add {{G}}")
 
     elif name == DURESS and opponent:
         noncreatures = [c for c in opponent.zones.hand

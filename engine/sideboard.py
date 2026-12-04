@@ -158,7 +158,6 @@ def apply_sideboard_plan_counted(
     sideboard accepts either {name: qty} dict OR a list[Card] (e.g. what
     load_deck_from_file returns) — list form is auto-converted to a dict.
     """
-    from copy import deepcopy
     from collections import Counter
 
     deck = deepcopy(mainboard)

@@ -7,7 +7,6 @@ plus a computed tag set the APL uses for decision-making.
 
 from dataclasses import dataclass, field
 from typing import Optional
-from typing import Optional
 
 
 # ---------------------------------------------------------------------------

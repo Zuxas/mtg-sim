@@ -113,50 +113,14 @@ class MonoGreenLandfallStandardMatchAPL(MatchAPL):
         self.main_phase_match(gs, None)
 
     def main_phase_match(self, gs: GameState, opponent: GameState):
-        """Landfall: deploy creatures, play lands, sacrifice fetch lands."""
-        # 1. Play sacrifice lands first for extra landfall triggers later
-        self._play_land_if_able(gs)
+        """Creatures first, so they see the landfall; then every land the turn
+        allows; then whatever the new mana buys."""
         gs.tap_lands()
-
-        # 2. Removal on opponent's biggest creature
-        if opponent:
-            self._try_removal(gs, opponent)
-
-        # 3. Deploy mana dorks T1
-        for c in list(gs.zones.hand):
-            if c.name == LLANOWAR_ELVES and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                gs.cast_spell(c)
-                break
-
-        # 4. Earthbender Ascension (generates tokens on landfall)
-        for c in list(gs.zones.hand):
-            if c.name == EARTHBENDER_ASCENSION and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                gs.cast_spell(c)
-                break
-
-        # 5. Sapling Nursery — Affinity for Forests ({1} less per Forest you
-        # control). At 6 Forests, base {6}{G}{G} costs just {G}{G} = 2 mana.
-        # Set cost_reduction = Forest count on the pool, then cast, then reset
-        # (per the affinity_match.py pattern).
-        forest_count = sum(
-            1 for x in gs.zones.battlefield
-            if x.is_land() and "forest" in (x.type_line or "").lower()
-        )
-        prev_cr = gs.mana_pool.cost_reduction
-        gs.mana_pool.cost_reduction = max(prev_cr, forest_count)
-        for c in list(gs.zones.hand):
-            if c.name == SAPLING_NURSERY and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                gs.cast_spell(c)
-                break
-        gs.mana_pool.cost_reduction = prev_cr
-
-        # 6. Deploy landfall creatures by CMC
-        for name in (BADGERMOLE_CUB, ICETILL_EXPLORER, SAZHS_CHOCOBO,
-                     MIGHTFORM_HARMONIZER):
-            for c in list(gs.zones.hand):
-                if c.name == name and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                    gs.cast_spell(c)
-                    break
+        plan, want_mana = self._spend_plan(gs)
+        self._cast(gs, plan)                 # what the lands already out pay for
+        self._land_drops(gs, want_mana, opponent)
+        self._cast(gs, self._deployable(gs))
+        self._cast_nursery(gs)
 
         # 7. Meltstrider's Resolve — Aura "Enchant creature you control.
         # When this Aura enters, enchanted creature fights up to one
@@ -239,14 +203,114 @@ class MonoGreenLandfallStandardMatchAPL(MatchAPL):
     def end_step_actions(self, gs, opponent):
         pass
 
-    def _play_land_if_able(self, gs):
-        """Prioritize sacrifice lands (Fabled Passage, etc.) for extra landfall."""
-        lands = [c for c in gs.zones.hand if c.is_land()]
-        if not lands or gs.land_played:
-            return
-        # Prefer sacrifice lands for extra landfall triggers
-        sac_lands = [c for c in lands if c.name in SACRIFICE_LANDS]
-        if sac_lands:
-            gs.play_land(sac_lands[0])
-        else:
-            gs.play_land(lands[0])
+    def _cast_nursery(self, gs):
+        """Sapling Nursery: affinity for Forests ({1} less per Forest you
+        control). Set the reduction on the pool, cast, reset (the
+        affinity_match.py pattern)."""
+        forest_count = sum(
+            1 for x in gs.zones.battlefield
+            if x.is_land() and "forest" in (x.type_line or "").lower()
+        )
+        prev_cr = gs.mana_pool.cost_reduction
+        gs.mana_pool.cost_reduction = max(prev_cr, forest_count)
+        for c in list(gs.zones.hand):
+            if c.name == SAPLING_NURSERY and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                gs.cast_spell(c)
+                break
+        gs.mana_pool.cost_reduction = prev_cr
+
+    # ── sequencing ───────────────────────────────────────────────────────
+    # Cast order when mana is short: the engine pieces before the bodies.
+    _ORDER = (ICETILL_EXPLORER, EARTHBENDER_ASCENSION, SAZHS_CHOCOBO, BADGERMOLE_CUB,
+              MIGHTFORM_HARMONIZER, LLANOWAR_ELVES)
+
+    def _deployable(self, gs):
+        """Permanents in hand we would cast, engine pieces first. Sapling
+        Nursery (affinity) and Meltstrider's Resolve (needs a target) are
+        cast by their own code."""
+        rank = {n: i for i, n in enumerate(self._ORDER)}
+        cards = [c for c in gs.zones.hand
+                 if c.name in rank or (c.has(Tag.CREATURE) and not c.is_land())]
+        return sorted(cards, key=lambda c: rank.get(c.name, len(rank)))
+
+    def _tunnel_target(self, gs, opponent):
+        """The creature Escape Tunnel should make unblockable instead of
+        fetching a basic, or None. Only when that wins the game: a ready
+        attacker with power 2 or less whose damage is lethal, and a creature
+        across the table that could block it."""
+        # ponytail: lethal-only; a race-math line (unblockable chip damage vs
+        # the second landfall) needs a combat forecast this pilot does not have.
+        if opponent is None:
+            return None
+        if not any(c.has(Tag.CREATURE) and not c.tapped
+                   for c in opponent.zones.battlefield):
+            return None
+        ready = [c for c in gs.zones.battlefield
+                 if c.has(Tag.CREATURE) and not c.tapped
+                 and not getattr(c, "summoning_sickness", False)
+                 and 0 < safe_power(c) <= 2 and safe_power(c) >= opponent.life]
+        return max(ready, key=safe_power, default=None)
+
+    def _gives_mana_now(self, gs, land):
+        """Would playing this land add a mana this turn?"""
+        if land.name == ESCAPE_TUNNEL:
+            return False
+        if land.name == FABLED_PASSAGE:          # its basic is tapped under four lands
+            return gs.zones.count_lands_in_play() >= 3
+        return True
+
+    def _spend_plan(self, gs):
+        """(cards to cast this turn, whether the land must give mana).
+
+        Greedy, biggest first, against the mana on hand and against one more.
+        If the extra mana buys more, the first land play has to be a land that
+        taps now, even though a fetch would give a second landfall.
+        ponytail: one extra mana is all it looks ahead; a turn with two
+        untapped land plays may leave a mana unspent."""
+        def greedy(budget):
+            picked = []
+            for c in sorted(self._deployable(gs), key=lambda c: -c.cmc):
+                if c.cmc <= budget:
+                    picked.append(c)
+                    budget -= c.cmc
+            return picked
+
+        pool = gs.mana_pool.total()
+        now = greedy(pool)
+        if any(self._gives_mana_now(gs, l) for l in gs.playable_lands()):
+            more = greedy(pool + 1)
+            if sum(c.cmc for c in more) > sum(c.cmc for c in now):
+                order = self._deployable(gs)
+                return sorted(more, key=order.index), True
+        return now, False
+
+    def _cast(self, gs, cards):
+        for c in cards:
+            if c in gs.zones.hand and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                gs.cast_spell(c)
+
+    def _land_drops(self, gs, want_mana, opponent=None):
+        """Play every land the turn allows (Icetill Explorer gives a second,
+        and lets fetches come back from the graveyard). A fetch is two
+        landfalls, so it goes first unless the turn needs the mana."""
+        while True:
+            lands = gs.playable_lands()
+            if not lands:
+                return
+            fetches = [l for l in lands if l.name in (FABLED_PASSAGE, ESCAPE_TUNNEL)]
+            taps = [l for l in lands if self._gives_mana_now(gs, l)]
+            if want_mana and taps:
+                # a Passage that untaps its basic is both
+                pick = next((l for l in taps if l in fetches), taps[0])
+                want_mana = False
+            else:
+                pick = (fetches or lands)[0]
+            if pick.name == ESCAPE_TUNNEL:
+                if not gs.play_land(pick, hold_fetch=True):
+                    return
+                sneak = self._tunnel_target(gs, opponent)
+                if not (sneak and gs.escape_tunnel_unblockable(pick, sneak)):
+                    gs.crack_fetch(pick)
+            elif not gs.play_land(pick):
+                return
+            gs.tap_lands()

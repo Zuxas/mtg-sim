@@ -9,7 +9,7 @@ The library is a mutable list — the APL pops from index 0 (top).
 """
 
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from data.card import Card, Tag
 
 
@@ -26,6 +26,33 @@ def move_off(battlefield: list, card, dest: list, at: int | None = None) -> None
         dest.append(card) if at is None else dest.insert(at, card)
 
 
+_CARD_FIELDS = frozenset(f.name for f in fields(Card))
+_RETURNS_AS_ENCHANTMENT = "dies, if it was a creature, return it to the battlefield"
+
+
+def dies(battlefield: list, graveyard: list, card) -> None:
+    """A permanent is put into the graveyard from the battlefield, with the
+    one death trigger the engine dispatches (#191): the Enduring cycle
+    ("When ~ dies, if it was a creature, return it to the battlefield ...
+    It's an enchantment."). It comes back as a non-creature enchantment and
+    keeps its other abilities. Tokens cease to exist as in move_off."""
+    move_off(battlefield, card, graveyard)
+    if (_RETURNS_AS_ENCHANTMENT in (card.oracle_text or "")
+            and Tag.CREATURE in card.tags and card in graveyard):
+        graveyard.remove(card)
+        # It returns as a new object: nothing it carried on the battlefield
+        # comes with it. Every attribute that is not a printed field is state
+        # some effect hung on the card (bonus flags, attack markers).
+        for extra in [k for k in vars(card) if k not in _CARD_FIELDS]:
+            delattr(card, extra)
+        card.counters = card.lore_counters = card.time_counters = 0
+        card.tapped = card.summoning_sickness = False
+        card.tags.discard(Tag.CREATURE)
+        card.type_line = "Enchantment"
+        card.power = card.toughness = None
+        battlefield.append(card)
+
+
 def leave_battlefield(owner, card, to: str = "graveyard", at: int | None = None) -> None:
     """The one way a permanent leaves the battlefield (#191).
 
@@ -39,9 +66,12 @@ def leave_battlefield(owner, card, to: str = "graveyard", at: int | None = None)
     object leaves, never a same-named copy.
     Not modelled: owner against controller. A stolen permanent goes to the
     zones of whoever controls it, as it did before this function existed.
-    Not here yet: death triggers. The engine has no dispatch for them; the
-    handlers that care do their own bookkeeping after calling this."""
-    move_off(owner.zones.battlefield, card, getattr(owner.zones, to), at)
+    Death triggers: only the Enduring cycle (see dies()). Any other is still
+    the calling handler's own bookkeeping."""
+    if to == "graveyard":
+        dies(owner.zones.battlefield, owner.zones.graveyard, card)
+    else:
+        move_off(owner.zones.battlefield, card, getattr(owner.zones, to), at)
     told = getattr(owner, "permanent_left", None)
     if told:
         told()

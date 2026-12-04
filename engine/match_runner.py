@@ -28,6 +28,7 @@ import concurrent.futures
 from dataclasses import dataclass, field
 from typing import Optional
 from engine.game_state import GameState, Phase
+from engine.zones import is_token
 from engine.zones import Zones
 from engine.mana import ManaPool
 from data.card import Card, Tag
@@ -596,18 +597,18 @@ def _run_player_turn(gs: TwoPlayerGameState, player: str, apl,
         gs.life_b      -= dmg
         gs.life_a      += lifelink_gain
         gs.life_b      += defender_lifelink_gain
-        for c in attacker_lost: gs.bf_a.remove(c); gs.gy_a.append(c); gs.revolt_a = True
+        for c in attacker_lost: gs.bf_a.remove(c); is_token(c) or gs.gy_a.append(c); gs.revolt_a = True
         for c in defender_lost:
-            _safe_remove(gs.bf_b, c, "bf_b"); gs.gy_b.append(c); gs.revolt_b = True
+            _safe_remove(gs.bf_b, c, "bf_b"); is_token(c) or gs.gy_b.append(c); gs.revolt_b = True
     else:
         gs.damage_to_a += dmg
         gs.life_a      -= dmg
         gs.life_b      += lifelink_gain
         gs.life_a      += defender_lifelink_gain
         for c in attacker_lost:
-            _safe_remove(gs.bf_b, c, "bf_b"); gs.gy_b.append(c); gs.revolt_b = True
+            _safe_remove(gs.bf_b, c, "bf_b"); is_token(c) or gs.gy_b.append(c); gs.revolt_b = True
         for c in defender_lost:
-            _safe_remove(gs.bf_a, c, "bf_a"); gs.gy_a.append(c); gs.revolt_a = True
+            _safe_remove(gs.bf_a, c, "bf_a"); is_token(c) or gs.gy_a.append(c); gs.revolt_a = True
 
     # Cecil Darkness drawback (2026-05-08 audit fix):
     # "Whenever Cecil deals damage, you lose that much life."
@@ -1582,7 +1583,7 @@ def _run_match_with_combo(
         gs.life_b      -= dmg
         gs.life_a      += lifelink_gain
         gs.life_b      += defender_lifelink_gain
-        for c in a_lost: gs.bf_a.remove(c); gs.gy_a.append(c); gs.revolt_a = True
+        for c in a_lost: gs.bf_a.remove(c); is_token(c) or gs.gy_a.append(c); gs.revolt_a = True
 
         if gs.life_b <= 0:
             result.won = True; result.kill_turn = turn_num

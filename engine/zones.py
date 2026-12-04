@@ -13,6 +13,38 @@ from dataclasses import dataclass, field
 from data.card import Card, Tag
 
 
+def is_token(card) -> bool:
+    return getattr(card, "is_token", False) or "Token" in (card.type_line or "").split()
+
+
+def move_off(battlefield: list, card, dest: list) -> None:
+    """Take a permanent off a battlefield list and put it in `dest`.
+    A token ceases to exist instead (rule 111.7): it is not added anywhere."""
+    battlefield.remove(card)
+    if not is_token(card):
+        dest.append(card)
+
+
+def leave_battlefield(owner, card, to: str = "graveyard") -> None:
+    """The one way a permanent leaves the battlefield (#191).
+
+    `owner` is whoever controls it: anything with `.zones` (a GameState, a
+    match view). `to` is the zone name: "graveyard", "exile" or "hand".
+    Handles what every hand-written remove/append pair forgot: tokens cease
+    to exist, and the controller is told a permanent left (revolt).
+
+    Cards compare by identity (data.card.Card is eq=False), so the exact
+    object leaves, never a same-named copy.
+    Not modelled: owner against controller. A stolen permanent goes to the
+    zones of whoever controls it, as it did before this function existed.
+    Not here yet: death triggers. The engine has no dispatch for them; the
+    handlers that care do their own bookkeeping after calling this."""
+    move_off(owner.zones.battlefield, card, getattr(owner.zones, to))
+    told = getattr(owner, "permanent_left", None)
+    if told:
+        told()
+
+
 @dataclass
 class Zones:
     library:     list[Card] = field(default_factory=list)
@@ -100,12 +132,10 @@ class Zones:
         self.graveyard.append(card)
 
     def destroy(self, card: Card):
-        self.battlefield.remove(card)
-        self.graveyard.append(card)
+        move_off(self.battlefield, card, self.graveyard)
 
     def exile_permanent(self, card: Card):
-        self.battlefield.remove(card)
-        self.exile.append(card)
+        move_off(self.battlefield, card, self.exile)
 
     # -----------------------------------------------------------------------
     # Utility

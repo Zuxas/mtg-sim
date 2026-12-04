@@ -21,6 +21,7 @@ Key card interactions modeled:
 """
 
 import functools
+from engine.zones import leave_battlefield
 from enum import Enum
 from data.card import Card, Tag
 from engine.mana import ManaPool
@@ -853,8 +854,7 @@ class GameState:
         to_sacrifice = [c for c in self.zones.battlefield
                         if getattr(c, "_sacrifice_at_eot", False)]
         for card in to_sacrifice:
-            self.zones.battlefield.remove(card)
-            self.zones.graveyard.append(card)
+            leave_battlefield(self, card)
             self._log(f"  EOT: sacrificed {card.name} (Mobilize)")
 
         # Impending: tick time counters on Overlord-cycle permanents
@@ -1034,8 +1034,7 @@ class GameState:
         deck consistency means a fresh copy gets drawn anyway)."""
         for c in list(self.zones.battlefield):
             if getattr(c, "_warp_cast", False):
-                self.zones.battlefield.remove(c)
-                self.zones.exile.append(c)
+                leave_battlefield(self, c, "exile")
                 c._warp_cast = False  # clear so it doesn't re-fire
                 # R4: mark the exiled card for cast-from-exile on a LATER
                 # turn ('then you may cast it from exile on a later turn').
@@ -1243,8 +1242,7 @@ class GameState:
         count = 0
         for token in list(self.zones.battlefield):
             if token.name == "Treasure Token":
-                self.zones.battlefield.remove(token)
-                self.zones.graveyard.append(token)
+                leave_battlefield(self, token)
                 count += 1
         if count:
             self.mana_pool.flex += count
@@ -1310,8 +1308,7 @@ class GameState:
             # 1. Zero toughness
             for card in list(self.zones.battlefield):
                 if card.has(Tag.CREATURE) and card.effective_toughness() <= 0:
-                    self.zones.battlefield.remove(card)
-                    self.zones.graveyard.append(card)
+                    leave_battlefield(self, card)
                     self._log(f"  SBA: {card.name} dies (0 toughness)")
                     changed = True
 
@@ -1324,8 +1321,7 @@ class GameState:
                         old = seen_legends[card.name]
                         victim = old if old.turn_entered <= card.turn_entered else card
                         if victim in self.zones.battlefield:
-                            self.zones.battlefield.remove(victim)
-                            self.zones.graveyard.append(victim)
+                            leave_battlefield(self, victim)
                             self._log(f"  SBA: Legend rule — sacrificed {victim.name}")
                             changed = True
                         seen_legends[card.name] = card
@@ -1741,9 +1737,7 @@ class GameState:
         best = min(candidates, key=fetch_priority)
 
         # Sacrifice the fetch (already on battlefield from play_land)
-        self.zones.battlefield.remove(card)
-        self.zones.graveyard.append(card)
-        self.permanent_left()
+        leave_battlefield(self, card)
 
         # Fetch costs 1 life (oracle: "pay 1 life, sacrifice"). Fabled Passage
         # is "{T}, Sacrifice" with no life payment.

@@ -93,8 +93,7 @@ def _harvester_of_misery_etb(gs, card):
             if c.effective_toughness() <= 2:
                 deaths.append(c)
         for c in deaths:
-            g.zones.battlefield.remove(c)
-            g.zones.graveyard.append(c)
+            leave_battlefield(g, c)
         return len(deaths)
 
     my_kills = _wipe_small(gs)
@@ -311,8 +310,7 @@ def _bringer_last_gift_etb(gs, card):
                 if c is not card
                 and c.has(Tag.CREATURE) and not c.is_land()]
         for c in sacs:
-            g.zones.battlefield.remove(c)
-            g.zones.graveyard.append(c)
+            leave_battlefield(g, c)
         sacrificed_ids = {id(c) for c in sacs}
         gy_creatures = [c for c in g.zones.graveyard
                         if c.has(Tag.CREATURE)
@@ -625,6 +623,7 @@ def _report_handler_errors():
 
 
 import atexit as _atexit
+from engine.zones import leave_battlefield
 _atexit.register(_report_handler_errors)
 
 

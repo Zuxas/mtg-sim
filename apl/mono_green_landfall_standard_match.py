@@ -118,7 +118,7 @@ class MonoGreenLandfallStandardMatchAPL(MatchAPL):
         gs.tap_lands()
         plan, want_mana = self._spend_plan(gs)
         self._cast(gs, plan)                 # what the lands already out pay for
-        self._land_drops(gs, want_mana)
+        self._land_drops(gs, want_mana, opponent)
         self._cast(gs, self._deployable(gs))
         self._cast_nursery(gs)
 
@@ -233,6 +233,24 @@ class MonoGreenLandfallStandardMatchAPL(MatchAPL):
                  if c.name in rank or (c.has(Tag.CREATURE) and not c.is_land())]
         return sorted(cards, key=lambda c: rank.get(c.name, len(rank)))
 
+    def _tunnel_target(self, gs, opponent):
+        """The creature Escape Tunnel should make unblockable instead of
+        fetching a basic, or None. Only when that wins the game: a ready
+        attacker with power 2 or less whose damage is lethal, and a creature
+        across the table that could block it."""
+        # ponytail: lethal-only; a race-math line (unblockable chip damage vs
+        # the second landfall) needs a combat forecast this pilot does not have.
+        if opponent is None:
+            return None
+        if not any(c.has(Tag.CREATURE) and not c.tapped
+                   for c in opponent.zones.battlefield):
+            return None
+        ready = [c for c in gs.zones.battlefield
+                 if c.has(Tag.CREATURE) and not c.tapped
+                 and not getattr(c, "summoning_sickness", False)
+                 and 0 < safe_power(c) <= 2 and safe_power(c) >= opponent.life]
+        return max(ready, key=safe_power, default=None)
+
     def _gives_mana_now(self, gs, land):
         """Would playing this land add a mana this turn?"""
         if land.name == ESCAPE_TUNNEL:
@@ -271,7 +289,7 @@ class MonoGreenLandfallStandardMatchAPL(MatchAPL):
             if c in gs.zones.hand and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                 gs.cast_spell(c)
 
-    def _land_drops(self, gs, want_mana):
+    def _land_drops(self, gs, want_mana, opponent=None):
         """Play every land the turn allows (Icetill Explorer gives a second,
         and lets fetches come back from the graveyard). A fetch is two
         landfalls, so it goes first unless the turn needs the mana."""
@@ -287,6 +305,12 @@ class MonoGreenLandfallStandardMatchAPL(MatchAPL):
                 want_mana = False
             else:
                 pick = (fetches or lands)[0]
-            if not gs.play_land(pick):
+            if pick.name == ESCAPE_TUNNEL:
+                if not gs.play_land(pick, hold_fetch=True):
+                    return
+                sneak = self._tunnel_target(gs, opponent)
+                if not (sneak and gs.escape_tunnel_unblockable(pick, sneak)):
+                    gs.crack_fetch(pick)
+            elif not gs.play_land(pick):
                 return
             gs.tap_lands()

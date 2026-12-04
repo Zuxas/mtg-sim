@@ -628,6 +628,11 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
                     k: kept for k, kept in
                     ((k, [b for b in v if _can_block(b)])
                      for k, v in blocker_assignments.items()) if kept}
+                # An attacker that can't be blocked is not blocked, whatever
+                # the defending pilot asked for.
+                for a in attackers:
+                    if KWTag.UNBLOCKABLE in a.tags:
+                        blocker_assignments.pop(id(a), None)
 
                 # --- WINDOW 2: after blockers declared, before combat damage ---
                 if gate_on:

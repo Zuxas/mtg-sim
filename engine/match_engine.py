@@ -657,6 +657,19 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
                 # Apply damage to defending player
                 mgs.deal_damage(active, combat_result.damage_to_defender)
 
+                # Enduring Curiosity: each one draws a card per creature that
+                # dealt combat damage to the player (the runner has done this
+                # since May; the core did not). Counted as unblocked attackers
+                # with power above 0: a blocked trampler that pushes damage
+                # through is not counted. Works after it has come back as an
+                # enchantment too.
+                if combat_result.damage_to_defender > 0:
+                    from engine.match_state import safe_power
+                    hit = sum(1 for a in attackers
+                              if id(a) not in blocker_assignments and safe_power(a) > 0)
+                    gs.zones.draw(hit * sum(c.name == "Enduring Curiosity"
+                                            for c in gs.zones.battlefield))
+
                 # Apply lifelink
                 if combat_result.life_gained_attacker > 0:
                     mgs.gain_life(active, combat_result.life_gained_attacker)

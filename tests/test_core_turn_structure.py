@@ -176,6 +176,45 @@ def test_a_combat_death_sets_revolt_for_its_controller_only():
     assert seen == {"attacker": True, "defender": False}, seen
 
 
+def _curiosity_game(block_one, curiosities=1, powers=("1", "1")):
+    seen = {}
+    class Attacker(Idle):
+        def main_phase_match(self, gs, opp):
+            if gs.turn == 2 and not any(c.name == "Goblin" for c in gs.zones.battlefield):
+                for power in powers:
+                    c = _card("Goblin", power=power, toughness="1")
+                    c.summoning_sickness = False
+                    gs.zones.battlefield.append(c)
+                for _ in range(curiosities):
+                    gs.zones.battlefield.append(
+                        _card("Enduring Curiosity", "Enchantment", None, None, tags=()))
+                seen["before"] = len(gs.zones.hand)
+        def declare_attackers(self, gs, opp):
+            return [c for c in gs.zones.battlefield if c.name == "Goblin"]
+        def main_phase2(self, gs):
+            if gs.turn == 2:
+                seen["after"] = len(gs.zones.hand)
+    class Blocker(Idle):
+        def main_phase_match(self, gs, opp):
+            if not any(c.name == "Wall" for c in gs.zones.battlefield):
+                gs.zones.battlefield.append(_card("Wall", power="0", toughness="4"))
+        def declare_blockers(self, gs, opp, attackers):
+            wall = next(c for c in gs.zones.battlefield if c.name == "Wall")
+            return {id(attackers[0]): [wall]} if attackers and block_one else {}
+    deck = [_land() for _ in range(40)]
+    with contextlib.redirect_stdout(io.StringIO()):
+        match_engine.run_match(Attacker(), deck, Blocker(), list(deck), on_play=True, max_turns=2, seed=1)
+    return seen["after"] - seen["before"]
+
+
+def test_enduring_curiosity_draws_one_per_unblocked_attacker():
+    """The runner has drawn for Enduring Curiosity since May; the core did not."""
+    assert _curiosity_game(block_one=False) == 2
+    assert _curiosity_game(block_one=True) == 1
+    assert _curiosity_game(block_one=False, curiosities=2) == 4      # each one triggers
+    assert _curiosity_game(block_one=False, powers=("1", "0")) == 1  # 0 power deals no damage
+
+
 def test_only_creatures_attack_and_block():
     # A pilot that returns every permanent, and one that blocks with every
     # permanent: the engine keeps the creatures and drops the rest.

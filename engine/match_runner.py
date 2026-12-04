@@ -629,15 +629,13 @@ def _run_player_turn(gs: TwoPlayerGameState, player: str, apl,
         else:
             gs.life_b -= cecil_dmg
 
-    # Enduring Curiosity: draw 1 per creature that dealt combat damage to a player
-    _EC_NAMES = {"Enduring Curiosity"}
+    # Enduring Curiosity: each one draws a card per creature that dealt combat
+    # damage to a player (as a creature or once it is back as an enchantment).
     if creatures_hit > 0:
         atk_bf = gs.bf_a if player == "a" else gs.bf_b
-        if any(c.name in _EC_NAMES for c in atk_bf):
-            if player == "a":
-                gs.draw_a(creatures_hit)
-            else:
-                gs.draw_b(creatures_hit)
+        draws = creatures_hit * sum(c.name == "Enduring Curiosity" for c in atk_bf)
+        if draws:
+            (gs.draw_a if player == "a" else gs.draw_b)(draws)
 
     if _check_dead(gs, result, turn_num):
         return True

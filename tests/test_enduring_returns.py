@@ -87,6 +87,43 @@ def test_runner_combat_deaths_use_the_same_function():
     assert "dies(gs.bf_a, gs.gy_a, c)" in inspect.getsource(match_runner)
 
 
+def test_runner_each_curiosity_draws_per_creature_that_hit():
+    import contextlib, io
+    from apl.match_apl import MatchAPL
+    from engine.match_runner import MatchResult, TwoPlayerGameState, _run_player_turn
+
+    class Idle(MatchAPL):
+        name = "Idle"
+        def keep(self, hand, mulligans, on_play): return True
+        def bottom(self, hand, n): return []
+        def main_phase(self, gs): pass
+        def main_phase_match(self, gs, opp): pass
+
+    def hand_growth(curiosities):
+        with contextlib.redirect_stdout(io.StringIO()):
+            gs = TwoPlayerGameState([], [])
+        gs.turn = 3
+        for _ in range(2):
+            g = Card(name="Goblin", mana_cost="", cmc=1, type_line="Creature - Goblin",
+                     oracle_text="", power="1", toughness="1", colors=[])
+            g.tags.add(Tag.CREATURE)
+            gs.bf_a.append(g)
+        for _ in range(curiosities):
+            cat = _curiosity()
+            bf = [cat]; dies(bf, [], cat)             # died once: now an enchantment
+            gs.bf_a.append(cat)
+        gs.lib_a = [Card(name="Island", mana_cost="", cmc=0, type_line="Basic Land - Island",
+                         oracle_text="", colors=[]) for _ in range(12)]
+        gs.apl_a = gs.apl_b = Idle()
+        before = len(gs.hand_a)
+        with contextlib.redirect_stdout(io.StringIO()):
+            _run_player_turn(gs, "a", Idle(), True, MatchResult(), 3)
+        return len(gs.hand_a) - before
+
+    assert hand_growth(1) == 2
+    assert hand_growth(2) == 4
+
+
 def test_ordinary_creature_just_dies():
     bear = Card(name="Bear", mana_cost="", cmc=2, type_line="Creature - Bear",
                 oracle_text="", power="2", toughness="2", colors=[])
@@ -103,5 +140,6 @@ if __name__ == "__main__":
     test_the_second_death_is_final()
     test_exile_and_bounce_do_not_return_it()
     test_runner_combat_deaths_use_the_same_function()
+    test_runner_each_curiosity_draws_per_creature_that_hit()
     test_ordinary_creature_just_dies()
     print("ok")

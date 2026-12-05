@@ -171,7 +171,7 @@ jobs:
           repository: Zuxas/claude-harness
           # A reviewed commit, not a moving branch, so a gate result can be
           # reproduced. To take a newer verifier, change this SHA in a PR.
-          ref: a822c49558c1c6790b0fe8fab3a9f4a5bd5f4969
+          ref: 5e8783360ae115504a08c5b7fb98efbb3eaa67ed
           path: _harness
       # The verifier reads card text from this checkout (SIM_ROOT below).
       # Skips when the runner's copy is under 7 days old.
@@ -210,7 +210,7 @@ jobs:
           CHANGED_FILES: ${{ steps.changed.outputs.files }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          PASS=0; DISCREPANCY=0; VERIFIER_ERROR=0; UNVERIFIED=0; UNVERIFIED_ANY=0
+          PASS=0; DISCREPANCY=0; INCONCLUSIVE=0; VERIFIER_ERROR=0; UNVERIFIED=0; UNVERIFIED_ANY=0
           echo "verifier: claude-harness $(git -C "$HARNESS_ROOT" rev-parse HEAD)"
           echo "head:     mtg-sim $(git rev-parse HEAD)"
           echo "base:     mtg-sim $BASE_SHA"
@@ -236,7 +236,7 @@ jobs:
             #    exit with neither of the above). A crash must surface as a
             #    verifier error -- never as a Gemma discrepancy, and never hidden
             #    behind an earlier card's "unavailable" line.
-            has_fail=false; has_unavail=false; has_crash=false
+            has_fail=false; has_unavail=false; has_crash=false; has_inconclusive=false
             # Only cards this diff touches count (#147): the verifier re-checks
             # every card in a touched file, and verdicts on unchanged code
             # differ run to run, so they say nothing about the PR.
@@ -250,9 +250,31 @@ jobs:
             else
               : > "$RUNNER_TEMP/oracle_base.out"      # new file: every failing card is new
             fi
-            if new_fails=$(echo "$result" | python scripts/oracle_gate_classify.py "$f" --diff "$RUNNER_TEMP/oracle.diff" --base "$RUNNER_TEMP/oracle_base.out"); then :; else has_fail=true; fi
+            # Pass 1: the cards this diff touches that regressed (head vs base).
+            new_fails=$(echo "$result" | python scripts/oracle_gate_classify.py "$f" --diff "$RUNNER_TEMP/oracle.diff" --base "$RUNNER_TEMP/oracle_base.out" || true)
             [ -n "$new_fails" ] && echo "$new_fails"
             echo "$new_fails" | grep -q "^UNVERIFIED " && has_unavail=true
+            # The verifier's per-card verdict flips run to run, so one red is not
+            # proof. Re-check ONLY the disputed cards twice more, on head and
+            # base, and count a card as a real discrepancy only if it regresses
+            # every pass. A verdict that flips is INCONCLUSIVE: it blocks the
+            # gate for a human, it does not pass (gate repeatability).
+            disputed=$(echo "$new_fails" | sed -n 's/^NEW //p' | paste -sd, -)
+            if [ -n "$disputed" ]; then
+              echo "disputed cards: $disputed"
+              cp "$RUNNER_TEMP/oracle_base.out" "$RUNNER_TEMP/base1.out"
+              echo "$result" > "$RUNNER_TEMP/head1.out"
+              for k in 2 3; do
+                SIM_ROOT="$BASE_TREE" python "$HARNESS_ROOT/scripts/verify_oracle.py" --batch "$BASE_TREE/$f" --cards "$disputed" > "$RUNNER_TEMP/base$k.out" 2>&1 || true
+                python "$HARNESS_ROOT/scripts/verify_oracle.py" --batch "$f" --cards "$disputed" > "$RUNNER_TEMP/head$k.out" 2>&1 || true
+              done
+              verdict=$(python scripts/oracle_gate_classify.py "$f" --resolve --disputed "$disputed" \
+                --base "$RUNNER_TEMP/base1.out" "$RUNNER_TEMP/base2.out" "$RUNNER_TEMP/base3.out" \
+                --head "$RUNNER_TEMP/head1.out" "$RUNNER_TEMP/head2.out" "$RUNNER_TEMP/head3.out" || true)
+              [ -n "$verdict" ] && echo "$verdict"
+              echo "$verdict" | grep -q "^FAIL " && has_fail=true
+              echo "$verdict" | grep -q "^INCONCLUSIVE " && has_inconclusive=true
+            fi
             echo "$result" | grep -q "Traceback (most recent call last)" && has_crash=true
             # A nonzero exit is a crash only if the verifier reported neither a
             # discrepancy nor an outage at all (in scope or not).
@@ -266,6 +288,9 @@ jobs:
             elif $has_crash; then
               echo "::error::$f: the oracle verifier crashed or exited unexpectedly (not a Gemma discrepancy)."
               VERIFIER_ERROR=$((VERIFIER_ERROR+1))
+            elif $has_inconclusive; then
+              echo "::error::$f: the verifier's verdict flips run to run on a disputed card (INCONCLUSIVE). A human must review it before merge; it does not auto-pass."
+              INCONCLUSIVE=$((INCONCLUSIVE+1))
             elif $has_unavail; then
               echo "::error::$f was NOT verified: the local model was unavailable. Re-run when Ollama is up."
               UNVERIFIED=$((UNVERIFIED+1))
@@ -273,19 +298,20 @@ jobs:
               PASS=$((PASS+1))
             fi
           done
-          echo "Oracle gate: $PASS PASS, $DISCREPANCY DISCREPANCY, $VERIFIER_ERROR VERIFIER_ERROR, $UNVERIFIED UNVERIFIED ($UNVERIFIED_ANY file(s) had unverified cards)"
+          echo "Oracle gate: $PASS PASS, $DISCREPANCY DISCREPANCY, $INCONCLUSIVE INCONCLUSIVE, $VERIFIER_ERROR VERIFIER_ERROR, $UNVERIFIED UNVERIFIED ($UNVERIFIED_ANY file(s) had unverified cards)"
           # Tell the Report-failure step which cause to describe, most actionable
           # first: a real discrepancy, then a verifier crash, then model-down.
           # Empty reason means some other step in the job failed.
           if   [ $DISCREPANCY -gt 0 ];    then REASON=discrepancy
+          elif [ $INCONCLUSIVE -gt 0 ];   then REASON=inconclusive
           elif [ $VERIFIER_ERROR -gt 0 ]; then REASON=verifier_error
           elif [ $UNVERIFIED -gt 0 ];     then REASON=unavailable
           else REASON=; fi
           echo "reason=$REASON" >> "$GITHUB_OUTPUT"
           echo "unverified=$UNVERIFIED_ANY" >> "$GITHUB_OUTPUT"
-          FAILTOTAL=$((DISCREPANCY+VERIFIER_ERROR+UNVERIFIED))
+          FAILTOTAL=$((DISCREPANCY+INCONCLUSIVE+VERIFIER_ERROR+UNVERIFIED))
           if [ $FAILTOTAL -gt 0 ]; then
-            echo "::error::Oracle gate failed on $FAILTOTAL APL(s): $DISCREPANCY discrepancy, $VERIFIER_ERROR verifier-error, $UNVERIFIED unverified."
+            echo "::error::Oracle gate failed on $FAILTOTAL APL(s): $DISCREPANCY discrepancy, $INCONCLUSIVE inconclusive, $VERIFIER_ERROR verifier-error, $UNVERIFIED unverified."
             exit 1
           fi
       - name: Report failure
@@ -308,6 +334,8 @@ jobs:
             } else if (reason === 'verifier_error') {
               diag = `The oracle verifier crashed or exited unexpectedly (a traceback or unexpected exit — NOT a Gemma discrepancy). Check the run logs; this is a verifier/infrastructure problem, not necessarily an APL bug.`;
               if (unverified !== '0') diag += ` (${unverified} APL(s) also had cards left unverified.)`;
+            } else if (reason === 'inconclusive') {
+              diag = `The verifier's verdict flips run to run on a disputed card, so the gate could neither confirm nor clear it (INCONCLUSIVE). A human must review the disputed card(s) in the logs before merge — it does not auto-pass.`;
             } else if (reason === 'discrepancy') {
               diag = `Gemma found an oracle discrepancy in a changed APL. Fix before merge.`;
               if (unverified !== '0') diag += ` Note: ${unverified} APL(s) also had cards left unverified (model unavailable mid-run) — re-check those after fixing.`;

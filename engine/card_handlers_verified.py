@@ -5109,10 +5109,9 @@ def _arboreal_grazer_etb(gs, card):
         lnd = lands[-1]  # extra copy
         gs.zones.hand.remove(lnd)
         gs.zones.battlefield.append(lnd)
-        lnd.tapped = True
+        lnd.tapped = True                 # enters tapped: no mana this turn
         lnd.turn_entered = gs.turn
-        gs.mana_pool.flex += 1
-        gs._log(f"  Arboreal Grazer: put {lnd.name} onto BF")
+        gs._log(f"  Arboreal Grazer: put {lnd.name} onto BF tapped")
     else:
         gs._log("  Arboreal Grazer: no land in hand")
 
@@ -17545,8 +17544,10 @@ def _hanweir_battlements_etb(gs, card):
 
 
 def _mirrorpool_etb(gs, card):
-    """Mirrorpool — {T}: Add C.
-    {2},T,sac: Copy target creature or instant/sorcery."""
+    """Mirrorpool enters tapped. {T}: Add {C}.
+    {2}{C}, {T}, Sacrifice: copy target instant or sorcery spell you control.
+    {4}{C}, {T}, Sacrifice: create a token that's a copy of target creature
+    you control. Neither sacrifice ability is carried out here."""
     gs._log("  Mirrorpool: copier land")
 
 

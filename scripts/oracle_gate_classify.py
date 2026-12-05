@@ -15,6 +15,14 @@ tests/oracle_baseline.json.
       relative gate (what CI runs): base_output is the verifier's output for
       the file as it is on the base branch. A card counts only if it PASSES
       there and FAILS here (or is new and fails). No baseline file is used.
+  python scripts/oracle_gate_classify.py apl/x_match.py --resolve \
+      --disputed "A,B" --base base1.out base2.out base3.out \
+      --head head1.out head2.out head3.out
+      confirm cards a first pass flagged, across repeated passes: a card is
+      FAIL only if it regressed in EVERY pass (reproducible); one that
+      regressed in some passes but not others is INCONCLUSIVE (the model's
+      verdict flips -- it needs a human and does not auto-pass). exit 1 if any
+      FAIL or INCONCLUSIVE
   python scripts/oracle_gate_classify.py --update apl/x_match.py < verifier_output
       records this run's FAILs as the file's baseline (do this on main, after
       triage: a real gap gets an issue, an accepted simplification stays here)
@@ -76,6 +84,31 @@ def regressions(base_output, head_output):
     return regressed, unverified
 
 
+def _regressed_in(base_output, head_output, card):
+    b, h = verdicts(base_output), verdicts(head_output)
+    return h.get(card) == "FAIL" and b.get(card) in ("PASS", None)
+
+
+def resolve_disputed(disputed, base_outputs, head_outputs):
+    """Decide each disputed card across repeated verifier passes.
+
+    base_outputs/head_outputs are the verifier's output per pass (the base side
+    and the head side), aligned pass-by-pass. A card is FAIL only if it
+    regressed (fails on head, passed on base) in EVERY pass -- a reproducible
+    new discrepancy. A card that regressed in some passes but not others is
+    INCONCLUSIVE: the model's verdict flips, so it needs a human and does not
+    auto-pass. Returns (fails, inconclusive), each sorted.
+    """
+    n = len(head_outputs)
+    assert len(base_outputs) == n and n >= 1
+    fails, inconclusive = [], []
+    for card in sorted(set(disputed)):
+        hits = sum(_regressed_in(base_outputs[i], head_outputs[i], card)
+                   for i in range(n))
+        (fails if hits == n else inconclusive).append(card)
+    return fails, inconclusive
+
+
 def unverified_cards(output):
     return sorted({m.group(1) for m in map(_UNAVAILABLE.match, output.splitlines()) if m})
 
@@ -125,7 +158,41 @@ def cards_in_scope(source, diff, cards):
     return out
 
 
+def _multi(argv, flag):
+    """Values after `flag` up to the next --option (for --head/--base lists)."""
+    if flag not in argv:
+        return None, argv
+    i = argv.index(flag)
+    vals = []
+    j = i + 1
+    while j < len(argv) and not argv[j].startswith("--"):
+        vals.append(argv[j]); j += 1
+    return vals, argv[:i] + argv[j:]
+
+
+def _resolve_main(argv):
+    disputed_arg = ""
+    if "--disputed" in argv:
+        i = argv.index("--disputed")
+        disputed_arg = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
+    head_files, argv = _multi(argv, "--head")
+    base_files, argv = _multi(argv, "--base")
+    disputed = [c.strip() for c in disputed_arg.split(",") if c.strip()]
+    rd = lambda f: open(f, encoding="utf-8", errors="replace").read()
+    heads = [rd(f) for f in (head_files or [])]
+    bases = [rd(f) for f in (base_files or [])]
+    fails, inconclusive = resolve_disputed(disputed, bases, heads)
+    for card in fails:
+        print(f"FAIL {card}")
+    for card in inconclusive:
+        print(f"INCONCLUSIVE {card}")
+    return 1 if (fails or inconclusive) else 0
+
+
 def main(argv):
+    if "--resolve" in argv:
+        return _resolve_main([a for a in argv if a != "--resolve"])
     update = "--update" in argv
     diff_path = None
     if "--diff" in argv:

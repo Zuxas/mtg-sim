@@ -73,8 +73,9 @@ See `CONVENTIONS.md` and the upstream at https://github.com/Zuxas/claude-harness
   5. Self-return chains require actual remaining drops (not grazer_in_hand)
   6. Self-return replays don't consume extra land drops
 - Kill sources: ~90% combat, ~8% Analyst loop, ~2% Scapeshift OHKO
-- 2026-12-04: the pilot resolves its own cards (`RESOLVED_HERE`); the engine handlers for them no longer also run (with both, Grazer and Spelunking ramped twice and the goldfish read T6.05). Paying the Pact now costs the mana, and Pact is cast only with the payment on the battlefield. Goldfish: 97.4% WR, avg T7.16 (n=1000).
-- Match: `apl/amulet_titan_match.py` runs this pilot inside the match loop (one pilot, not two). Against a passive opponent it kills on T7.6 (the old match pilot: T11.3, with free Titans and free Scapeshift mana). It does not block or interact, and a fizzled Scapeshift line can stall or deck it (about 1 game in 100).
+- 2026-12-04: the pilot resolves its own cards (`RESOLVED_HERE`); the engine handlers for them no longer also run (with both, Grazer and Spelunking ramped twice and the goldfish read T6.05). Paying the Pact now costs the mana; Pact is cast only when the lands in play pay for it, and a bounce land will not return the land that pays. Goldfish: about 97% WR, avg T7.1.
+- Match: `apl/amulet_titan_match.py` runs this pilot inside the match loop (one pilot, not two). Against a passive opponent it wins 199 of 200 and kills on T7.3 (the old match pilot: T11.3, with free Titans and free Scapeshift mana). It does not block or interact. UNVALIDATED: n=60 round robin reads 48% vs Boros Energy, 47% Eldrazi Tron, 67% Jeskai Blink, 90% Dimir Midrange.
+- The pilot must change zone lists in place (`gs.zones.battlefield[:] = ...`). The match loop hands it aliased lists; rebinding one detaches the pilot from the real battlefield.
 
 ### Izzet Prowess (Worldly Counsel Nick Tokyo) — added 2026-05-10
 

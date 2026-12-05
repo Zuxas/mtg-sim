@@ -98,6 +98,16 @@ LAND_MANA = {
 # Saga search targets (MV 0-1 artifacts)
 SAGA_TARGETS = [AMULET, VEXING]
 
+# This pilot carries out these cards' effects itself (its own land placement
+# and mana model). The engine also has a handler for each; when both ran,
+# Arboreal Grazer and Spelunking each put in two lands and the deck killed a
+# turn early (6.05 against the 7.11 it was checked at). GameState skips the
+# handler for a name listed here.
+RESOLVED_HERE = frozenset({
+    ANALYST, AMULET, GRAZER, COLOSSUS, ZENITH, RUMBLE,
+    TITAN, SCAPESHIFT, SPELUNKING, PACT, VEXING,
+})
+
 
 # ══════════════════════════════════════════════════════════════════════════════
 # APL Class
@@ -776,6 +786,7 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
 
     def upkeep(self, gs: GameState):
         """Pay Summoner's Pact debt or lose. Advance Urza's Saga chapters."""
+        gs.resolved_by_pilot = RESOLVED_HERE
         # Pact debt
         if self._pact_owed and gs.turn > self._pact_turn_cast:
             # RULES: Pact creates a delayed trigger at beginning of upkeep.
@@ -804,15 +815,9 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                 if remaining <= 0:
                     self._pact_owed = False
                     gs._log("  Pact upkeep: paid {2}{G}{G}")
-                    # CRITICAL FIX: Reset pool and untap all lands after Pact payment.
-                    # The main phase will re-tap them for fresh mana.
-                    # Leaving lands tapped would rob the main phase of ALL mana.
-                    gs.mana_pool.W = gs.mana_pool.U = gs.mana_pool.B = 0
-                    gs.mana_pool.R = gs.mana_pool.G = gs.mana_pool.C = 0
-                    gs.mana_pool.flex = 0
-                    for c in gs.zones.battlefield:
-                        if c.is_land():
-                            c.tapped = False
+                    # The lands stay tapped and what is left in the pool is
+                    # this turn's mana. (This used to untap every land and
+                    # empty the pool, which made the Pact free.)
                 else:
                     gs.damage_dealt = -999
                     gs._log("  Pact upkeep: CANNOT PAY — loss!")
@@ -1208,22 +1213,10 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                            or x.name == LOTUS)
             total_lands = len(bf_lands)
             can_pay = total_lands >= 5 and g_sources >= 2
-            can_win = (self._titan_on_bf and self._titan_has_haste)
-            # PREDICTIVE: If pool >= 6 and G >= 2, we can Pact -> Titan immediately.
-            # Titan ETB fetches 2 lands. If haste, attack fetches 2 more.
-            # Predict whether those fetched lands give enough for next upkeep.
-            if gs.mana_pool.total() >= 6 and gs.mana_pool.G >= 2 and not self._titan_on_bf:
-                hanweir_avail = any(x.name == HANWEIR for x in gs.zones.library) or self._hanweir_on_bf
-                bounce_in_lib = sum(1 for x in gs.zones.library if x.name in BOUNCE_LANDS)
-                # Conservative estimate: Titan adds ~2 net permanent lands (bounces replace)
-                predicted_lands = total_lands + 2
-                if hanweir_avail:
-                    predicted_lands += 1  # attack trigger adds ~1 net permanent
-                predicted_g = g_sources + min(2, bounce_in_lib)
-                if predicted_lands >= 6 and predicted_g >= 2:
-                    can_win = True
-                    can_win = True
-            if not can_pay and not can_win:
+            # Only with the payment already on the battlefield. The pilot
+            # used to cast it on a forecast of the lands Titan would fetch,
+            # and lost a few games in a hundred to its own Pact.
+            if not can_pay:
                 continue
 
             if gs.cast_spell(c):
@@ -2256,6 +2249,7 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
         15. Urza's Cave activation
         16. Vexing Bauble draw
         """
+        gs.resolved_by_pilot = RESOLVED_HERE
         actions = 0
         MAX_ACTIONS = 40
 
@@ -2549,6 +2543,7 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
         Titan attack trigger (if Titan attacked this turn without haste on ETB turn).
         Try any remaining spells.
         """
+        gs.resolved_by_pilot = RESOLVED_HERE
         # Titan attack trigger fires during combat for ALL attack turns
         # (both haste turn and subsequent turns)
         if self._titan_on_bf:

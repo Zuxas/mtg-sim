@@ -106,16 +106,36 @@ def test_a_separate_discount_stacks_with_the_cards_own():
     assert gs.mana_pool.total() == 0 and gs.mana_pool.cost_reduction == 1
 
 
-def test_a_discount_an_apl_sets_by_hand_is_not_counted_twice():
+def test_sunderflock_discount_is_the_engines_alone():
     # Sunderflock costs {X} less, X = the greatest mana value among Elementals
     # you control. With a Hearth Elemental (6) out it costs {1}{U}{U}.
     flock = _flock()
     gs = _game(flock, 0, U=2)
     gs.zones.battlefield = [_hearth()]
-    gs.mana_pool.cost_reduction = 6               # the Spellementals APL sets the same 6 by hand
-    assert not gs.can_cast(flock)                 # 6 + 6 would have made the generic part free
+    assert not gs.can_cast(flock)                 # two blue: the {1} is missing
     gs.mana_pool.R = 1
     assert gs.can_cast(flock) and _cast(gs, flock) and gs.mana_pool.total() == 0
+
+
+def test_sunderflock_discount_stacks_with_a_blanket_reduction():
+    flock = _flock()
+    gs = _game(flock, 0, U=2)                     # {7}{U}{U} less 6 = {1}{U}{U}
+    gs.zones.battlefield = [_hearth()]
+    assert not gs.can_cast(flock)
+    gs.mana_pool.cost_reduction = 1               # "spells you cast cost {1} less"
+    assert gs.can_cast(flock) and _cast(gs, flock)
+    assert gs.mana_pool.total() == 0 and gs.mana_pool.cost_reduction == 1
+
+
+def test_no_pilot_writes_these_discounts_onto_the_pool():
+    """Emry, Kappa Cannoneer and Sunderflock used to have their discount set
+    on the pool by the pilot, so the engine needed an exception list to avoid
+    counting it twice (#178). The pilots now ask gs.can_cast(card)."""
+    import engine.game_state as g
+    assert not hasattr(g.GameState, "_DISCOUNT_SET_BY_APL")
+    for path in ("apl/affinity_match.py", "apl/izzet_spellementals_standard_match.py"):
+        src = open(path, encoding="utf-8").read()
+        assert "mana_pool.cost_reduction =" not in src, path
 
 
 def test_the_pool_is_restored_when_paying_raises():

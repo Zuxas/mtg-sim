@@ -171,7 +171,7 @@ jobs:
           repository: Zuxas/claude-harness
           # A reviewed commit, not a moving branch, so a gate result can be
           # reproduced. To take a newer verifier, change this SHA in a PR.
-          ref: 5e8783360ae115504a08c5b7fb98efbb3eaa67ed
+          ref: 9163d5d09ecb7913826e942ccdfcce28eeb11e65
           path: _harness
       # The verifier reads card text from this checkout (SIM_ROOT below).
       # Skips when the runner's copy is under 7 days old.

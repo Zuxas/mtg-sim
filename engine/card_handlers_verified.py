@@ -13260,8 +13260,10 @@ def _primeval_titan_etb(gs, card):
     'Trample. ETB/attack: search 2 lands onto BF tapped.'"""
     from engine.keywords import KWTag
     card.tags.add(KWTag.TRAMPLE)
-    gs.mana_pool.flex += 2  # proxy
-    gs._log("  Primeval Titan: 6/6 trample + ramp 2")
+    # "search your library for up to two land cards, put them onto the
+    # battlefield tapped, then shuffle" -- real lands, not +2 mana (#231).
+    n = gs.fetch_lands_to_battlefield(2)
+    gs._log(f"  Primeval Titan: 6/6 trample, {n} land(s) onto the battlefield tapped")
 
 
 def _prismari_command_spell(gs, card):
@@ -14189,11 +14191,19 @@ def _scapeshift_spell(gs, card):
     'Sac any number of lands. Search same count lands onto BF.'
 
     Proxy: +N mana where N = min(5, lands available)."""
+    # "Sacrifice any number of lands. Search your library for up to that many
+    # land cards, put them onto the battlefield tapped, then shuffle." The
+    # fetched lands enter tapped, so with no Amulet of Vigor out sacrificing
+    # just to re-fetch tapped lands is a strict mana loss a rational player
+    # declines -- so only the Amulet combo does it (#231).
     lands = [c for c in gs.zones.battlefield if c.is_land()]
-    n = min(5, len(lands))
-    # Sacrifice n lands, get n new lands (net even)
-    gs.mana_pool.flex += n  # ramp proxy
-    gs._log(f"  Scapeshift: shuffle {n} lands (+{n} mana)")
+    if getattr(gs, "_amulet_of_vigor_active", False) and lands:
+        for c in list(lands):
+            leave_battlefield(gs, c)                 # sacrifice
+        n = gs.fetch_lands_to_battlefield(len(lands))
+        gs._log(f"  Scapeshift: sacrificed {len(lands)}, searched {n} onto the battlefield tapped")
+    else:
+        gs._log("  Scapeshift: no beneficial sacrifice (no Amulet of Vigor); lands kept")
 
 
 def _scavenger_regent_etb(gs, card):

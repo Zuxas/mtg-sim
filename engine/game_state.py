@@ -1834,6 +1834,45 @@ class GameState:
             return self.zones.count_lands_in_play() < 4
         return False
 
+    def _best_fetch_target(self):
+        """A land to search up with a "search for a land card" effect: prefer a
+        basic (it taps for mana once untapped), else any land, in library
+        order. Deterministic."""
+        lands = [c for c in self.zones.library if c.is_land()]
+        if not lands:
+            return None
+        basics = [c for c in lands if "basic" in (c.type_line or "").lower()]
+        return basics[0] if basics else lands[0]
+
+    def fetch_lands_to_battlefield(self, count: int) -> int:
+        """Search the library for up to `count` land cards, put them onto the
+        battlefield TAPPED, then shuffle -- the real effect of Primeval Titan
+        and Scapeshift (was a `mana_pool.flex += count` proxy, #231/#239).
+
+        A tapped land makes no mana this turn, as the oracle text says -- UNLESS
+        an Amulet of Vigor is out, which untaps each one, so the fetch is real
+        burst mana only in that combo. Fires landfall per land. Returns how many
+        lands were put in."""
+        from engine.card_effects import on_landfall
+        amulet = getattr(self, "_amulet_of_vigor_active", False)
+        put = 0
+        for _ in range(max(0, count)):
+            land = self._best_fetch_target()
+            if land is None:
+                break
+            self.zones.library.remove(land)
+            self.zones.battlefield.append(land)
+            land.turn_entered = self.turn
+            land.tapped = True
+            on_landfall(self)
+            if amulet:                      # untaps the tapped land -> mana this turn
+                land.tapped = False
+                self.mana_pool.add_land(land.type_line, land.name, land.oracle_text or "")
+            put += 1
+        if put:
+            self.zones.shuffle()
+        return put
+
     def play_land(self, card: Card, hold_fetch: bool = False) -> bool:
         """Play a land. A fetch land is cracked at once unless `hold_fetch`:
         then it stays on the battlefield, untapped and making no mana, until

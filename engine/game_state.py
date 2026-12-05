@@ -1345,13 +1345,6 @@ class GameState:
         self.mana_pool.life_available = self.life
         return self.mana_pool.can_cast(mana_cost, cmc)
 
-    # Cards whose own discount an APL still sets on the pool by hand before
-    # casting (apl/affinity_match.py: Emry, Kappa Cannoneer;
-    # apl/izzet_spellementals_standard_match.py: Sunderflock). For these the
-    # pool value IS the card's discount, so adding the engine's would count
-    # it twice. Empty this set as those APLs switch to gs.can_cast(card).
-    _DISCOUNT_SET_BY_APL = {"Emry, Lurker of the Loch", "Kappa Cannoneer", "Sunderflock"}
-
     def _with_own_discount(self, card, pay):
         """Run can_pay_mana / pay_mana for this card with its own "costs {X}
         less" applied (_COST_REDUCTIONS: Hearth Elemental, Eddymurk Crab,
@@ -1363,13 +1356,10 @@ class GameState:
 
         The card's discount is ADDED to whatever is already on the pool
         ("spells you cast cost {1} less" permanents are a separate
-        reduction and stack), except for _DISCOUNT_SET_BY_APL."""
+        reduction and stack)."""
         own = int((card.cmc or 0) - _effective_cmc(card, self))
         prev = self.mana_pool.cost_reduction
-        if card.name in self._DISCOUNT_SET_BY_APL:
-            self.mana_pool.cost_reduction = max(prev, own)
-        else:
-            self.mana_pool.cost_reduction = prev + own
+        self.mana_pool.cost_reduction = prev + own
         try:
             return pay(card.mana_cost, card.cmc)
         finally:

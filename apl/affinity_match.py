@@ -159,28 +159,24 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
         # Oracle (ETB): "When Emry enters, mill four cards." — puts 4 cards from library to GY
         for c in list(gs.zones.hand):
             if c.name == EMRY:
-                gs.mana_pool.cost_reduction = self._artifact_count
-                if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                if gs.can_cast(c):          # the engine applies the discount
                     gs.cast_spell(c)
                     _on_artifact_enter()
                     # The engine handler mills the four cards; doing it again
                     # here milled eight.
                     gs._log(f"  Emry ETB: affinity, mill 4 -> GY ({len(gs.zones.graveyard)} in GY)")
-                gs.mana_pool.cost_reduction = 0
                 avail = gs.mana_pool.total()
                 break
 
         # 4. Kappa Cannoneer ({5}{U}, ward {4}) — grows on artifact ETB, improvise
         for c in list(gs.zones.hand):
             if c.name == KAPPA:
-                gs.mana_pool.cost_reduction = self._artifact_count
-                if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                if gs.can_cast(c):          # the engine applies the discount
                     gs.cast_spell(c)
                     _on_artifact_enter()
                     c.power = str(4 + self._kappa_counters)
                     c.toughness = str(4 + self._kappa_counters)
-                    gs._log(f"  Kappa: {safe_power(c)}/{safe_toughness(c)} (affinity -{self._artifact_count}, ward 4)")
-                gs.mana_pool.cost_reduction = 0
+                    gs._log(f"  Kappa: {safe_power(c)}/{safe_toughness(c)} (improvise, ward 4)")
                 avail = gs.mana_pool.total()
                 break
 

@@ -144,20 +144,15 @@ class IzzetSpellementalsStandardMatchAPL(AwareMatchAPL, IzzetProwessAPL):
         elementals = [c for c in gs.zones.battlefield
                       if not c.is_land() and c.name in ELEMENTALS]
         max_mv = max((getattr(c, 'cmc', 0) for c in elementals), default=0)
-        # NOTE: do NOT set gs.mana_pool.cost_reduction here. The Eddymurk
-        # discount applies only to Sunderflock per oracle text, and the
-        # Sunderflock branch below sets/resets it locally. A global setter
-        # here makes Winternight Stories ({2}{U}) free and creates an
-        # infinite cantrip loop in _cast_cantrips.
+        # Sunderflock's discount is the engine's (gs.can_cast); nothing is
+        # written to the mana pool here.
         self._opp_gs = opponent
         self._match_cast_removal(gs, opponent)
         self.main_phase(gs)
         # Sunderflock with Elemental discount -- cast when discount makes it affordable
         for c in list(gs.zones.hand):
             if c.name == SUNDERFLOCK:
-                effective = max(2, getattr(c, 'cmc', 9) - int(max_mv))
-                gs.mana_pool.cost_reduction = int(max_mv)
-                if gs.mana_pool.can_cast(c.mana_cost, effective):
+                if gs.can_cast(c):          # the engine applies the discount
                     gs.cast_spell(c)
                     # Sunderflock ETB: bounce all non-elemental permanents
                     for opp_c in list(opponent.zones.battlefield):
@@ -166,8 +161,7 @@ class IzzetSpellementalsStandardMatchAPL(AwareMatchAPL, IzzetProwessAPL):
                             if 'Elemental' not in subtype:
                                 opponent.zones.battlefield.remove(opp_c)
                                 opponent.zones.hand.append(opp_c)
-                    gs._log(f"  Sunderflock: -{max_mv} discount -> {effective} eff cost; bounced non-elementals")
-                gs.mana_pool.cost_reduction = 0
+                    gs._log(f"  Sunderflock: -{max_mv} discount; bounced non-elementals")
                 break
 
     def main_phase(self, gs: GameState):

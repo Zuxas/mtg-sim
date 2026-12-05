@@ -20,6 +20,8 @@ Core mechanic:
   them for mana, so that you can play them again."
 """
 
+import random
+
 from apl.base_apl import BaseAPL
 from apl.sb_mixin import SBPlanMixin
 from data.card import Card, Tag
@@ -97,6 +99,16 @@ LAND_MANA = {
 
 # Saga search targets (MV 0-1 artifacts)
 SAGA_TARGETS = [AMULET, VEXING]
+
+# This pilot carries out these cards' effects itself (its own land placement
+# and mana model). The engine also has a handler for each; when both ran,
+# Arboreal Grazer and Spelunking each put in two lands and the deck killed a
+# turn early (6.05 against the 7.11 it was checked at). GameState skips the
+# handler for a name listed here.
+RESOLVED_HERE = frozenset({
+    ANALYST, AMULET, GRAZER, COLOSSUS, ZENITH, RUMBLE,
+    TITAN, SCAPESHIFT, SPELUNKING, PACT, VEXING,
+})
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -308,7 +320,7 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                 if bounce_cards:
                     to_return = bounce_cards[-1]
                     rid = id(to_return)
-                    gs.zones.battlefield = [c for c in gs.zones.battlefield if id(c) != rid]
+                    gs.zones.battlefield[:] = [c for c in gs.zones.battlefield if id(c) != rid]
                     gs.zones.hand.append(to_return)
                     # Self-return: bounce goes back to hand. Playing it again
                     # consumes a real land drop. DO NOT grant an extra — the chain
@@ -363,8 +375,15 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
             return
         candidates.sort(key=bounce_prio)
         to_return = candidates[0]
+        if self._pact_owed and not self._board_pays_pact(gs, without=to_return):
+            # A Pact is due next upkeep: return a land that leaves the payment
+            # on the battlefield (the bounce land itself is a legal choice).
+            keeps = [c for c in candidates + [c for c in bf_lands if c.name == bounce_name]
+                     if self._board_pays_pact(gs, without=c)]
+            if keeps:
+                to_return = keeps[0]
         rid = id(to_return)
-        gs.zones.battlefield = [c for c in gs.zones.battlefield if id(c) != rid]
+        gs.zones.battlefield[:] = [c for c in gs.zones.battlefield if id(c) != rid]
         gs.zones.hand.append(to_return)
         gs._log(f"  Bounce return: {to_return.name} → hand")
         
@@ -395,7 +414,7 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
         for c in candidates:
             if sacced >= 2: break
             cid = id(c)
-            gs.zones.battlefield = [x for x in gs.zones.battlefield if id(x) != cid]
+            gs.zones.battlefield[:] = [x for x in gs.zones.battlefield if id(x) != cid]
             gs.zones.graveyard.append(c)
             self._track_land_to_gy(c.name)
             sacced += 1
@@ -428,7 +447,8 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
     # LAND PLACEMENT: place a land on BF with proper tracking
     # ══════════════════════════════════════════════════════════════════
 
-    def _place_land_on_bf(self, land: Card, gs: GameState, from_hand=True, give_haste=False):
+    def _place_land_on_bf(self, land: Card, gs: GameState, from_hand=True, give_haste=False,
+                          enters_tapped=False):
         """
         Place a land on the battlefield with full ETB resolution.
         Handles: Amulet untap + mana, bounce triggers, Lotus sac, Saga tracking.
@@ -463,13 +483,17 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
         mana = 0
         if name in BOUNCE_LANDS or name == LOTUS or name == VESTIGE or name == ECHOING:
             mana = self._resolve_land_etb(name, gs)
-        elif name in ALWAYS_UNTAPPED:
+        elif name in ALWAYS_UNTAPPED and not enters_tapped:
             # Untapped lands: just tap for 1 mana
             self._add_land_mana(name, gs)
             mana = sum(LAND_MANA.get(name, {'C': 1}).values())
         elif self._untap_replacement_active():
             # Other tapped lands with engine: untap + tap
             mana = self._resolve_land_etb(name, gs)
+        elif enters_tapped:
+            # Put onto the battlefield tapped (Arboreal Grazer, Primeval Titan,
+            # Scapeshift) with no Amulet or Spelunking: no mana this turn.
+            land.tapped = True
         
         # Bounce trigger
         if name in BOUNCE_LANDS:
@@ -484,6 +508,15 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
         if name == SAGA:
             pass  # Chapter advancement handled in upkeep()
 
+        # Icetill Explorer: "Landfall - Whenever a land you control enters,
+        # mill a card."
+        if self._icetill_on_bf and gs.zones.library:
+            milled = gs.zones.library.pop(0)
+            gs.zones.graveyard.append(milled)
+            if milled.is_land():
+                self._track_land_to_gy(milled.name)
+            self._refresh_delirium(gs)
+
         gs._log(f"  Placed {name}: +{mana} mana")
         return mana
 
@@ -492,7 +525,8 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
         for i, c in enumerate(gs.zones.library):
             if c.name == name:
                 gs.zones.library.pop(i)
-                self._place_land_on_bf(c, gs, from_hand=False, give_haste=give_haste)
+                self._place_land_on_bf(c, gs, from_hand=False, give_haste=give_haste,
+                                       enters_tapped=True)
                 return True
         return False
 
@@ -776,6 +810,7 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
 
     def upkeep(self, gs: GameState):
         """Pay Summoner's Pact debt or lose. Advance Urza's Saga chapters."""
+        gs.resolved_by_pilot = RESOLVED_HERE
         # Pact debt
         if self._pact_owed and gs.turn > self._pact_turn_cast:
             # RULES: Pact creates a delayed trigger at beginning of upkeep.
@@ -804,21 +839,17 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                 if remaining <= 0:
                     self._pact_owed = False
                     gs._log("  Pact upkeep: paid {2}{G}{G}")
-                    # CRITICAL FIX: Reset pool and untap all lands after Pact payment.
-                    # The main phase will re-tap them for fresh mana.
-                    # Leaving lands tapped would rob the main phase of ALL mana.
-                    gs.mana_pool.W = gs.mana_pool.U = gs.mana_pool.B = 0
-                    gs.mana_pool.R = gs.mana_pool.G = gs.mana_pool.C = 0
-                    gs.mana_pool.flex = 0
-                    for c in gs.zones.battlefield:
-                        if c.is_land():
-                            c.tapped = False
+                    # The lands stay tapped and what is left in the pool is
+                    # this turn's mana. (This used to untap every land and
+                    # empty the pool, which made the Pact free.)
                 else:
+                    # "If you don't, you lose the game."
                     gs.damage_dealt = -999
-                    gs._log("  Pact upkeep: CANNOT PAY — loss!")
+                    gs._log("  Pact upkeep: CANNOT PAY — you lose the game")
             else:
-                gs.damage_dealt = -999  # loss
-                gs._log("  Pact upkeep: CANNOT PAY — loss!")
+                # "If you don't, you lose the game."
+                gs.damage_dealt = -999
+                gs._log("  Pact upkeep: CANNOT PAY — you lose the game")
                 return
 
         # Urza's Saga: advance chapter for each Saga on BF (per-card tracking)
@@ -832,7 +863,7 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                 self._resolve_saga_chapter3(gs)
                 # Saga sacrifices after Ch III
                 sid = id(saga)
-                gs.zones.battlefield = [c for c in gs.zones.battlefield if id(c) != sid]
+                gs.zones.battlefield[:] = [c for c in gs.zones.battlefield if id(c) != sid]
                 gs.zones.graveyard.append(saga)
                 self._track_card_to_gy("enchantment")
                 self._track_land_to_gy(SAGA)
@@ -959,6 +990,10 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                 if land:
                     self._place_land_on_bf(land, gs, from_hand=True)
                     # DON'T set gs.land_played — Spelunking ETB is separate from land drop
+                    # "If you put a Cave onto the battlefield this way, you gain 4 life."
+                    if "Cave" in (land.type_line or ""):
+                        gs.life += 4
+                        gs._log("  Spelunking: a Cave, gain 4 life")
                 return True
         return False
 
@@ -973,12 +1008,10 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                 # ETB: put a land
                 land = self._best_land_to_play(gs)
                 if land:
-                    # Grazer grants +1 land drop, then uses it immediately
-                    self._grant_land_drop()  # _max_land_drops += 1
-                    self._use_land_drop()    # _land_drops_used += 1
-                    self._place_land_on_bf(land, gs, from_hand=True)
-                    # Normal land drop still available: _has_land_drop() checks used < max
-                gs._log("  Grazer: 0/3 + extra land")
+                    # "put a land card from your hand onto the battlefield
+                    # tapped": not a land drop, and it enters tapped.
+                    self._place_land_on_bf(land, gs, from_hand=True, enters_tapped=True)
+                gs._log("  Grazer: 0/3, put a land onto the battlefield tapped")
                 return True
         return False
 
@@ -1190,6 +1223,18 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
     # SUMMONER'S PACT + GREEN SUN'S ZENITH
     # ══════════════════════════════════════════════════════════════════
 
+    def _board_pays_pact(self, gs: GameState, without=None) -> bool:
+        """Do the lands on the battlefield make {2}{G}{G}? Same numbers as
+        the payment in upkeep(): each land's LAND_MANA, four in total with
+        two green. `without`: a land about to leave."""
+        total = green = 0
+        for c in gs.zones.battlefield:
+            if c.is_land() and c is not without:
+                mana = LAND_MANA.get(c.name, {'C': 1})
+                total += sum(mana.values())
+                green += mana.get('G', 0)
+        return total >= 4 and green >= 2
+
     def _try_summoners_pact(self, gs: GameState) -> bool:
         """
         Summoner's Pact ({0}): instant, find green creature.
@@ -1202,28 +1247,14 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
         for c in list(gs.zones.hand):
             if c.name != PACT: continue
             # Safety check — Pact costs {2}{G}{G} next upkeep
-            bf_lands = [x for x in gs.zones.battlefield if x.is_land()]
-            g_sources = sum(1 for x in bf_lands if x.name in FOREST_TYPES
-                           or x.name in BOUNCE_LANDS or x.name == SHIFTING
-                           or x.name == LOTUS)
-            total_lands = len(bf_lands)
-            can_pay = total_lands >= 5 and g_sources >= 2
-            can_win = (self._titan_on_bf and self._titan_has_haste)
-            # PREDICTIVE: If pool >= 6 and G >= 2, we can Pact -> Titan immediately.
-            # Titan ETB fetches 2 lands. If haste, attack fetches 2 more.
-            # Predict whether those fetched lands give enough for next upkeep.
-            if gs.mana_pool.total() >= 6 and gs.mana_pool.G >= 2 and not self._titan_on_bf:
-                hanweir_avail = any(x.name == HANWEIR for x in gs.zones.library) or self._hanweir_on_bf
-                bounce_in_lib = sum(1 for x in gs.zones.library if x.name in BOUNCE_LANDS)
-                # Conservative estimate: Titan adds ~2 net permanent lands (bounces replace)
-                predicted_lands = total_lands + 2
-                if hanweir_avail:
-                    predicted_lands += 1  # attack trigger adds ~1 net permanent
-                predicted_g = g_sources + min(2, bounce_in_lib)
-                if predicted_lands >= 6 and predicted_g >= 2:
-                    can_win = True
-                    can_win = True
-            if not can_pay and not can_win:
+            # Only with the payment already on the battlefield: the lands in
+            # play must make {2}{G}{G}, counted the way upkeep() will count
+            # them. The pilot used to cast it on a forecast of the lands Titan
+            # would fetch, and lost a few games in a hundred to its own Pact.
+            can_pay = self._board_pays_pact(gs)
+            if not can_pay:
+                continue
+            if not self._free_spell_ok(gs):       # own Bauble would counter it
                 continue
 
             if gs.cast_spell(c):
@@ -1235,6 +1266,7 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                     found = next((x for x in gs.zones.library if x.name == target), None)
                     if found:
                         gs.zones.library.remove(found)
+                        random.shuffle(gs.zones.library)     # "...then shuffle."
                         gs.zones.hand.append(found)
                         gs._log(f"  Pact → {found.name}")
                         return True
@@ -1638,6 +1670,10 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
         Shift → 2xLotus + bounce + TWest → 9 mana → transmute → Pact → Analyst
         → sac Analyst → return all lands → massive mana → Titan → loop → WIN
         """
+        # Its kill lines cast Summoner's Pact for free; the Bauble goes first.
+        if (any(h.name == SCAPESHIFT for h in gs.zones.hand)
+                and not self._free_spell_ok(gs)):
+            return False
         for c in list(gs.zones.hand):
             if c.name != SCAPESHIFT: continue
             if not gs.mana_pool.can_cast(c.mana_cost, c.cmc): continue
@@ -1844,14 +1880,16 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
             # Even without Lotus: 3 bounces = 2+2+2 = 6 mana
             can_reach_6_naturally = (gs.mana_pool.total() + self._spawn_count >= 6)
             has_grazer_or_spelunk = any(h.name in {GRAZER, SPELUNKING} for h in gs.zones.hand)
-            if n_lands >= 2 and am >= 1 and has_titan_hand and not can_reach_6_naturally and not has_grazer_or_spelunk:
+            # Not with a Pact due: the ramp sacrifices the lands that pay for it.
+            if (n_lands >= 2 and am >= 1 and has_titan_hand and not can_reach_6_naturally
+                    and not has_grazer_or_spelunk and not self._pact_owed):
                 if gs.cast_spell(c):
                     gs._log(f"  Scapeshift ramp: sac {n_lands} lands for Titan mana")
                     sac_ids = {id(sl) for sl in bf_lands}
                     for sl in bf_lands:
                         gs.zones.graveyard.append(sl)
                         self._track_land_to_gy(sl.name)
-                    gs.zones.battlefield = [x for x in gs.zones.battlefield if id(x) not in sac_ids]
+                    gs.zones.battlefield[:] = [x for x in gs.zones.battlefield if id(x) not in sac_ids]
                     # Fetch Lotus + bounce for 6+ mana
                     self._skip_lotus_sac = True
                     fetched = 0
@@ -1886,7 +1924,7 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                         for sl in bf_lands:
                             gs.zones.graveyard.append(sl)
                             self._track_land_to_gy(sl.name)
-                        gs.zones.battlefield = [x for x in gs.zones.battlefield if id(x) not in sac_ids]
+                        gs.zones.battlefield[:] = [x for x in gs.zones.battlefield if id(x) not in sac_ids]
                         # Fetch Lotus + bounces for mana
                         self._skip_lotus_sac = True
                         fetched = 0
@@ -2056,6 +2094,15 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
             return True
         gs._log("  Transmute TWest: no Pact found")
         return False
+
+    def _free_spell_ok(self, gs: GameState) -> bool:
+        """Vexing Bauble: "Whenever a player casts a spell, if no mana was
+        spent to cast it, counter that spell." That includes this deck's own
+        Summoner's Pact. Sacrifice the Bauble first ({1}, {T}: draw a card);
+        if that cannot be paid, the free spell must not be cast."""
+        if not self._vexing_on_bf:
+            return True
+        return self._try_vexing_draw(gs)
 
     def _try_vexing_draw(self, gs: GameState) -> bool:
         """Vexing Bauble: {1}, {T}, sac → draw a card."""
@@ -2256,6 +2303,7 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
         15. Urza's Cave activation
         16. Vexing Bauble draw
         """
+        gs.resolved_by_pilot = RESOLVED_HERE
         actions = 0
         MAX_ACTIONS = 40
 
@@ -2399,7 +2447,7 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                     if self._try_transmute_tolaria(gs):
                         # Now find Analyst via Pact
                         pact_in_hand = next((h for h in gs.zones.hand if h.name == PACT), None)
-                        if pact_in_hand:
+                        if pact_in_hand and self._free_spell_ok(gs):
                             a = next((x for x in gs.zones.library if x.name == ANALYST), None)
                             if a:
                                 gs.zones.library.remove(a)
@@ -2549,6 +2597,7 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
         Titan attack trigger (if Titan attacked this turn without haste on ETB turn).
         Try any remaining spells.
         """
+        gs.resolved_by_pilot = RESOLVED_HERE
         # Titan attack trigger fires during combat for ALL attack turns
         # (both haste turn and subsequent turns)
         if self._titan_on_bf:
@@ -2594,7 +2643,7 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                 bf_lands = len([x for x in gs.zones.battlefield if x.is_land()])
                 if bf_lands >= 6:
                     titan_in_lib = next((x for x in gs.zones.library if x.name == TITAN), None)
-                    if titan_in_lib:
+                    if titan_in_lib and self._free_spell_ok(gs):
                         # Fire Pact
                         pact_card = next(h for h in gs.zones.hand if h.name == PACT)
                         gs.zones.hand.remove(pact_card)

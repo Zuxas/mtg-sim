@@ -54,21 +54,9 @@ fatty, gs = goryo(True, white_source=False)   # Ephemerate is not free
 assert any(c is fatty for c in gs.zones.exile) and any(c.name == G.EPHEMERATE for c in gs.zones.hand)
 
 # --- Cultivator Colossus -----------------------------------------------------
-from apl import amulet_titan_match as A
-
-def colossus(with_amulet):
-    apl = A.AmuletTitanMatchAPL()
-    gs = state()
-    forest = card("Forest", type_line="Basic Land - Forest")
-    gs.zones.hand.append(forest)
-    if with_amulet:
-        gs.zones.battlefield.append(card(A.AMULET, "{1}", 1, "Artifact"))
-    apl._trigger_creature_etb(gs, state(), card(A.COLOSSUS, "{4}{G}{G}{G}", 7, "Creature - Plant Beast"))
-    assert forest in gs.zones.battlefield
-    return forest
-
-assert colossus(False).tapped is True
-assert colossus(True).tapped is False
+# Was a check on the old Amulet match pilot's own Colossus code. That pilot is
+# gone: the match now runs apl/amulet_titan.py (see tests/test_sweep_regressions
+# and tests/test_amulet_match_single_etb).
 
 # --- Strix Serenade ----------------------------------------------------------
 import inspect

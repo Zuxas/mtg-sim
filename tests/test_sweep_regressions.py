@@ -126,12 +126,6 @@ def test_no_free_cast_pattern():
         for i, line in enumerate(open(path, encoding="utf-8"), 1):
             if pat.search(line):
                 bad.append(f"{path}:{i}")
-    # One site is left on purpose: the Solitude hardcast in the Jeskai Blink
-    # pilot. The Oracle gate's model returns an empty answer for Solitude in
-    # that file every time, so a PR that touches those lines cannot pass it.
-    # Fix it when the verifier can answer; nothing else may be added here.
-    bad = [b for b in bad if not b.startswith("apl/jeskai_blink_match.py:")] + \
-          [b for b in bad if b.startswith("apl/jeskai_blink_match.py:")][1:]
     assert not bad, f"spell cast without paying when can_pay() is false: {bad}"
 
 

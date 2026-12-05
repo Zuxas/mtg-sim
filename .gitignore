@@ -83,3 +83,4 @@ Thumbs.db
 
 # Generated plot outputs
 reports/*.png
+_harness/

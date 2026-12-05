@@ -163,6 +163,19 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      # The verifier comes from claude-harness main, checked out fresh, not from
+      # a working checkout on the runner: that one sat on an old branch with
+      # local edits, so verifier fixes merged to main never reached the gate.
+      - uses: actions/checkout@v5
+        with:
+          repository: Zuxas/claude-harness
+          ref: main
+          path: _harness
+      # The verifier reads card text from this checkout (SIM_ROOT below).
+      # Skips when the runner's copy is under 7 days old.
+      - name: Fetch or refresh Scryfall bulk data
+        shell: bash
+        run: bash scripts/fetch_scryfall_bulk.sh
       - name: Identify changed pilot files
         id: changed
         shell: bash
@@ -186,7 +199,9 @@ jobs:
         if: steps.changed.outputs.files != ''
         shell: bash
         env:
-          HARNESS_ROOT: ${{ vars.HARNESS_ROOT || 'E:/vscode ai project/harness' }}
+          HARNESS_ROOT: ${{ github.workspace }}/_harness
+          # Card text and engine handlers come from the pull request's checkout.
+          SIM_ROOT: ${{ github.workspace }}
           # Windows defaults stdout to cp1252; Gemma's verdicts contain arrows and
           # minus signs, and the verifier died printing them mid-file.
           PYTHONIOENCODING: utf-8

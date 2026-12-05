@@ -163,6 +163,21 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      # The verifier comes from claude-harness, checked out fresh, not from
+      # a working checkout on the runner: that one sat on an old branch with
+      # local edits, so verifier fixes merged to main never reached the gate.
+      - uses: actions/checkout@v5
+        with:
+          repository: Zuxas/claude-harness
+          # A reviewed commit, not a moving branch, so a gate result can be
+          # reproduced. To take a newer verifier, change this SHA in a PR.
+          ref: a822c49558c1c6790b0fe8fab3a9f4a5bd5f4969
+          path: _harness
+      # The verifier reads card text from this checkout (SIM_ROOT below).
+      # Skips when the runner's copy is under 7 days old.
+      - name: Fetch or refresh Scryfall bulk data
+        shell: bash
+        run: bash scripts/fetch_scryfall_bulk.sh
       - name: Identify changed pilot files
         id: changed
         shell: bash
@@ -186,7 +201,9 @@ jobs:
         if: steps.changed.outputs.files != ''
         shell: bash
         env:
-          HARNESS_ROOT: ${{ vars.HARNESS_ROOT || 'E:/vscode ai project/harness' }}
+          HARNESS_ROOT: ${{ github.workspace }}/_harness
+          # Card text and engine handlers come from the pull request's checkout.
+          SIM_ROOT: ${{ github.workspace }}
           # Windows defaults stdout to cp1252; Gemma's verdicts contain arrows and
           # minus signs, and the verifier died printing them mid-file.
           PYTHONIOENCODING: utf-8
@@ -194,6 +211,17 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           PASS=0; DISCREPANCY=0; VERIFIER_ERROR=0; UNVERIFIED=0; UNVERIFIED_ANY=0
+          echo "verifier: claude-harness $(git -C "$HARNESS_ROOT" rev-parse HEAD)"
+          echo "head:     mtg-sim $(git rev-parse HEAD)"
+          echo "base:     mtg-sim $BASE_SHA"
+          # The base side is verified against the base engine: its own
+          # checkout, with the card data copied in (it is not tracked).
+          BASE_TREE="$RUNNER_TEMP/oracle_base_tree"
+          git worktree remove --force "$BASE_TREE" 2>/dev/null || true
+          rm -rf "$BASE_TREE"; git worktree prune
+          git worktree add --detach "$BASE_TREE" "$BASE_SHA" > /dev/null
+          mkdir -p "$BASE_TREE/data/rules_reference"
+          cp data/rules_reference/*.json "$BASE_TREE/data/rules_reference/"
           # File names come from the PR: read them from the environment, never
           # paste them into the script text (a crafted name would run as shell).
           for f in $CHANGED_FILES; do
@@ -217,10 +245,8 @@ jobs:
             # base branch, and count a card only if it passes there and fails
             # here. An absolute verdict drifts with every model update; the
             # difference between two runs of the same model does not.
-            base_copy="$RUNNER_TEMP/oracle_base/$f"
-            mkdir -p "$(dirname "$base_copy")"
-            if git show "$BASE_SHA:$f" > "$base_copy" 2>/dev/null; then
-              python "$HARNESS_ROOT/scripts/verify_oracle.py" --batch "$base_copy" > "$RUNNER_TEMP/oracle_base.out" 2>&1 || true
+            if [ -f "$BASE_TREE/$f" ]; then
+              SIM_ROOT="$BASE_TREE" python "$HARNESS_ROOT/scripts/verify_oracle.py" --batch "$BASE_TREE/$f" > "$RUNNER_TEMP/oracle_base.out" 2>&1 || true
             else
               : > "$RUNNER_TEMP/oracle_base.out"      # new file: every failing card is new
             fi

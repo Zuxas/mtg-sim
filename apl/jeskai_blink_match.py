@@ -650,8 +650,8 @@ class JeskaiBlinkMatchAPL(MatchAPL):
                 if c.name == SOLITUDE:
                     opp_cr = [x for x in opponent.zones.battlefield
                              if not x.is_land() and x.has(Tag.CREATURE)]
-                    if opp_cr:
-                        gs.mana_pool.pay("{3}{W}{W}", 5) if gs.mana_pool.can_pay("{3}{W}{W}", 5) else None
+                    if opp_cr and gs.mana_pool.can_pay("{3}{W}{W}", 5):
+                        gs.mana_pool.pay("{3}{W}{W}", 5)
                         gs.zones.hand.remove(c)
                         gs.zones.battlefield.append(c)
                         c.turn_entered = gs.turn; c.summoning_sickness = True

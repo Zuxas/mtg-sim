@@ -1338,6 +1338,12 @@ class GameState:
     # APL-facing actions
     # -----------------------------------------------------------------------
 
+    # Card names whose enters and resolution effects the pilot carries out
+    # itself. The engine handler for a card listed here is not run, so the
+    # effect does not happen twice (the Amulet Titan pilot resolved its cards
+    # by hand AND the handlers ran: Arboreal Grazer put in two lands).
+    resolved_by_pilot = frozenset()
+
     def can_pay_mana(self, mana_cost: str, cmc: float) -> bool:
         """Can this player pay the cost right now? Unlike mana_pool.can_cast,
         this knows the life total, so a Phyrexian pip cannot be paid with life
@@ -1980,7 +1986,8 @@ class GameState:
             # Class on-cast triggers (Artist's Talent, Stormchaser's).
             from engine.card_effects import on_spell_resolve
             from engine.classes import class_on_spell_cast
-            on_spell_resolve(self, card)
+            if card.name not in self.resolved_by_pilot:
+                on_spell_resolve(self, card)
             class_on_spell_cast(card, self)
         else:
             self.zones.play_from_hand(card)
@@ -2192,7 +2199,8 @@ class GameState:
 
         # Per-card ETB dispatch (covers unique cards without hard-coded
         # branches in game_state).
-        on_etb(self, entered)
+        if n not in self.resolved_by_pilot:
+            on_etb(self, entered)
 
         # Phantasmal Image: copy the highest-power creature in play
         if n == "Phantasmal Image":

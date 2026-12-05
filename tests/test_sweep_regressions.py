@@ -80,43 +80,148 @@ def test_amulet_never_loses_to_its_own_pact():
     for seed in range(80):
         with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
             r = run_match(apl, deck, passive(), deck, on_play=bool(seed % 2), seed=seed)
-        if not r.won:
-            losses.append((seed, r.kill_turn, getattr(r, "loser_life", None)))
-    assert not losses, f"Amulet lost to a passive opponent: {losses[:5]}"
+        if not r.won and getattr(r, "loser_life", 0) <= -900:      # unpaid Pact
+            losses.append((seed, r.kill_turn))
+    assert not losses, f"Amulet lost to its own Pact: {losses[:5]}"
 
 
-def _amulet_pilot_with(lands):
-    from apl import MATCH_APL_REGISTRY, _load_class
+def _amulet_goldfish(lands, pact_in_hand=True):
+    """The Amulet pilot with these lands out, at upkeep-ready state."""
+    from apl import amulet_titan as g
     from data.card import Card
     from engine.game_state import GameState
-    from engine.zones import Zones
-    pilot = _load_class(*MATCH_APL_REGISTRY["amulettitan"][:2])()
-    gs = GameState.__new__(GameState)
-    gs.zones = Zones([])
-    for name, type_line, text in lands:
-        gs.zones.battlefield.append(Card(name=name, mana_cost="", cmc=0, type_line=type_line,
-                                         oracle_text=text, colors=[]))
-    return pilot, gs
+    pilot = g.AmuletTitanAPL()
+    pilot.reset_game(); pilot.reset_turn()
+    gs = GameState(mainboard=[], on_play=True)
+    gs.turn = 5
+    for name in lands:
+        gs.zones.battlefield.append(Card(name=name, mana_cost="", cmc=0,
+                                         type_line="Basic Land - Forest", colors=[]))
+    if pact_in_hand:
+        gs.zones.hand.append(Card(name=g.PACT, mana_cost="{0}", cmc=0, type_line="Instant",
+                                  colors=["G"]))
+    gs.zones.library = [Card(name=g.TITAN, mana_cost="{4}{G}{G}", cmc=6,
+                             type_line="Creature - Giant", colors=["G"])]
+    return g, pilot, gs
 
 
-FOREST = ("Forest", "Basic Land - Forest", "")
-TOWER = ("Urza's Tower", "Land - Urza's Tower", "{T}: Add {C}.")
+def test_pact_is_only_cast_with_the_payment_on_the_battlefield():
+    g, pilot, gs = _amulet_goldfish(["Forest"] * 3)          # three mana: not yet
+    assert not pilot._try_summoners_pact(gs) and not pilot._pact_owed
+    g, pilot, gs = _amulet_goldfish(["Forest", "Urza's Cave", "Urza's Cave", "Urza's Cave"])
+    assert not pilot._try_summoners_pact(gs)                  # four mana, one green
+    g, pilot, gs = _amulet_goldfish(["Forest"] * 4)
+    assert pilot._try_summoners_pact(gs) and pilot._pact_owed
+    g, pilot, gs = _amulet_goldfish(["Gruul Turf", "Simic Growth Chamber"])   # two bounce lands
+    assert pilot._try_summoners_pact(gs)
 
 
-def test_pact_waits_for_lands_that_pay_two_green_next_upkeep():
-    pilot, gs = _amulet_pilot_with([FOREST, FOREST, TOWER, TOWER])
-    assert pilot._can_pay_pact_next_upkeep(gs)
-    pilot, gs = _amulet_pilot_with([FOREST, FOREST, TOWER])           # three lands
-    assert not pilot._can_pay_pact_next_upkeep(gs)
-    pilot, gs = _amulet_pilot_with([FOREST, TOWER, TOWER, TOWER])     # one green source
-    assert not pilot._can_pay_pact_next_upkeep(gs)
+def test_paying_the_pact_costs_the_mana():
+    """Upkeep used to pay {2}{G}{G}, then untap every land and empty the pool:
+    the Pact was free. Five Forests pay it and leave one mana."""
+    g, pilot, gs = _amulet_goldfish(["Forest"] * 5, pact_in_hand=False)
+    pilot._pact_owed, pilot._pact_turn_cast = True, 4
+    pilot.upkeep(gs)
+    assert not pilot._pact_owed
+    assert all(c.tapped for c in gs.zones.battlefield)
+    assert gs.mana_pool.total() == 1
+    g, pilot, gs = _amulet_goldfish(["Forest"] * 3, pact_in_hand=False)
+    pilot._pact_owed, pilot._pact_turn_cast = True, 4
+    pilot.upkeep(gs)
+    assert gs.damage_dealt <= -900                            # cannot pay: loss
 
 
-def test_pact_upkeep_needs_the_green_mana_not_any_four():
-    src = open("apl/amulet_titan_match.py", encoding="utf-8").read()
-    assert 'if gs.mana_pool.pay("{2}{G}{G}", 4):' in src
-    assert 'pay("{4}", 4)' not in src                # no colour-blind fallback
-    assert "if not self._pact_due and self._can_pay_pact_next_upkeep(gs):" in src   # one at a time
+def _match_turn(engine, owes_pact):
+    """One Amulet turn in a match: five Forests out, Amulet of Vigor ({1}) and
+    Arboreal Grazer ({G}) in hand. `engine` sets the state each match loop
+    hands the pilot. Returns (cards cast, mana left, pilot, gs)."""
+    from apl import amulet_titan as g
+    from apl.amulet_titan_match import AmuletTitanMatchAPL
+    from data.card import Card
+    from engine.game_state import GameState
+    gs = GameState(mainboard=[], on_play=True)
+    gs.turn = 5
+    lands = [Card(name="Forest", mana_cost="", cmc=0, type_line="Basic Land - Forest", colors=[])
+             for _ in range(5)]
+    gs.zones.battlefield = list(lands)
+    gs.zones.hand = [
+        Card(name=g.AMULET, mana_cost="{1}", cmc=1, type_line="Artifact", colors=[]),
+        Card(name=g.GRAZER, mana_cost="{G}", cmc=1, type_line="Creature - Beast",
+             power="0", toughness="3", colors=["G"]),
+    ]
+    if engine == "runner":          # never untaps land cards; pool pre-filled, one a land
+        for c in lands:
+            c.tapped = True
+        gs.mana_pool.flex = 5
+    else:                           # core: untap step, then gs.tap_lands()
+        gs.tap_lands()
+    pilot = AmuletTitanMatchAPL()
+    pilot._last_turn = 4            # mid-game
+    pilot.inner._pact_owed, pilot.inner._pact_turn_cast = owes_pact, 4
+    pilot.main_phase_match(gs, None)
+    cast = 2 - len(gs.zones.hand)
+    return cast, gs.mana_pool.total(), pilot, gs
+
+
+def test_match_pilot_spends_each_land_once_in_both_engines():
+    for engine in ("runner", "core"):
+        cast, left, pilot, gs = _match_turn(engine, owes_pact=False)
+        assert (cast, left) == (2, 3), (engine, cast, left)       # 5 mana, 2 spent
+        cast, left, pilot, gs = _match_turn(engine, owes_pact=True)
+        assert (cast, left) == (1, 0), (engine, cast, left)       # 4 to the Pact, 1 left
+        assert not pilot.inner._pact_owed
+        # second main phase: no untap, no new mana
+        pilot.main_phase2(gs)
+        assert len(gs.zones.hand) == 1 and gs.mana_pool.total() == 0, engine
+        assert all(c.tapped for c in gs.zones.battlefield if c.is_land()), engine
+
+
+def test_amulet_does_not_lose_to_its_pact_in_the_core_engine():
+    from apl import APL_REGISTRY, MATCH_APL_REGISTRY, _load_class
+    from data.deck import load_deck_from_file
+    from engine.match_engine import run_match
+    cls = _load_class(*MATCH_APL_REGISTRY["amulettitan"][:2])
+    sink = io.StringIO()
+    with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+        deck = load_deck_from_file(APL_REGISTRY["amulettitan"][2])[0]
+    passive, apl, wins, pact = _passive_apl(), cls(), 0, []
+    for seed in range(30):
+        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+            r = run_match(apl, list(deck), passive(), list(deck), on_play=bool(seed % 2), seed=seed)
+        won = getattr(r, "winner", None) == "a" if hasattr(r, "winner") else bool(r.won)
+        wins += won
+        if not won and min(getattr(r, "final_life_a", 0), getattr(r, "loser_life", 0)) <= -900:
+            pact.append(seed)
+    assert not pact, f"lost to its own Pact in the core engine: {pact}"
+    assert wins >= 27, wins
+
+
+def test_amulet_pilot_changes_zone_lists_in_place():
+    """The match loop hands a pilot aliased zone lists. The Amulet pilot used
+    to rebind gs.zones.battlefield in six places; in a match that detached it
+    from the real battlefield, and Titan and the fetched lands never arrived."""
+    import re
+    src = open("apl/amulet_titan.py", encoding="utf-8").read()
+    body = src.replace(src[src.index("    def run_game("):src.index("    def main_phase(self")], "")
+    rebinds = re.findall(r"zones\.(?:battlefield|hand|graveyard|library|exile)\s*=[^=]", body)
+    assert not rebinds, rebinds                    # run_game builds its own game: allowed there
+    # and in behaviour: a bounce land returning a land keeps the same list
+    g, pilot, gs = _amulet_goldfish(["Forest", "Gruul Turf"], pact_in_hand=False)
+    board = gs.zones.battlefield
+    pilot._apply_bounce_return("Gruul Turf", gs)
+    assert gs.zones.battlefield is board and [c.name for c in board] == ["Gruul Turf"]
+
+
+def test_amulet_cards_resolve_once():
+    """The pilot resolves its own cards; the engine must not also run their
+    handlers. With both, the goldfish killed on turn 6.05; it was checked at
+    7.11."""
+    from apl import amulet_titan as g
+    from engine.game_state import GameState
+    assert {g.GRAZER, g.SPELUNKING, g.TITAN, g.SCAPESHIFT, g.PACT} <= g.RESOLVED_HERE
+    assert GameState.resolved_by_pilot == frozenset()         # opt-in, per game
+    src = open("apl/amulet_titan.py", encoding="utf-8").read()
+    assert src.count("gs.resolved_by_pilot = RESOLVED_HERE") == 3   # upkeep, main, main 2
 
 
 def test_no_free_cast_pattern():

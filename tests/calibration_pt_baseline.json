@@ -14,11 +14,11 @@
   "sim_match": 2.3
  },
  "Izzet Prowess vs Izzet Spellementals": {
-  "gap": 42.2,
+  "gap": 41.9,
   "pt_match": 44.62,
   "real_n": 65,
-  "sim_game": 77.2,
-  "sim_match": 86.8
+  "sim_game": 77.0,
+  "sim_match": 86.6
  },
  "Izzet Prowess vs Mono-Green Landfall": {
   "gap": 34.8,
@@ -35,10 +35,10 @@
   "sim_match": 83.2
  },
  "Izzet Spellementals vs Mono-Green Landfall": {
-  "gap": -6.4,
+  "gap": -3.9,
   "pt_match": 39.47,
   "real_n": 38,
-  "sim_game": 38.5,
-  "sim_match": 33.1
+  "sim_game": 40.2,
+  "sim_match": 35.6
  }
 }

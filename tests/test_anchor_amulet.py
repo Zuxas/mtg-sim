@@ -6,9 +6,11 @@ goldfish sim), and asserts the pipeline scores a KNOWN-GOOD deck as good: not
 "ass", and with a kill band that overlaps the measured `amulet` clock in
 sim_bridge.ARCHETYPE_CLOCKS.
 
-Requires the oracle DB; skips cleanly (exit 0) when it is absent so it is safe
-in a data-less container. This is the end-to-end guard that the whole pipeline
-rates a real competitive deck as competitive.
+Requires the oracle DB AND an ANTHROPIC_API_KEY; skips cleanly (exit 0) when
+either is absent so it is safe in a data-less or keyless container (without a
+key the pipeline falls back to GenericAPL, which cannot score any deck well, so
+the assertion would be meaningless). This is the end-to-end guard that the whole
+pipeline rates a real competitive deck as competitive.
 
 Run: python tests/test_anchor_amulet.py
 """
@@ -34,6 +36,15 @@ def main():
     if not os.path.exists(ORACLE_PATH):
         print("SKIP: oracle DB not present; anchor test requires real card data.")
         print("      Run scripts/fetch_scryfall_bulk.sh in a networked environment.")
+        return 0
+
+    from apl.auto_apl import _get_api_token
+
+    try:
+        _get_api_token()
+    except RuntimeError:
+        print("SKIP: no ANTHROPIC_API_KEY; pipeline falls back to GenericAPL,")
+        print("      which cannot produce a competitive APL, so the anchor is moot.")
         return 0
 
     failures = []

@@ -2,6 +2,7 @@
 // Event: MTGO Modern Challenge 64 #12840702
 // Source: mtg_meta.db deck_id=133116 pulled 2026-04-30
 // Main: 60 | Sideboard: 14
+// audit:custom_variant - faithful copy of the registered MTGO Challenge list, which ran a legal 14-card sideboard (0-15).
 
 4 Consult the Star Charts
 4 Flooded Strand

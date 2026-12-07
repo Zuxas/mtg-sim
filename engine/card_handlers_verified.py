@@ -953,16 +953,6 @@ def _cecil_etb(gs, card):
     _tinybones_legendary_trigger(gs)
 
 
-def _abrupt_inquiry_etb(gs, card):
-    """Abrupt Inquiry — {1}{U} Creature 2/2 Shapeshifter.
-    '{1}: This card's name becomes the card name of your choice.
-     Activate anywhere, anytime.'
-
-    Pure body — name-change ability has no mechanical effect in our
-    engine unless we later model 'legendary rule' / 'protection'."""
-    gs._log("  Abrupt Inquiry: 2/2 shapeshifter")
-
-
 def _awaken_honored_dead_etb(gs, card):
     """Awaken the Honored Dead — {B}{G}{U} Saga.
     'I — Destroy target nonland permanent.
@@ -2278,15 +2268,6 @@ _ETB_HANDLERS.update({
 # ITERATION 7 — batch K-M
 # ═══════════════════════════════════════════════════════════════════
 
-def _kavaero_etb(gs, card):
-    """Kavaero, Mind-Bitten — {1}{U} 2/2 Shapeshifter.
-    '{1}: This card's name becomes the card name of your choice.
-     Activate anywhere, anytime.'
-
-    ETB: body only. Name-change has no mechanical effect here."""
-    gs._log("  Kavaero, Mind-Bitten: 2/2 shapeshifter")
-
-
 def _keen_eyed_curator_etb(gs, card):
     """Keen-Eyed Curator — {G}{G} 2/2 Raccoon Scout.
     'As long as there are 4+ card types among cards exiled with
@@ -2483,7 +2464,6 @@ _SPELL_HANDLERS.update({
 })
 
 _ETB_HANDLERS.update({
-    "Kavaero, Mind-Bitten":       _kavaero_etb,
     "Keen-Eyed Curator":          _keen_eyed_curator_etb,
     "Kellan, Planar Trailblazer": _kellan_planar_trailblazer_etb,
     "Kutzil's Flanker":           _kutzils_flanker_etb,
@@ -4019,12 +3999,6 @@ _ETB_HANDLERS.update({
 # ITERATION 13 — FINAL batch for matrix: T-Z
 # ═══════════════════════════════════════════════════════════════════
 
-def _surgical_suite_variant_etb(gs, card):
-    """Same as _surgical_suite_etb — handles the alternate name
-    'Surgical Suite / Hospital Room' with slash separator."""
-    _surgical_suite_etb(gs, card)
-
-
 def _tishanas_tidebinder_etb(gs, card):
     """Tishana's Tidebinder — {2}{U} Flash 3/2 Merfolk Wizard.
     'Flash.
@@ -4522,11 +4496,9 @@ _SPELL_HANDLERS.update({
 })
 
 _ETB_HANDLERS.update({
-    "Surgical Suite / Hospital Room": _surgical_suite_variant_etb,
     "Tishana's Tidebinder":         _tishanas_tidebinder_etb,
     "Tokka & Rahzar, Terrible Twos": _tokka_rahzar_etb,
     "Torpor Orb":                   _torpor_orb_etb,
-    "Unholy Annex / Ritual Chamber": _unholy_annex_etb,
     "Unholy Annex":                 _unholy_annex_etb,
     "Up the Beanstalk":             _up_the_beanstalk_etb,
     "Ureni, the Song Unending":     _ureni_etb,
@@ -4715,12 +4687,6 @@ def _aclazotz_etb(gs, card):
     gs._log("  Aclazotz: 4/4 flying lifelink (attack triggers not wired)")
 
 
-def _ademi_etb(gs, card):
-    """Ademi of the Silkchutes — {1}{U} 2/2 Shapeshifter.
-    '{1}: Name-change ability.'"""
-    gs._log("  Ademi of the Silkchutes: 2/2 shapeshifter")
-
-
 def _aether_spellbomb_etb(gs, card):
     """Aether Spellbomb — {1} Artifact.
     '{U}, Sac: Bounce target creature.
@@ -4779,7 +4745,6 @@ _ETB_HANDLERS.update({
     "Absolute Virtue":             _absolute_virtue_etb,
     "Accursed Marauder":           _accursed_marauder_etb,
     "Aclazotz, Deepest Betrayal":  _aclazotz_etb,
-    "Ademi of the Silkchutes":     _ademi_etb,
     "Aether Spellbomb":            _aether_spellbomb_etb,
     "Aftermath Analyst":           _aftermath_analyst_etb,
     "Agent Bishop, Man in Black":  _agent_bishop_etb,
@@ -5335,11 +5300,6 @@ def _astelli_reclaimer_etb(gs, card):
         gs._log("  Astelli Reclaimer: 3/4 flying (no GY target)")
 
 
-def _astral_titan_etb(gs, card):
-    """Astral Titan — {1}{U} 2/2 Shapeshifter with name-change."""
-    gs._log("  Astral Titan: 2/2 shapeshifter")
-
-
 # Update installation
 _SPELL_HANDLERS.update({
     "Anticipate":          _anticipate_spell,
@@ -5364,7 +5324,6 @@ _ETB_HANDLERS.update({
     "Ashiok, Dream Render":      _ashiok_dream_render_etb,
     "Ashling, Rekindled":        _ashling_rekindled_etb,
     "Astelli Reclaimer":         _astelli_reclaimer_etb,
-    "Astral Titan":              _astral_titan_etb,
 })
 
 
@@ -5612,11 +5571,6 @@ def _battle_menu_spell(gs, card):
     gs._log("  Battle Menu (Attack): +1 2/2 Knight token")
 
 
-def _battle_at_big_bridge_etb(gs, card):
-    """Battle at the Big Bridge — {1}{U} Shapeshifter."""
-    gs._log("  Battle at the Big Bridge: 2/2 shapeshifter")
-
-
 def _beast_within_spell(gs, card):
     """Beast Within — {2}{G} Instant.
     'Destroy target permanent. Its controller creates a 3/3 Beast.'"""
@@ -5665,11 +5619,6 @@ def _bedeck_bedazzle_spell(gs, card):
     gs._log(f"  Bedeck: +3/-3 kills {t.name}")
 
 
-def _belion_parched_etb(gs, card):
-    """Belion, the Parched — {1}{U} 2/2 Shapeshifter."""
-    gs._log("  Belion, the Parched: 2/2 shapeshifter")
-
-
 def _beseech_the_mirror_spell(gs, card):
     """Beseech the Mirror — {1}{B}{B}{B} Sorcery.
     'Bargain. Search library for a card, exile face down. If
@@ -5701,7 +5650,6 @@ _SPELL_HANDLERS.update({
     "Baleful Mastery":      _baleful_mastery_spell,
     "Battle Menu":          _battle_menu_spell,
     "Beast Within":         _beast_within_spell,
-    "Bedeck / Bedazzle":    _bedeck_bedazzle_spell,
     "Bedeck // Bedazzle":   _bedeck_bedazzle_spell,
     "Beseech the Mirror":   _beseech_the_mirror_spell,
 })
@@ -5718,8 +5666,6 @@ _ETB_HANDLERS.update({
     "Balustrade Wurm":           _balustrade_wurm_etb,
     "Basking Broodscale":        _basking_broodscale_etb,
     "Batterskull":               _batterskull_etb,
-    "Battle at the Big Bridge":  _battle_at_big_bridge_etb,
-    "Belion, the Parched":       _belion_parched_etb,
 })
 
 
@@ -6578,7 +6524,6 @@ _SPELL_HANDLERS.update({
     "Cache Grab":           _cache_grab_spell,
     "Caustic Exhale":       _caustic_exhale_spell,
     "Cease // Desist":      _cease_desist_spell,
-    "Cease / Desist":       _cease_desist_spell,
     "Celestial Purge":      _celestial_purge_spell,
     "Celestial Reunion":    _celestial_reunion_spell,
 })
@@ -7480,11 +7425,6 @@ def _destroy_evil_spell(gs, card):
         gs._log(f"  Destroy Evil: destroy {t.name}")
 
 
-def _detect_intrusion_etb(gs, card):
-    """Detect Intrusion — {1}{U} 2/2 Shapeshifter (name-change)."""
-    gs._log("  Detect Intrusion: 2/2 shapeshifter")
-
-
 def _detectives_phoenix_etb(gs, card):
     """Detective's Phoenix — {2}{R} 3/3 Phoenix.
     'Bestow—{R}, collect evidence 6. Flying, haste.
@@ -7676,7 +7616,6 @@ _SPELL_HANDLERS.update({
 
 _ETB_HANDLERS.update({
     "Demon Wall":              _demon_wall_etb,
-    "Detect Intrusion":        _detect_intrusion_etb,
     "Detective's Phoenix":     _detectives_phoenix_etb,
     "Devourer of Destiny":     _devourer_of_destiny_etb,
     "Diamond Weapon":          _diamond_weapon_etb,
@@ -7685,7 +7624,7 @@ _ETB_HANDLERS.update({
     "Disruptor Flute":         _disruptor_flute_etb,
     "Doc Aurlock, Grizzled Genius": _doc_aurlock_etb,
     "Does Machines":           _does_machines_etb,
-    "Dollmaker's Shop / Porcelain Gallery": _dollmakers_shop_etb,
+    "Dollmaker's Shop // Porcelain Gallery": _dollmakers_shop_etb,
     "Dollmaker's Shop":        _dollmakers_shop_etb,
 })
 
@@ -9589,11 +9528,6 @@ def _glistener_elf_etb(gs, card):
     gs._log("  Glistener Elf: 1/1 infect")
 
 
-def _glittering_caves_etb(gs, card):
-    """Glittering Caves of Aglarond — {1}{U} Shapeshifter."""
-    gs._log("  Glittering Caves of Aglarond: 2/2 shapeshifter")
-
-
 def _go_ninja_go_spell(gs, card):
     """Go Ninja Go — {R}{W} Sorcery.
     'Choose one or both: flicker target creature; deal damage =
@@ -9692,7 +9626,6 @@ _ETB_HANDLERS.update({
     "Glasspool Mimic":            _glasspool_mimic_etb,
     "Glen Elendra Guardian":      _glen_elendra_guardian_etb,
     "Glistener Elf":              _glistener_elf_etb,
-    "Glittering Caves of Aglarond": _glittering_caves_etb,
     "Goblin Anarchomancer":       _goblin_anarchomancer_etb,
     "Goblin Bombardment":         _goblin_bombardment_etb,
     "Goblin Charbelcher":         _goblin_charbelcher_etb,
@@ -10951,11 +10884,6 @@ def _kraul_harpooner_etb(gs, card):
             gs._log(f"  Kraul Harpooner: fight kills {t.name}")
 
 
-def _kraza_etb(gs, card):
-    """Kraza, the Swarm as One — {1}{U} 2/2 Shapeshifter."""
-    gs._log("  Kraza: 2/2 shapeshifter")
-
-
 def _kroxa_etb(gs, card):
     """Kroxa, Titan of Death's Hunger — {B}{R} 6/6 Legendary Giant.
     'ETB: sac unless escaped.
@@ -11009,7 +10937,6 @@ _ETB_HANDLERS.update({
     "Krang & Shredder":          _krang_shredder_etb,
     "Krang, Master Mind":        _krang_master_mind_etb,
     "Kraul Harpooner":           _kraul_harpooner_etb,
-    "Kraza, the Swarm as One":   _kraza_etb,
     "Kroxa, Titan of Death's Hunger": _kroxa_etb,
     "Laelia, the Blade Reforged": _laelia_etb,
 })
@@ -11121,12 +11048,6 @@ def _lessons_from_life_spell(gs, card):
         land.turn_entered = gs.turn
         gs.mana_pool.flex += 1
     gs._log("  Lessons from Life: draw 3 + land ramp")
-
-
-def _leyline_weaver_etb(gs, card):
-    """Leyline Weaver — {3}{G} Enchantment.
-    'Upkeep: each player may +1/+1 counter on a creature of choice.'"""
-    gs._log("  Leyline Weaver: +1/+1 upkeep engine")
 
 
 def _leyline_of_sanctity_etb(gs, card):
@@ -11263,7 +11184,6 @@ _ETB_HANDLERS.update({
     "Legion Extruder":            _legion_extruder_etb,
     "Leonardo, Big Brother":      _leonardo_big_brother_etb,
     "Leonardo, Cutting Edge":     _leonardo_cutting_edge_etb,
-    "Leyline Weaver":             _leyline_weaver_etb,
     "Leyline of Sanctity":        _leyline_of_sanctity_etb,
     "Leyline of the Guildpact":   _leyline_of_guildpact_etb,
     "Lightstall Inquisitor":      _lightstall_inquisitor_etb,
@@ -12367,11 +12287,6 @@ def _nethergoyf_etb(gs, card):
     gs._log(f"  Nethergoyf: {p}/{p+1}")
 
 
-def _nia_skysail_etb(gs, card):
-    """Nia, Skysail Storyteller — {1}{U} 2/2 Shapeshifter."""
-    gs._log("  Nia, Skysail Storyteller: 2/2 shapeshifter")
-
-
 def _nihil_spellbomb_etb(gs, card):
     """Nihil Spellbomb — {1} Artifact.
     '{T}, sac: exile opp GY. Put-into-GY trigger: pay {B}, draw.'"""
@@ -12423,7 +12338,6 @@ _ETB_HANDLERS.update({
     "Narset, Parter of Veils":    _narset_etb,
     "Necrodominance":             _necrodominance_etb,
     "Nethergoyf":                 _nethergoyf_etb,
-    "Nia, Skysail Storyteller":   _nia_skysail_etb,
     "Nihil Spellbomb":            _nihil_spellbomb_etb,
     "Norin, Swift Survivalist":   _norin_swift_etb,
 })
@@ -12894,7 +12808,6 @@ _SPELL_HANDLERS.update({
 _ETB_HANDLERS.update({
     "Outland Liberator":           _outland_liberator_etb,
     "Ox of Agonas":                _ox_of_agonas_etb,
-    "Painter's Studio / Defaced Gallery": _painters_studio_etb,
     "Painter's Studio":            _painters_studio_etb,
     "Palantír of Orthanc":         _palantir_etb,
     "Patchwork Beastie":           _patchwork_beastie_etb,
@@ -13606,11 +13519,6 @@ def _razorgrass_ambush_spell(gs, card):
         gs._log(f"  Razorgrass Ambush: 3 dmg kills {t.name}")
 
 
-def _reality_fulcrum_etb(gs, card):
-    """Reality Fulcrum — {1}{U} 2/2 Shapeshifter."""
-    gs._log("  Reality Fulcrum: 2/2 shapeshifter")
-
-
 def _reckless_air_strike_spell(gs, card):
     """Reckless Air Strike — {R} Sorcery.
     'Choose: 3 dmg to flying creature, or destroy artifact.'"""
@@ -13693,7 +13601,6 @@ _ETB_HANDLERS.update({
     "Ratchet Bomb":              _ratchet_bomb_etb,
     "Raven Eagle":               _raven_eagle_etb,
     "Ravenous Robots":           _ravenous_robots_etb,
-    "Reality Fulcrum":           _reality_fulcrum_etb,
     "Reclamation Sage":          _reclamation_sage_etb,
     "Regal Bunnicorn":           _regal_bunnicorn_etb,
 })
@@ -13892,7 +13799,6 @@ _SPELL_HANDLERS.update({
     "Remand":                   _remand_spell,
     "Repeal":                   _repeal_spell,
     "Reprieve":                 _reprieve_spell,
-    "Repudiate / Replicate":    _repudiate_replicate_spell,
     "Repudiate // Replicate":   _repudiate_replicate_spell,
     "Repulsive Mutation":       _repulsive_mutation_spell,
     "Retraction Helix":         _retraction_helix_spell,
@@ -13902,13 +13808,11 @@ _SPELL_HANDLERS.update({
 _ETB_HANDLERS.update({
     "Relic of Progenitus":        _relic_of_progenitus_etb,
     "Repurposing Bay":            _repurposing_bay_etb,
-    "Restricted Office / Lecture Hall": _restricted_office_etb,
     "Restricted Office // Lecture Hall": _restricted_office_etb,
     "Restricted Office":          _restricted_office_etb,
     "Risen Reef":                 _risen_reef_etb,
     "Riverchurn Monument":        _riverchurn_monument_etb,
     "Roaming Throne":             _roaming_throne_etb,
-    "Roaring Furnace / Steaming Sauna": _roaring_furnace_etb,
     "Roaring Furnace // Steaming Sauna": _roaring_furnace_etb,
     "Roaring Furnace":            _roaring_furnace_etb,
     "Roiling Dragonstorm":        _roiling_dragonstorm_etb,
@@ -14156,7 +14060,6 @@ def _scale_up_spell(gs, card):
 
 # Update installation
 _SPELL_HANDLERS.update({
-    "Rough / Tumble":        _rough_tumble_spell,
     "Rough // Tumble":       _rough_tumble_spell,
     "Ruinous Rampage":       _ruinous_rampage_spell,
     "Rush of Dread":         _rush_of_dread_spell,
@@ -14296,22 +14199,6 @@ def _seal_of_fire_etb(gs, card):
     gs._log("  Seal of Fire: 2-dmg seal on board")
 
 
-def _search_for_frozen_esper_spell(gs, card):
-    """Search for the Frozen Esper — {1}{R} Instant.
-    'Sear deals 4 damage to target creature or PW.'"""
-    from data.card import Tag
-    from engine.match_state import safe_power, safe_toughness
-    opp = getattr(gs, "_match_opp", None)
-    if opp is None: return
-    targets = [c for c in opp.zones.battlefield
-               if c.has(Tag.CREATURE) and not c.is_land()
-               and safe_toughness(c) <= 4]
-    if targets:
-        t = max(targets, key=lambda c: safe_power(c))
-        leave_battlefield(opp, t)
-        gs._log(f"  Search for the Frozen Esper: 4 dmg kills {t.name}")
-
-
 def _searing_blaze_spell(gs, card):
     """Searing Blaze — {R}{R} Instant.
     '1 dmg to target player, 1 dmg to target creature.
@@ -14429,7 +14316,6 @@ _SPELL_HANDLERS.update({
     "Scapeshift":                 _scapeshift_spell,
     "Scout for Survivors":        _scout_for_survivors_spell,
     "Sea Gate Restoration":       _sea_gate_restoration_spell,
-    "Search for the Frozen Esper": _search_for_frozen_esper_spell,
     "Searing Blaze":              _searing_blaze_spell,
     "Searing Blood":              _searing_blood_spell,
     "Secret Identity":            _secret_identity_spell,
@@ -16301,7 +16187,6 @@ _SPELL_HANDLERS.update({
     "Wrath of the Skies":     _wrath_of_skies_spell,
     "Wrenn's Resolve":        _wrenns_resolve_spell,
     "Wear // Tear":           _wear_tear_spell,
-    "Wear / Tear":            _wear_tear_spell,
 })
 
 _ETB_HANDLERS.update({
@@ -16747,14 +16632,6 @@ def _monstrous_carabid_etb(gs, card):
     """Monstrous Carabid — {3}{B} 4/3 Insect.
     'Cycling {2}.'"""
     gs._log("  Monstrous Carabid: cycler body")
-
-
-def _kinetic_hellion_etb(gs, card):
-    """Kinetic Hellion — red aggressive body.
-    'ETB with +1/+1 counters. Haste, trample.'"""
-    card.counters = (card.counters or 0) + 2
-    card.tags.add(KWTag.HASTE)
-    gs._log("  Kinetic Hellion: 2 counters + haste")
 
 
 def _troll_khazad_etb(gs, card):
@@ -23849,12 +23726,6 @@ _ETB_HANDLERS.update({
 # STANDARD BATCH S17 — long-tail (25 cards, 2026-04-22)
 # ═══════════════════════════════════════════════════════════════════
 
-def _defiled_crypt_solo_etb(gs, card):
-    """Defiled Crypt / Cadaver Lab — appears in DB with slash-separator.
-    Oracle cache treats it as single-face; register both forms."""
-    gs._log("  Defiled Crypt / Cadaver Lab (slash form) ETB: MDFC tapped land")
-
-
 def _dawnsire_sunstar_etb(gs, card):
     """Dawnsire, Sunstar Dreadnought — {5} Legendary Artifact Spacecraft (20/20).
     'Station. Active at 20+ charge counters.'
@@ -24068,7 +23939,6 @@ _SPELL_HANDLERS.update({
     "Rankle's Prank":            _rankles_prank,
 })
 _ETB_HANDLERS.update({
-    "Defiled Crypt / Cadaver Lab": _defiled_crypt_solo_etb,
     "Dawnsire, Sunstar Dreadnought": _dawnsire_sunstar_etb,
     "Ghalta, Primal Hunger":     _ghalta_primal_hunger_etb,
     "Iron Spider, Stark Upgrade": _iron_spider_etb,
@@ -25063,10 +24933,36 @@ def _pumpkin_bombardment(gs, card):
     gs._log("  Pumpkin Bombardment: discard, 3 to face")
 
 
-def _push_pull_etb(gs, card):
-    """Push / Pull — MDFC or split card (oracle cache joined form).
-    Stub until oracle text is properly resolved."""
-    gs._log("  Push / Pull: stub (oracle cache joined form)")
+def _push_pull_spell(gs, card):
+    """Push // Pull — {1}{W/B} // {4}{B/R}{B/R} Sorcery // Sorcery.
+    'Push: Destroy target tapped creature.
+     Pull: Put up to two target creature cards from a single graveyard onto
+     the battlefield under your control. ...'
+
+    Push only: destroy the opponent's biggest tapped creature that Push can
+    target and destroy. The loader gives the card Push's cost
+    (data/deck.py SPLIT_CAST_COSTS). Pull is not modeled (no
+    reanimate-and-sacrifice-at-end-step plumbing)."""
+    from data.card import Tag
+    from engine.match_state import safe_power
+    from engine.keywords import KWTag, can_be_targeted_by
+    from types import SimpleNamespace
+    opp = getattr(gs, "_match_opp", None)
+    if opp is None:
+        return
+    # On the stack the spell is Push alone: a white and black sorcery. The
+    # joined card is B/R/W, so protection from red must not stop it.
+    push = SimpleNamespace(colors=["W", "B"], type_line="Sorcery")
+    targets = [c for c in opp.zones.battlefield
+               if c.has(Tag.CREATURE) and not c.is_land() and c.tapped
+               and KWTag.INDESTRUCTIBLE not in c.tags
+               and can_be_targeted_by(c, source=push, controller_is_opp=True)]
+    if not targets:
+        gs._log("  Push // Pull: no tapped creature")
+        return
+    t = max(targets, key=lambda c: safe_power(c))
+    leave_battlefield(opp, t)
+    gs._log(f"  Push // Pull: Push destroys {t.name}")
 
 
 def _radiant_lotus_etb(gs, card):
@@ -25081,6 +24977,7 @@ def _radiant_lotus_etb(gs, card):
 _SPELL_HANDLERS.update({
     "Nibelheim Aflame":          _nibelheim_aflame,
     "Pumpkin Bombardment":       _pumpkin_bombardment,
+    "Push // Pull":              _push_pull_spell,
 })
 _ETB_HANDLERS.update({
     "Lightning, Army of One":    _lightning_army_of_one_etb,
@@ -25090,7 +24987,7 @@ _ETB_HANDLERS.update({
     "March of the World Ooze":   _march_of_the_world_ooze_etb,
     "Market Gnome":              _market_gnome_etb,
     "Memory Guardian":           _memory_guardian_etb,
-    "Mirror Room / Fractured Realm": _mirror_room_etb,
+    "Mirror Room // Fractured Realm": _mirror_room_etb,
     "Mister Negative":           _mister_negative_etb,
     "Myojin of Night's Reach":   _myojin_nights_reach_etb,
     "Nesting Bot":               _nesting_bot_etb,
@@ -25104,7 +25001,6 @@ _ETB_HANDLERS.update({
     "Prideful Parent":           _prideful_parent_etb,
     "Prime Speaker Zegana":      _prime_speaker_zegana_etb,
     "Progenitus":                _progenitus_etb,
-    "Push / Pull":               _push_pull_etb,
     "Radiant Lotus":             _radiant_lotus_etb,
 })
 
@@ -25975,7 +25871,7 @@ def _consult_the_star_charts(gs, card):
 
 
 _SPELL_HANDLERS.update({
-    "Fire / Ice": _fire_ice_spell,
+    "Fire // Ice": _fire_ice_spell,
     "Consult the Star Charts": _consult_the_star_charts,
 })
 
@@ -26093,7 +25989,7 @@ def _dead_gone_spell(gs, card):
 
 
 _SPELL_HANDLERS.update({
-    "Dead / Gone": _dead_gone_spell,
+    "Dead // Gone": _dead_gone_spell,
 })
 
 
@@ -33577,11 +33473,6 @@ def _tidecaller_mentor_etb(gs, card):
     if gs.zones.library: gs.zones.hand.append(gs.zones.library.pop(0))
     gs._log("  Tidecaller Mentor ETB: menace + Threshold-ETB draw 1 proxy")
 
-def _heartfire_hero_etb(gs, card):
-    """Valiant: when targeted by your spell, put a +1/+1 counter on this. ETB proxy: +1/+1."""
-    card.counters = (card.counters or 0) + 1
-    gs._log("  A-Heartfire Hero ETB: Valiant +1/+1 proxy")
-
 def _polliwallop_spell(gs, card):
     """Affinity for Frogs. 'Target creature gets -X/-X where X = Frogs you control.'
     Model: -3/-3 to opp's best creature (assume 3 Frogs)."""
@@ -37545,7 +37436,6 @@ _ETB_HANDLERS.update({
     "Treeguard Duo":               _treeguard_duo_etb,
     "The Infamous Cruelclaw":      _infamous_cruelclaw_etb,
     "Tidecaller Mentor":           _tidecaller_mentor_etb,
-    "A-Heartfire Hero":            _heartfire_hero_etb,
     "Seedglaive Mentor":           _seedglaive_mentor_etb,
     "Brazen Collector":            _brazen_collector_etb,
     "Moonstone Harbinger":         _moonstone_harbinger_etb,
@@ -37679,7 +37569,6 @@ _ETB_HANDLERS.update({
     "Specimen Freighter":          _specimen_freighter_etb,
     # DSK ETB
     "Fear of Infinity":           _fear_of_infinity_etb,
-    "A-Leyline of Resonance":     _leyline_of_resonance_etb,
     "Savior of the Small":        _savior_small_etb,
     "Vile Mutilator":             _vile_mutilator_etb,
     "Stay Hidden, Stay Silent":   _stay_hidden_etb,

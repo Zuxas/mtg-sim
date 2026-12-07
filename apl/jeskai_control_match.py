@@ -18,6 +18,7 @@ from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
 from engine.match_state import safe_power, safe_toughness
+from engine.effect_primitives import can_target, removable, remove_permanent
 
 TEFERI      = "Teferi, Time Raveler"
 NARSET      = "Narset, Parter of Veils"
@@ -30,7 +31,10 @@ PRISMATIC   = "Prismatic Ending"
 FLAME_OF_ANOR = "Flame of Anor"
 WRATHS      = {VERDICT}
 COUNTERSPELLS = {FON, COUNTER}
-REMOVAL     = {PRISMATIC, FLAME_OF_ANOR}
+GALVANIC    = "Galvanic Discharge"
+REMOVAL     = {PRISMATIC, FLAME_OF_ANOR}   # step 3 (as at HEAD): cast at a legal, killable target
+# Galvanic waits for fill-curve (after Teferi/Narset), gated by the live target check.
+NEEDS_TARGET = {PRISMATIC, GALVANIC}   # can't be cast without one; Flame can still just draw 2
 
 # High-value combo targets to counter
 COMBO_TARGETS = {
@@ -79,24 +83,24 @@ class JeskaiControlMatchAPL(MatchAPL):
         opp_creatures = ([c for c in opponent.zones.battlefield
                           if not c.is_land() and c.has(Tag.CREATURE)]
                          if opponent else [])
-        opp_nonlands = ([c for c in opponent.zones.battlefield if not c.is_land()]
-                        if opponent else [])
 
+        # Verdict, Flame of Anor, Prismatic Ending and Teferi resolve through
+        # their engine handlers (cast_spell), which apply the removal rules.
+        # The pilot only decides whether to cast. (#198)
         # 1. Supreme Verdict — sweep when opp has 2+ creatures (T4+)
         if opponent and len(opp_creatures) >= 2 and gs.turn >= 4:
             for c in list(gs.zones.hand):
                 if c.name == VERDICT and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                     gs.cast_spell(c)
-                    for cr in list(opp_creatures):
-                        if cr in opponent.zones.battlefield:
-                            opponent.zones.battlefield.remove(cr)
-                            opponent.zones.graveyard.append(cr)
-                    gs._log(f"  Supreme Verdict: wiped {len(opp_creatures)} creatures")
                     break
 
         # 2. Solitude EVOKE — free exile of biggest threat (pitch white card)
-        if opponent and opp_creatures:
-            biggest = max(opp_creatures, key=lambda c: safe_power(c))
+        sol = next((x for x in gs.zones.hand if x.name == SOLITUDE), None)
+        targetable = ([c for c in opponent.zones.battlefield
+                       if not c.is_land() and c.has(Tag.CREATURE) and can_target(c, sol)]
+                      if opponent and sol else [])
+        if targetable:
+            biggest = max(targetable, key=lambda c: safe_power(c))
             for c in list(gs.zones.hand):
                 if c.name == SOLITUDE:
                     # Evoke: exile a white card from hand
@@ -106,37 +110,40 @@ class JeskaiControlMatchAPL(MatchAPL):
                         pitch = white_cards[0]
                         gs.zones.hand.remove(pitch); gs.zones.exile.append(pitch)
                         gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
-                        if biggest in opponent.zones.battlefield:
-                            opponent.zones.battlefield.remove(biggest)
-                            opponent.zones.exile.append(biggest)
-                        opponent.life += safe_power(biggest)  # lifelink
+                        if remove_permanent(opponent, biggest, "exile"):
+                            opponent.life += safe_power(biggest)  # oracle: controller gains life = power
                         gs._log(f"  Solitude evoke: exile {biggest.name} (pitched {pitch.name})")
                         break
 
-        # 3. Targeted removal
-        if opponent and opp_creatures:
-            target = max(opp_creatures, key=lambda c: safe_power(c))
-            for c in list(gs.zones.hand):
-                if c.name in REMOVAL and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                    gs.cast_spell(c)
-                    if target in opponent.zones.battlefield:
-                        opponent.zones.battlefield.remove(target)
-                        opponent.zones.graveyard.append(target)
-                    gs._log(f"  {c.name}: remove {target.name}")
-                    break
+        # 3. Targeted removal: one cast at a legal, killable target. More
+        # copies wait for fill-curve (step 6), after Teferi and Narset, and
+        # are re-checked there against the live board.
+        def has_target(c):
+            if not opponent:
+                return False
+            perms = [x for x in opponent.zones.battlefield if not x.is_land()]
+            if c.name == FLAME_OF_ANOR:
+                return any(x.has(Tag.CREATURE) and removable(x, c, "damage", 5)
+                           for x in perms)
+            if c.name == GALVANIC:   # handler: +3 energy, pays toughness
+                dmg = getattr(gs, 'energy', 0) + 3
+                return any(x.has(Tag.CREATURE) and removable(x, c, "damage", dmg)
+                           for x in perms)
+            # Prismatic Ending: handler converges for MV <= 3
+            return any(getattr(x, 'cmc', 99) <= 3 and can_target(x, c) for x in perms)
+
+        c = next((x for x in gs.zones.hand
+                  if x.name in REMOVAL and gs.mana_pool.can_cast(x.mana_cost, x.cmc)
+                  and has_target(x)), None)
+        if c is not None:
+            gs.cast_spell(c)
 
         # 4. Teferi — lock + -3 bounce best threat or draw
         # Oracle: "-3: Return up to one target artifact, creature, or enchantment
         # to its owner's hand. Draw a card."
         for c in list(gs.zones.hand):
             if c.name == TEFERI and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                gs.cast_spell(c)
-                if opponent and opp_nonlands:
-                    bounce = max(opp_nonlands, key=lambda x: safe_power(x))
-                    opponent.zones.battlefield.remove(bounce)
-                    opponent.zones.hand.append(bounce)
-                    gs._log(f"  Teferi -3: bounce {bounce.name}")
-                gs.zones.draw(1)  # oracle: draw a card
+                gs.cast_spell(c)      # handler: -3 bounce + draw one
                 break
 
         # 5. Narset — reduces opponent card draw
@@ -146,8 +153,17 @@ class JeskaiControlMatchAPL(MatchAPL):
                 gs._log(f"  Narset: opponent limited to 1 card draw per turn")
                 break
 
-        # 6. Fill curve
-        self._cast_all_castable(gs)
+        # 6. Fill curve. Ending and Galvanic need a live target (re-checked each
+        # pass, so a copy drawn this turn or a second copy can still fire).
+        # Flame may be cast just to draw 2.
+        while True:
+            c = min((x for x in gs.zones.hand
+                     if not x.is_land()
+                     and (x.name not in NEEDS_TARGET or has_target(x))
+                     and gs.mana_pool.can_cast(x.mana_cost, x.cmc)),
+                    key=lambda x: x.cmc, default=None)
+            if c is None or not gs.cast_spell(c) or c in gs.zones.hand:
+                break
 
     def declare_attackers(self, gs, opponent):
         # Control deck attacks with planeswalkers on battlefield (Teferi/Narset)

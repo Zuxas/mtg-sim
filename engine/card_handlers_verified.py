@@ -416,7 +416,7 @@ def _abrade(gs, card):
         gs._log(f"  Abrade: destroy artifact {t.name}")
 
 
-def _damage_any_helper(gs, dmg):
+def _damage_any_helper(gs, dmg, source=None):
     """Generic N-damage-to-any-target: kill a killable opp creature,
     else hit face. Used by Shock / Lightning Strike / Sear / etc.
 
@@ -429,20 +429,25 @@ def _damage_any_helper(gs, dmg):
 
     Face damage unaffected (player isn't a creature; HEXPROOF on
     permanents only protects that permanent, not the player).
+
+    #198: a caller that passes `source` gets the full gate
+    (effect_primitives.removable: protection from source, decline ward).
     """
     from data.card import Tag
     from engine.match_state import safe_power, safe_toughness
     from engine.keywords import can_be_targeted_by
+    from engine.effect_primitives import survives, remove_permanent, removable
     opp = getattr(gs, "_match_opp", None)
     if opp is not None:
         killable = [c for c in opp.zones.battlefield
                     if c.has(Tag.CREATURE) and not c.is_land()
-                    and safe_toughness(c) <= dmg
-                    and can_be_targeted_by(c, source=None,
-                                           controller_is_opp=True)]
+                    and not survives(c, "damage", dmg)
+                    and (removable(c, source, "damage", dmg) if source
+                         else can_be_targeted_by(c, source=None,
+                                                 controller_is_opp=True))]
         if killable:
             t = max(killable, key=lambda c: safe_power(c))
-            leave_battlefield(opp, t)
+            remove_permanent(opp, t, "damage", dmg)
             gs._log(f"    {dmg} dmg kills {t.name}")
             return
     # Face (HEXPROOF/SHROUD don't protect players)
@@ -8999,12 +9004,13 @@ def _flame_of_anor_spell(gs, card):
     from engine.match_state import safe_power, safe_toughness
     opp = getattr(gs, "_match_opp", None)
     if opp is not None:
+        from engine.effect_primitives import removable, remove_permanent
         targets = [c for c in opp.zones.battlefield
                    if c.has(Tag.CREATURE) and not c.is_land()
-                   and safe_toughness(c) <= 5]
+                   and removable(c, card, "damage", 5)]
         if targets:
             t = max(targets, key=lambda c: safe_power(c))
-            leave_battlefield(opp, t)
+            remove_permanent(opp, t, "damage", 5)
             gs._log(f"  Flame of Anor: draw 2 + 5 dmg kills {t.name}")
             return
     gs._log("  Flame of Anor: draw 2")
@@ -9365,7 +9371,7 @@ def _galvanic_discharge_spell(gs, card):
      much damage.'"""
     from data.card import Tag
     from engine.match_state import safe_power, safe_toughness
-    from engine.keywords import can_be_targeted_by
+    from engine.effect_primitives import removable
     opp = getattr(gs, "_match_opp", None)
     if opp is None:
         # ponytail: goldfish has no creature to target and has always counted
@@ -9379,7 +9385,7 @@ def _galvanic_discharge_spell(gs, card):
     killable = [c for c in opp.zones.battlefield
                 if c.has(Tag.CREATURE) and not c.is_land()
                 and 0 < safe_toughness(c) <= gs.energy
-                and can_be_targeted_by(c, source=None, controller_is_opp=True)]
+                and removable(c, card, "damage", safe_toughness(c))]
     if killable:
         t = max(killable, key=lambda c: safe_power(c))
         gs.energy -= safe_toughness(t)
@@ -12862,7 +12868,7 @@ def _phlage_etb(gs, card):
     """Phlage, Titan of Fire's Fury — {1}{R}{W} 3/4 Legendary Giant.
     'ETB: sac unless escaped.
      ETB/attack: 3 dmg to any target + 3 life. Escape cost.'"""
-    _damage_any_helper(gs, 3)
+    _damage_any_helper(gs, 3, card)
     gs.life += 3
     gs._log("  Phlage: 3/4 + 3 dmg + 3 life")
 
@@ -13290,8 +13296,10 @@ def _prismatic_ending_spell(gs, card):
     x = 3
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
+    from engine.effect_primitives import can_target
     targets = [c for c in opp.zones.battlefield
-               if not c.is_land() and getattr(c, 'cmc', 99) <= x]
+               if not c.is_land() and getattr(c, 'cmc', 99) <= x
+               and can_target(c, card)]
     if not targets: return
     t = max(targets, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
             else getattr(c, 'cmc', 0))
@@ -15063,8 +15071,9 @@ def _solitude_etb(gs, card):
     card.tags.add(KWTag.LIFELINK)
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
+    from engine.effect_primitives import can_target
     cr = [c for c in opp.zones.battlefield
-          if c.has(Tag.CREATURE) and not c.is_land()]
+          if c.has(Tag.CREATURE) and not c.is_land() and can_target(c, card)]
     if cr:
         t = max(cr, key=lambda c: safe_power(c))
         p = safe_power(t)
@@ -15613,22 +15622,23 @@ def _teferi_time_raveler_etb(gs, card):
          owner's hand. Draw a card.'"""
     from data.card import Tag
     from engine.match_state import safe_power
+    # -3: the draw happens with or without an opponent ("up to one" target).
+    if gs.zones.library:
+        gs.zones.hand.append(gs.zones.library.pop(0))
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
-    # Minus-3 priority: bounce biggest threat + draw.
+    # Minus-3 priority: bounce biggest threat.
+    from engine.effect_primitives import can_target
     pool = [c for c in opp.zones.battlefield
-            if c.has(Tag.CREATURE) or c.has(Tag.ARTIFACT)
-            or c.has(Tag.ENCHANTMENT)]
+            if (c.has(Tag.CREATURE) or c.has(Tag.ARTIFACT)
+                or c.has(Tag.ENCHANTMENT)) and can_target(c, card)]
     if pool:
         t = max(pool, key=lambda c: safe_power(c) if c.has(Tag.CREATURE)
                 else getattr(c, 'cmc', 0))
         leave_battlefield(opp, t, "hand")
         gs._log(f"  Teferi, Time Raveler: bounce {t.name}")
-    if gs.zones.library:
-        gs.zones.hand.append(gs.zones.library.pop(0))
     # Sorcery-speed lock on opponent
-    if opp is not None:
-        opp._sorcery_speed_only = True
+    opp._sorcery_speed_only = True
 
 
 def _teferi_hero_dominaria_etb(gs, card):
@@ -16171,6 +16181,7 @@ def _wrath_of_skies_spell(gs, card):
      enchantment with CMC <= {E} paid.'"""
     from data.card import Tag
     from engine.match_state import safe_power
+    from engine.effect_primitives import remove_permanent
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
     # Heuristic X = 4 — sweeps small stuff
@@ -16179,8 +16190,7 @@ def _wrath_of_skies_spell(gs, card):
     for c in list(opp.zones.battlefield):
         if (c.has(Tag.CREATURE) or c.has(Tag.ARTIFACT) or c.has(Tag.ENCHANTMENT)) \
            and getattr(c, 'cmc', 0) <= x and not c.is_land():
-            leave_battlefield(opp, c)
-            killed_opp += 1
+            killed_opp += remove_permanent(opp, c)
     # Self sweep too (symmetric)
     for c in list(gs.zones.battlefield):
         if (c.has(Tag.CREATURE) or c.has(Tag.ARTIFACT) or c.has(Tag.ENCHANTMENT)) \
@@ -16188,7 +16198,7 @@ def _wrath_of_skies_spell(gs, card):
             # Spare biggest creature
             if c.has(Tag.CREATURE) and safe_power(c) >= 4:
                 continue
-            leave_battlefield(gs, c)
+            remove_permanent(gs, c)
     gs._log(f"  Wrath of the Skies: X=4 wipe, killed {killed_opp} opp")
 
 
@@ -16580,13 +16590,13 @@ def _supreme_verdict_spell(gs, card):
     """Supreme Verdict — {1}{W}{W}{U} Sorcery.
     'Can't be countered. Destroy all creatures.'"""
     from data.card import Tag
+    from engine.effect_primitives import remove_permanent
     opp = getattr(gs, "_match_opp", None)
     killed = 0
     for side, friendly in ((opp, False), (gs, True)):
         if side is None: continue
         for c in list(side.zones.battlefield):
-            if c.has(Tag.CREATURE):
-                leave_battlefield(side, c)
+            if c.has(Tag.CREATURE) and remove_permanent(side, c):
                 if not friendly: killed += 1
     gs._log(f"  Supreme Verdict: wipe, killed {killed} opp")
 
@@ -26322,7 +26332,7 @@ def _phlage_titan_etb(gs, card):
     APL handler plus a coordinated re-baseline — out of bounded scope and
     out of this task's file ownership (apl/). Escape is an alternate cast
     cost handled by the cost path, not an ETB effect."""
-    _damage_any_helper(gs, 3)
+    _damage_any_helper(gs, 3, card)
     gs.life += 3
     gs._log("  Phlage ETB: 3 dmg + 3 life (attack trigger not wired)")
 

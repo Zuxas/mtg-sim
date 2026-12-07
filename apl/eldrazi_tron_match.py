@@ -21,6 +21,7 @@ from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
 from engine.match_state import safe_power, safe_toughness
+from engine.effect_primitives import can_target, removable, remove_permanent
 
 KARN       = "Karn, the Great Creator"
 UGIN       = "Ugin, Eye of the Storms"
@@ -159,24 +160,24 @@ class EldraziTronMatchAPL(MatchAPL):
                 gs.cast_spell(c); avail = gs.mana_pool.total()
                 break
 
-        # 3. Removal — Dismember (pay 4 life for free) or Kozilek's Command
+        # 3. Removal — Dismember (pay 4 life for free); ranks only what it can target (#198)
         if opponent:
-            opp_cr = [c for c in opponent.zones.battlefield
-                     if not c.is_land() and c.has(Tag.CREATURE) and safe_power(c) >= 2]
-            if opp_cr:
-                target = max(opp_cr, key=lambda x: safe_power(x))
-                # Dismember: {1}{B/P}{B/P} = 1 mana + 4 life, deals -5/-5
-                for c in list(gs.zones.hand):
-                    if c.name == DISMEMBER and avail >= 1 and gs.mana_pool.can_pay("{1}", 1):
-                        gs.mana_pool.pay("{1}", 1)
-                        gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
-                        gs.life -= 4  # pay Phyrexian mana
-                        avail = gs.mana_pool.total()
-                        if safe_toughness(target) <= 5 and target in opponent.zones.battlefield:
-                            opponent.zones.battlefield.remove(target)
-                            opponent.zones.graveyard.append(target)
-                            gs._log(f"  Dismember: kill {target.name} (paid 4 life)")
+            for c in list(gs.zones.hand):
+                if c.name == DISMEMBER and avail >= 1 and gs.mana_pool.can_pay("{1}", 1):
+                    opp_cr = [x for x in opponent.zones.battlefield
+                              if not x.is_land() and x.has(Tag.CREATURE)
+                              and safe_power(x) >= 2 and can_target(x, c)]
+                    if not opp_cr:
                         break
+                    target = max(opp_cr, key=lambda x: safe_power(x))
+                    # Dismember: {1}{B/P}{B/P} = 1 mana + 4 life, deals -5/-5
+                    gs.mana_pool.pay("{1}", 1)
+                    gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
+                    gs.life -= 4  # pay Phyrexian mana
+                    avail = gs.mana_pool.total()
+                    if remove_permanent(opponent, target, "shrink", 5):
+                        gs._log(f"  Dismember: kill {target.name} (paid 4 life)")
+                    break
 
         # 4. Thought-Knot Seer ({3}{C}) — ETB: exile card from opponent's hand
         for c in list(gs.zones.hand):
@@ -219,11 +220,11 @@ class EldraziTronMatchAPL(MatchAPL):
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn
                 if opponent:
-                    targets = [x for x in opponent.zones.battlefield if not x.is_land()]
+                    targets = [x for x in opponent.zones.battlefield
+                               if not x.is_land() and can_target(x, c)]
                     if targets:
                         t = max(targets, key=lambda x: safe_power(x))
-                        opponent.zones.battlefield.remove(t)
-                        opponent.zones.exile.append(t)
+                        remove_permanent(opponent, t, "exile")
                         gs._log(f"  Ugin CAST: exile {t.name}")
                 avail = gs.mana_pool.total()
                 break
@@ -235,11 +236,11 @@ class EldraziTronMatchAPL(MatchAPL):
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn; c.summoning_sickness = True
                 if opponent:
-                    targets = [x for x in opponent.zones.battlefield if not x.is_land()]
+                    targets = [x for x in opponent.zones.battlefield
+                               if not x.is_land() and can_target(x, c)]
                     if targets:
                         t = max(targets, key=lambda x: safe_power(x))
-                        opponent.zones.battlefield.remove(t)
-                        opponent.zones.exile.append(t)
+                        remove_permanent(opponent, t, "exile")
                         gs._log(f"  Devourer CAST: exile {t.name}")
                 avail = gs.mana_pool.total()
                 break
@@ -252,11 +253,10 @@ class EldraziTronMatchAPL(MatchAPL):
                 c.turn_entered = gs.turn; c.summoning_sickness = True
                 if opponent:
                     for _ in range(2):
-                        targets = [x for x in opponent.zones.battlefield]
+                        targets = [x for x in opponent.zones.battlefield if can_target(x, c)]
                         if targets:
                             t = max(targets, key=lambda x: safe_power(x) if x.has(Tag.CREATURE) else 0)
-                            opponent.zones.battlefield.remove(t)
-                            opponent.zones.exile.append(t)
+                            remove_permanent(opponent, t, "exile")
                             gs._log(f"  Ulamog CAST: exile {t.name}")
                 avail = gs.mana_pool.total()
                 break
@@ -271,11 +271,10 @@ class EldraziTronMatchAPL(MatchAPL):
                     # Mode: exile creature MV <= X
                     opp_cr = [x for x in opponent.zones.battlefield
                              if x.has(Tag.CREATURE) and not x.is_land()
-                             and getattr(x, 'cmc', 0) <= x_val]
+                             and getattr(x, 'cmc', 0) <= x_val and can_target(x, c)]
                     if opp_cr:
                         t = max(opp_cr, key=lambda x: safe_power(x))
-                        opponent.zones.battlefield.remove(t)
-                        opponent.zones.exile.append(t)
+                        remove_permanent(opponent, t, "exile")
                         gs._log(f"  Koz Command X={x_val}: exile {t.name} + scry+draw")
                     else:
                         gs._log(f"  Koz Command X={x_val}: {x_val} Spawn tokens + scry+draw")

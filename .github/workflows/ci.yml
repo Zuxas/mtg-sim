@@ -121,6 +121,8 @@ jobs:
         run: python tests/test_handler_sweep.py
       - name: Sweep regressions (Pact auto-loss, repeated keys)
         run: python tests/test_sweep_regressions.py
+      - name: Removal rules in the Modern pilots (#198)
+        run: python tests/test_removal_rules_198.py
       - name: Report failure
         if: failure()
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8

@@ -146,7 +146,7 @@ def _fable_chapter_i(card, gs):
     only the chapter dispatch location and the attack-trigger flag are
     new."""
     tok = gs._make_token("Goblin Shaman", "2", "2",
-                         "Token Creature — Goblin Shaman")
+                         "Token Creature — Goblin Shaman", colors=("R",))
     tok._treasure_on_attack = True
     gs._log("  Fable of the Mirror-Breaker (I): +1 Goblin Shaman token "
             "(Treasure on attack)")

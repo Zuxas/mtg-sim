@@ -1188,6 +1188,8 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
         # Only actively hunt for Analyst with real Amulet (Spelunking loop works but don't spend
         # mana hunting for it when combat would be faster)
         has_real_amulet = self._amulets >= 1
+        if getattr(gs, 'cant_cast_spells', False):   # the hunt casts Pact/Zenith/Analyst
+            return False
         if ((has_lotus and has_2nd_field and has_woodland and has_real_amulet and has_delirium)
                 or (has_lotus and has_woodland and self._amulets >= 2 and has_delirium)):
             if not analyst_available:
@@ -2600,7 +2602,9 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
         gs.resolved_by_pilot = RESOLVED_HERE
         # Titan attack trigger fires during combat for ALL attack turns
         # (both haste turn and subsequent turns)
-        if self._titan_on_bf:
+        # The match pilot sets _titan_attacked from what it really declared
+        # (none under a kicked Orim's Chant); the goldfish always attacks.
+        if self._titan_on_bf and getattr(self, '_titan_attacked', True):
             for c in gs.zones.battlefield:
                 if c.name == TITAN and (not getattr(c, 'summoning_sickness', True)
                                         or self._titan_has_haste):

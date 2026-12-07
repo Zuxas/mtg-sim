@@ -4,7 +4,7 @@ apl/jeskai_control_match.py — Jeskai Control APL (Modern)
 Playbook engines:
 A. Teferi Lock — opponents sorcery-speed only; -3 bounce best threat + draw
 B. Narset Suppression — prevent opponent drawing extra cards
-C. Orim's Chant — prevent attacks (declare_blockers) or cast triggers
+C. Orim's Chant — kicked at the opponent's beginning of combat: creatures can't attack
 D. Supreme Verdict — unconditional board wipe at 4 mana
 E. Solitude — free evoke exile (pitch white card); white-pitch filter
 
@@ -16,6 +16,7 @@ Key matchup behaviors:
 from typing import Optional
 from data.card import Card, Tag
 from engine.game_state import GameState
+from engine.keywords import KWTag
 from apl.match_apl import MatchAPL
 from engine.match_state import safe_power, safe_toughness
 
@@ -157,23 +158,37 @@ class JeskaiControlMatchAPL(MatchAPL):
                 and not getattr(c, 'summoning_sickness', False)
                 and not getattr(c, 'tapped', False)]
 
+    def beginning_of_combat(self, gs, opponent):
+        """Orim's Chant, kicked, at the opponent's beginning of combat.
+        Oracle: "Kicker {W}. Target player can't cast spells this turn. If this
+        spell was kicked, creatures can't attack this turn."
+        Target: the attacking player. Cast when the attack it stops is lethal
+        or 5+ damage. Never cast unkicked (no policy for that yet)."""
+        if not opponent or getattr(gs, 'cant_cast_spells', False):
+            return
+        # Their Voice of Victory: "Your opponents can't cast spells during your turn."
+        if any(c.name == "Voice of Victory" for c in opponent.zones.battlefield):
+            return
+        threat = sum(safe_power(c) for c in opponent.zones.battlefield
+                     if c.has(Tag.CREATURE) and not c.is_land()
+                     and not getattr(c, 'tapped', False)
+                     and (not getattr(c, 'summoning_sickness', False)
+                          or KWTag.HASTE in c.tags))   # e.g. Hanweir Battlements
+        if threat < min(5, gs.life):
+            return
+        for c in list(gs.zones.hand):
+            if c.name == ORIM and gs.mana_pool.can_pay("{W}{W}", 2):
+                gs.mana_pool.pay("{W}{W}", 2)
+                gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
+                opponent.cant_cast_spells = True        # read by cast_spell
+                opponent.creatures_cant_attack = True   # read by match_engine
+                gs._log(f"  Orim's Chant (kicked): creatures can't attack ({threat} power held back)")
+                return
+
     def declare_blockers(self, gs, opp, attackers):
-        """Block key threats; use Orim's Chant to prevent attacks if available."""
+        """Assign the best blocker to each attacker."""
         if not attackers:
             return {}
-        # Orim's Chant: prevent all combat damage to/from target creature
-        # Oracle: "{W}: Prevent all combat damage that would be dealt to and dealt
-        # by target creature this turn." Pay {W} to remove biggest attacker's damage.
-        for c in list(gs.zones.hand):
-            if c.name == ORIM and gs.mana_pool.total() >= 1 and gs.mana_pool.can_pay("{W}", 1):
-                gs.mana_pool.pay("{W}", 1)
-                biggest = max(attackers, key=lambda a: safe_power(a))
-                gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
-                gs._log(f"  Orim's Chant: prevent {biggest.name} combat damage")
-                attackers = [a for a in attackers if a is not biggest]
-                if not attackers:
-                    return {}
-                break
 
         # Assign best blocker to each attacker
         blockers = [c for c in gs.zones.battlefield

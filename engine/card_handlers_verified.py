@@ -4823,7 +4823,7 @@ def _ajani_nacatl_pariah_etb(gs, card):
     'When Ajani enters, create a 2/1 white Cat Warrior token.
      Whenever one or more other Cats die, may transform Ajani.'"""
     gs._make_token("Cat Warrior", "2", "1",
-                    "Token Creature — Cat Warrior")
+                    "Token Creature — Cat Warrior", colors=("W",))
     gs._log("  Ajani, Nacatl Pariah ETB: +1 2/1 Cat Warrior token")
 
 

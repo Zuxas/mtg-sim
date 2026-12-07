@@ -260,7 +260,7 @@ class BorosEnergyMatchAPL(MatchAPL):
                          for c in gs.zones.battlefield)
             
             # 0 ability: create Cat + damage
-            self._token(gs, "Cat Warrior Token", "2", "1", "Creature — Cat Warrior")
+            self._token(gs, "Cat Warrior Token", "2", "1", "Creature — Cat Warrior", ("W",))
             
             creature_count = len(creatures) + 1  # +1 for the new token
             if has_red:
@@ -513,7 +513,7 @@ class BorosEnergyMatchAPL(MatchAPL):
         ocelots = sum(1 for c in gs.zones.battlefield if c.name == OCELOT_PRIDE)
         if ocelots > 0 and self._gained_life_this_turn:
             for _ in range(ocelots):
-                self._token(gs, "Cat Token", "1", "1", "Creature — Cat")
+                self._token(gs, "Cat Token", "1", "1", "Creature — Cat", ("W",))
             gs._log(f"  Ocelot: {ocelots} Cat token(s)")
 
     # ------------------------------------------------------------------

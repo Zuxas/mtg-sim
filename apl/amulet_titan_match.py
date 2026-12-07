@@ -18,6 +18,7 @@ Analyst loop can run the library out (the goldfish does not lose to that,
 a match does).
 """
 from data.card import Tag
+from engine.keywords import KWTag
 from apl.match_apl import MatchAPL
 import apl.amulet_titan as g
 from apl.amulet_titan import AmuletTitanAPL
@@ -31,6 +32,7 @@ class AmuletTitanMatchAPL(MatchAPL):
         self.inner = AmuletTitanAPL()
         self.inner.reset_game()
         self._last_turn = 0
+        self._titan_attacked = False
 
     def keep(self, hand, mulligans, on_play):
         return self.inner.keep(hand, mulligans, on_play)
@@ -63,6 +65,7 @@ class AmuletTitanMatchAPL(MatchAPL):
         if gs.turn <= self._last_turn:
             self.inner.reset_game()
         self._last_turn = gs.turn
+        self._titan_attacked = False
         self._resync(gs)
         # The match loop hands over a pool already filled at one mana a land
         # and does not untap land cards. The Amulet pilot taps its own lands
@@ -83,14 +86,40 @@ class AmuletTitanMatchAPL(MatchAPL):
 
     def declare_attackers(self, gs, opponent):
         self.inner._update_construct_power(gs)
-        return [c for c in gs.zones.battlefield
-                if c.has(Tag.CREATURE) and not c.is_land()
-                and not getattr(c, "summoning_sickness", False)
-                and not getattr(c, "tapped", False)]
+        atk = [c for c in gs.zones.battlefield
+               if c.has(Tag.CREATURE) and not c.is_land()
+               and (not getattr(c, "summoning_sickness", False)
+                    or KWTag.HASTE in c.tags)     # Hanweir Battlements
+               and not getattr(c, "tapped", False)]
+        self._titan_attacked = any(c.name == g.TITAN for c in atk)
+        return atk
 
     def main_phase2(self, gs):
         self._resync(gs)                      # combat may have killed Titan
+        # Titan's attack trigger only if Titan was really declared: the loop
+        # skips declare_attackers under a kicked Orim's Chant.
+        self.inner._titan_attacked = self._titan_attacked
+        self._titan_attacked = False
+        if getattr(gs, 'cant_cast_spells', False):
+            self._lands_only(gs)
+            return
         self.inner.main_phase2(gs)
+
+    def _lands_only(self, gs):
+        """Orim's Chant: no spells this turn (the pilot moves many of its
+        spells by hand, past the engine's cast check), but land drops and
+        abilities stay: the Analyst loop and Analyst's own sacrifice. The
+        inner pilot skips its spell branches (the loop's hunt, Scapeshift
+        after the sacrifice) while gs.cant_cast_spells is set."""
+        gs.resolved_by_pilot = g.RESOLVED_HERE
+        for _ in range(10):                   # bounce lands hand one back
+            if not self.inner._play_land(gs):
+                break
+        i = self.inner
+        if i._check_analyst_loop_win(gs):
+            return
+        if i._analyst_on_bf and gs.mana_pool.total() >= 4:
+            i._try_sacrifice_analyst(gs)
 
     def declare_blockers(self, gs, opp, attackers): return {}
     def respond_to_spell(self, gs, opponent, spell): return None

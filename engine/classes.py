@@ -51,7 +51,7 @@ def _make_otter_token(gs):
     from engine.keywords import KWTag
     token = gs._make_token("Otter Token", "1", "1",
                            "Token Creature — Otter")
-    token.tags.add(KWTag.PROWESS)
+    token.grant_keyword(KWTag.PROWESS)
     # Tokens summoning-sick by default; Otter tokens don't have haste
     # intrinsically, so this matches the real rules.
     return token

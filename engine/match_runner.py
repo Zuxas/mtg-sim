@@ -537,18 +537,7 @@ def _run_player_turn(gs: TwoPlayerGameState, player: str, apl,
     opp_bf = gs.bf_b if player == "a" else gs.bf_a
     for c in opp_bf:
         if getattr(c, '_abilities_stripped', False):
-            stashed = getattr(c, '_beastbind_stashed_tags', None)
-            if stashed is not None:
-                c.tags = set(stashed)
-                c._beastbind_stashed_tags = None
-            orig_p = getattr(c, '_beastbind_orig_power', None)
-            orig_t = getattr(c, '_beastbind_orig_toughness', None)
-            if orig_p is not None:
-                c.power = orig_p
-                c.toughness = orig_t
-                c._beastbind_orig_power = None
-                c._beastbind_orig_toughness = None
-            c._abilities_stripped = False
+            c.restore_abilities()   # source-aware: an ended grant stays gone
 
     # Reset spell counts for this player's new turn (High Noon + Slickshot tracking)
     if player == "a":
@@ -1230,24 +1219,14 @@ def _resolve_combat(gs: TwoPlayerGameState, attacker: str):
                 non_priority_creatures.remove(target)
             if target is None:
                 continue
-            target._abilities_stripped = True
-            # Stash original keyword tags so we can restore later
-            target._beastbind_stashed_tags = set(target.tags)
-            try:
-                # Strip keyword abilities (flying, deathtouch, lifelink, etc.)
-                # so the target loses combat-relevant keywords
-                for kw in (KWTag.FLYING, KWTag.DEATHTOUCH, KWTag.LIFELINK,
-                           KWTag.TRAMPLE, KWTag.HASTE, KWTag.MENACE,
-                           KWTag.VIGILANCE, KWTag.REACH, KWTag.INDESTRUCTIBLE):
-                    target.tags.discard(kw)
-                # Override base P/T to 2/2 if creature
-                if target.has(Tag.CREATURE):
-                    target._beastbind_orig_power = target.power
-                    target._beastbind_orig_toughness = target.toughness
-                    target.power = "2"
-                    target.toughness = "2"
-            except (ValueError, TypeError):
-                pass
+            # Strip combat-relevant keywords; base P/T 2/2 if creature.
+            # Card.restore_abilities undoes it on our next turn.
+            two = "2" if target.has(Tag.CREATURE) else None
+            target.strip_abilities(
+                (KWTag.FLYING, KWTag.DEATHTOUCH, KWTag.LIFELINK,
+                 KWTag.TRAMPLE, KWTag.HASTE, KWTag.MENACE,
+                 KWTag.VIGILANCE, KWTag.REACH, KWTag.INDESTRUCTIBLE),
+                two, two)
 
     # Preacher of the Schism attack triggers -- two life-total-conditional
     # triggers fire on attack:

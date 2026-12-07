@@ -565,7 +565,7 @@ def on_landfall(gs):
             from engine.keywords import KWTag
             tok = gs._make_token("Treefolk", "3", "4",
                                   "Token Creature — Treefolk")
-            tok.tags.add(KWTag.REACH)
+            tok.grant_keyword(KWTag.REACH)
             gs._log(f"  Sapling Nursery: landfall +1 3/4 Treefolk reach")
         elif c.name == "Reckless Pyrosurfer":
             # "Landfall — Whenever a land you control enters, this creature
@@ -814,7 +814,7 @@ def _jeskai_revelation(gs, card):
     for _ in range(2):
         tok = gs._make_token("Monk Token", "1", "1",
                               "Token Creature — Monk")
-        tok.tags.add(KWTag.PROWESS)
+        tok.grant_keyword(KWTag.PROWESS)
     gs._log(f"  Jeskai Revelation: 4 dmg, 2 draw, 4 life, +2 Monks "
             f"({gs.damage_dealt} dmg)")
 

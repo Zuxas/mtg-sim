@@ -26499,8 +26499,18 @@ def _opt_spell(gs, card):
     gs._log("  Opt: draw 1 (scry 1 approximated)")
 
 
+def _think_twice_spell(gs, card):
+    """Think Twice - {1}{U} Instant.
+    'Draw a card. Flashback {2}{U}.'
+
+    Draw 1. Flashback is not modeled (same as Dreams of Laguna)."""
+    gs.zones.draw(1)
+    gs._log("  Think Twice: draw 1 (flashback not modeled)")
+
+
 _SPELL_HANDLERS.update({
     "Opt": _opt_spell,
+    "Think Twice": _think_twice_spell,
 })
 
 

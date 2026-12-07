@@ -42,44 +42,34 @@ class MonoGreenLandfallStandardMatchAPL(MatchAPL):
     # Sapling Nursery = critical vs board-focused matchups; cut vs spell-heavy decks
     # Harmonizer standalone = "not particularly impactful"; only good in combination with Icetill+fetches
     # Key combo: Icetill + fetches + Harmonizer = up to 32 damage; trigger order: Chocobo/Ascension counters FIRST
+    # #128: re-pointed at the current 75 (decks/mono_green_landfall_standard.txt).
+    # Sandman, Surrak, Origin of Metalbending, Fecund Greenshell are gone; Meltstrider's
+    # Resolve is main now; Archdruid's Charm is a 1-of in the SB. Intent kept per matchup.
     SB_PLANS = {
         "combo": (
             # vs Izzet Lessons: Torpor Orb shuts ETBs (Gran-Gran, Monument); cut Badgermole Cub
-            ["Torpor Orb", "Torpor Orb", "Torpor Orb",
-             "Mossborn Hydra", "Mossborn Hydra",
-             "Sandman, Shifting Scoundrel"],
-            ["Badgermole Cub", "Badgermole Cub", "Badgermole Cub", "Badgermole Cub",
-             "Archdruid's Charm", "Mightform Harmonizer"],
+            ["2 Torpor Orb", "2 Mossborn Hydra"],
+            ["4 Badgermole Cub"],
         ),
         "tempo": (
-            # vs Spellementals: Meltstrider's Resolve counters removal; Origin of Metalbending
-            ["Meltstrider's Resolve", "Meltstrider's Resolve", "Meltstrider's Resolve",
-             "Mossborn Hydra", "Mossborn Hydra",
-             "Origin of Metalbending", "Origin of Metalbending"],
-            ["Sapling Nursery", "Sapling Nursery", "Sapling Nursery", "Sapling Nursery",
-             "Fecund Greenshell", "Esper Origins", "Esper Origins"],
+            # vs Spellementals: cheap threats over the slow Nursery / Origins
+            ["4 Mossborn Hydra"],
+            ["3 Sapling Nursery", "1 Esper Origins"],
         ),
         "midrange": (
-            # vs Dimir Midrange: Torpor Orb + Meltstrider + Mossborn; cut slow engines
-            ["Torpor Orb", "Torpor Orb", "Torpor Orb",
-             "Meltstrider's Resolve", "Meltstrider's Resolve", "Meltstrider's Resolve",
-             "Mossborn Hydra", "Mossborn Hydra", "Pawpatch Formation"],
-            ["Fecund Greenshell",
-             "Sapling Nursery", "Sapling Nursery", "Sapling Nursery", "Sapling Nursery",
-             "Archdruid's Charm", "Archdruid's Charm",
-             "Esper Origins", "Esper Origins"],
+            # vs Dimir Midrange: Torpor Orb + Mossborn; cut slow engines
+            ["2 Torpor Orb", "3 Mossborn Hydra", "1 Pawpatch Formation"],
+            ["3 Sapling Nursery", "3 Esper Origins"],
         ),
         "control": (
-            # vs Control variants: Surrak (uncounterable) + Sandman; cut Mossborn (bad vs sweepers)
-            ["Surrak, Elusive Hunter", "Sandman, Shifting Scoundrel", "Pawpatch Formation"],
-            ["Mossborn Hydra", "Mossborn Hydra", "Mightform Harmonizer"],
+            # vs Control variants: Pawpatch (flyer / enchantment answer, or a card)
+            ["1 Pawpatch Formation"],
+            ["1 Mightform Harmonizer"],
         ),
         "ramp": (
             # vs Mirror / Mono Green: Mossborn Hydra closes fast; cut slow engines
-            ["Mossborn Hydra", "Mossborn Hydra", "Mossborn Hydra", "Mossborn Hydra",
-             "Surrak, Elusive Hunter"],
-            ["Sapling Nursery", "Sapling Nursery",
-             "Mightform Harmonizer", "Mightform Harmonizer", "Archdruid's Charm"],
+            ["4 Mossborn Hydra"],
+            ["2 Sapling Nursery", "2 Mightform Harmonizer"],
         ),
     }
     name = "Mono Green Landfall (Standard)"

@@ -91,6 +91,8 @@ jobs:
         run: python tests/test_deck_legality.py
       - name: Sideboard plans are playable with the deck (#128)
         run: python tests/test_sb_plans.py
+      - name: Both Bo3 sides board from the pilots' plans (#128)
+        run: python tests/test_bo3_pilot_sb_plans.py
       - name: Current Standard field coverage, report only (#138)
         run: python scripts/field_coverage.py --format standard_current
       - name: APL/deck drift (#139)

@@ -8,8 +8,10 @@ Handles:
   - Fuzzy card name matching against actual sideboard
 """
 
+import os
 import re
 from copy import deepcopy
+from functools import lru_cache
 from typing import Optional
 
 
@@ -268,25 +270,41 @@ def apply_sideboard_plan_counted(
 
 
 def _make_sb_card(card_name: str):
-    """Create a Card object for a sideboard card, fetching from Scryfall cache."""
+    """A Card for a sideboard card named in a {name: qty} sideboard, built
+    from the local oracle data the way decks are loaded. None if unknown."""
+    # Only resolved cards are cached (the lru_cache raises on anything else),
+    # so a failed or empty lookup is retried next time and still warns /
+    # raises under SIM_DEBUG.
+    from data.deck import UnresolvedCardError, _build_cards
     try:
-        from data.deck import _fetch_card_data
-        data = _fetch_card_data(card_name)
-        if data:
-            from data.card import Card
-            return Card(
-                name=data.get("name", card_name),
-                mana_cost=data.get("mana_cost", ""),
-                cmc=float(data.get("cmc", 2)),
-                type_line=data.get("type_line", "Unknown"),
-                oracle_text=data.get("oracle_text", ""),
-                power=data.get("power"),
-                toughness=data.get("toughness"),
-                colors=data.get("colors", []),
-            )
-    except Exception:
-        pass
+        return deepcopy(_sb_card_template(card_name))
+    except UnresolvedCardError:
+        if os.environ.get("MTG_SIM_ALLOW_UNRESOLVED") and not _debug():
+            # The deck loader's own path: prints [!UNRESOLVED], returns a blank card.
+            return _build_cards([(1, card_name)], {})[0]
+        e_msg = "no card data for that name"
+    except Exception as e:
+        if _debug():
+            raise
+        e_msg = f"{type(e).__name__}: {e}"
+    if _debug():
+        raise UnresolvedCardError(f"sideboard card {card_name!r}: {e_msg}")
+    _warn(f"cannot build sideboard card {card_name!r}: {e_msg}")
     return None
+
+
+@lru_cache(maxsize=None)
+def _sb_card_template(card_name: str):
+    # #128: this imported data.deck._fetch_card_data, which does not exist; the
+    # ImportError was swallowed, so with a dict sideboard (run_matchup,
+    # bo3_gauntlet) no card was ever brought in.
+    import contextlib, io
+    from data.deck import _get_cards_local, _build_cards, DFC_CORRECTIONS, UnresolvedCardError
+    with contextlib.redirect_stdout(io.StringIO()):
+        data = _get_cards_local([card_name])
+        if not data.get(card_name) and card_name not in DFC_CORRECTIONS:
+            raise UnresolvedCardError(card_name)   # not cached: retried next call
+        return _build_cards([(1, card_name)], data)[0]
 
 
 # ---------------------------------------------------------------------------

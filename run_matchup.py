@@ -122,17 +122,42 @@ INTERACTIVE = {
 AGGRO_OUR = {"aggro","prowess","burn","swiftspear","mono red","gruul","humans"}
 
 
+def _pick_sb_plan(pilot, opp_pilot, guide):
+    """The plan `pilot` boards with against `opp_pilot` (#128): its own
+    MATCHUP_SB_PLANS / SB_PLANS entry first, then the external guide plan,
+    else () -- which run_bo3 reads as "do not sideboard". `guide` is a
+    zero-arg callable returning (sb_in, sb_out); it is only called when the
+    pilot has no plan, so a known pilot never touches the guide folder."""
+    from engine.bo3_match import _plan_from_pilot
+    own = _plan_from_pilot(pilot, opp_pilot)
+    if own and (own[0] or own[1]):
+        return own
+    book = guide()
+    return book if (book[0] or book[1]) else ()
+
+
+def _lazy_guide(deck, opp):
+    """get_sb_plan(deck, opp), called at most once and only on demand."""
+    memo = []
+    def guide():
+        if not memo:
+            from engine.sideboard import get_sb_plan
+            memo.append(get_sb_plan(deck, opp))
+        return memo[0]
+    return guide
+
+
 def _run_fair(result, our_deck, opp_name, format_name, n, seed, inner_workers=1):
     """
     Fair matchup simulation with REAL sideboarding.
     
     Strategy:
-      1. Try to load real SB plans for both decks from playbook HTML
-      2. If both SB plans available: run actual Bo3 with sideboarded decks
-      3. Otherwise: fall back to G1 sim + sb_premium heuristic
+      1. Our deck has a canonical match APL, or an external guide plan: real
+         Bo3. Each side boards with its pilot's own plan, else its guide
+         plan, else not at all (_pick_sb_plan).
+      2. Otherwise: fall back to G1 sim + sb_premium heuristic
     """
     from generate_matchup_data import load_deck_and_apl
-    from engine.sideboard import get_sb_plan
 
     # ── Load decks ──
     our_main, our_side, our_apl = load_deck_and_apl(our_deck, format_name)
@@ -141,36 +166,42 @@ def _run_fair(result, our_deck, opp_name, format_name, n, seed, inner_workers=1)
     if not our_main or not opp_main:
         raise ValueError(f"Could not load deck for {opp_name}")
 
-    # ── Try real SB plans ──
-    our_sb_in, our_sb_out = get_sb_plan(our_deck, opp_name)
-    opp_sb_in, opp_sb_out = get_sb_plan(opp_name, our_deck)
+    # Guide plans are read only when a pilot has no plan of its own (#128).
+    our_guide = _lazy_guide(our_deck, opp_name)
+    opp_guide = _lazy_guide(opp_name, our_deck)
 
-    has_our_sb = bool(our_sb_in or our_sb_out)
-    has_opp_sb = bool(opp_sb_in or opp_sb_out)
-
-    # FIX 2: route to the real match-APL Bo3 (Path A) whenever our deck has a
-    # canonical MATCH_APL, even when no SB plan is registered. Previously the gate
-    # was `has_our_sb` only, so a deck with a real match APL but no SB plan fell
-    # through to the goldfish/Generic shim (Path B). MATCH_APL_REGISTRY membership
-    # is the exact canonical-vs-shim test get_match_apl() makes internally (a miss
-    # yields a GoldfishAdapter). Wrapped failure-safe: if detection throws we fall
-    # back to the old gate, so this change can never regress existing paths.
+    # Route to the real match-APL Bo3 (Path A) whenever our deck has a
+    # canonical MATCH_APL; MATCH_APL_REGISTRY membership is the canonical-vs-
+    # shim test get_match_apl() makes (a miss yields a GoldfishAdapter). A deck
+    # without one still takes Path A if its guide has a plan.
     try:
         from apl import MATCH_APL_REGISTRY, _normalize_key
         has_our_match_apl = _normalize_key(our_deck) in MATCH_APL_REGISTRY
     except Exception:
         has_our_match_apl = False
 
-    # ── Path A: Real Bo3 with actual sideboarding (empty SB plan if none registered) ──
-    if has_our_sb or has_our_match_apl:
+    # ── Path A: Real Bo3 with actual sideboarding ──
+    if has_our_match_apl or any(our_guide()):
+        our_mapl = opp_mapl = None
         try:
             from apl import get_match_apl
-            from engine.bo3_match import run_bo3_set, print_bo3_report
-
             our_mapl = get_match_apl(our_deck)
             opp_mapl = get_match_apl(opp_name)
+        except Exception as e:
+            print(f"  [Bo3 failed, falling back to heuristic: {e}]")
 
-            if our_mapl and opp_mapl:
+        if our_mapl and opp_mapl:
+            # Both sides choose the same way (#128). The old code passed
+            # ([], []) for our side when no guide plan existed, which run_bo3
+            # reads as "do not board", so the deck under test never sideboarded
+            # while its opponent did. Picked outside the try below so a strict
+            # (SIM_DEBUG) guide failure reaches the job error handler instead
+            # of turning into a heuristic result.
+            sb_plan_a = _pick_sb_plan(our_mapl, opp_mapl, our_guide)
+            sb_plan_b = _pick_sb_plan(opp_mapl, our_mapl, opp_guide)
+            has_our_sb, has_opp_sb = bool(sb_plan_a), bool(sb_plan_b)
+            try:
+                from engine.bo3_match import run_bo3_set
                 # Build sideboard dicts from loaded side cards
                 our_sb_dict = {}
                 for c in (our_side or []):
@@ -178,14 +209,6 @@ def _run_fair(result, our_deck, opp_name, format_name, n, seed, inner_workers=1)
                 opp_sb_dict = {}
                 for c in (opp_side or []):
                     opp_sb_dict[c.name] = opp_sb_dict.get(c.name, 0) + 1
-
-                # FIX 2: default to an EMPTY plan ([],[]) when we have a real
-                # match APL but no registered SB plan (our_sb_* are [] here), so
-                # G2/G3 run preboard-equivalent (_apply_sb no-ops on empty lists).
-                # Decks WITH an SB plan are UNCHANGED: (our_sb_in, our_sb_out) is
-                # bit-identical to the previous `if has_our_sb` value.
-                sb_plan_a = (our_sb_in, our_sb_out)
-                sb_plan_b = (opp_sb_in, opp_sb_out) if has_opp_sb else None
 
                 bo3 = run_bo3_set(
                     our_mapl, our_main, our_sb_dict,
@@ -206,13 +229,15 @@ def _run_fair(result, our_deck, opp_name, format_name, n, seed, inner_workers=1)
                     "sb_mode": "real",
                     "our_sb":  has_our_sb,
                     "opp_sb":  has_opp_sb,
+                    "sb_moves":   bo3.sb_moves,     # cards (ours, theirs) brought in
+                    "sb_skipped": bo3.sb_skipped,   # plan moves that could not be made
                 })
 
                 # Apply credibility caps
                 _apply_caps(result, our_deck, opp_name)
                 return
-        except Exception as e:
-            print(f"  [Bo3 failed, falling back to heuristic: {e}]")
+            except Exception as e:
+                print(f"  [Bo3 failed, falling back to heuristic: {e}]")
 
     # ── Path B: Fallback — G1 sim + sb_premium heuristic ──
     # Try real DB data first
@@ -302,6 +327,12 @@ def main():
         print(f"OK  [{result.get('g1_source','?').upper()}] {opp_name}: "
               f"G1={result['g1']:.1f}%  Match={result['match']:.1f}%  "
               f"({result['elapsed']}s)")
+        if "sb_moves" in result:
+            (mo, mt), (so, st) = result["sb_moves"], result["sb_skipped"]
+            flag = (("  [!SB-PARTIAL]" if so or st else "")
+                    + ("  [!SB-ONE-SIDED]" if (mo > 0) != (mt > 0) else "")
+                    + ("  [!SB-NONE]" if not (mo or mt) else ""))
+            print(f"    SB moved {mo}/{mt} (ours/theirs), skipped {so}/{st}{flag}")
 
     except Exception as e:
         import traceback

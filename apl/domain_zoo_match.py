@@ -22,6 +22,7 @@ from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
 from engine.match_state import safe_power, safe_toughness
+from engine.effect_primitives import can_target, removable, remove_permanent, survives
 from engine.keywords import KWTag
 
 RAGAVAN   = "Ragavan, Nimble Pilferer"
@@ -207,11 +208,11 @@ class DomainZooMatchAPL(MatchAPL):
                     gs.zones.hand.remove(c)
                     if opponent:
                         opp_cr = [x for x in opponent.zones.battlefield
-                                 if not x.is_land() and x.has(Tag.CREATURE) and safe_toughness(x) <= 3]
+                                 if not x.is_land() and x.has(Tag.CREATURE)
+                                 and removable(x, c, "damage", 3)]
                         if opp_cr:
                             t = max(opp_cr, key=lambda x: safe_power(x))
-                            opponent.zones.battlefield.remove(t)
-                            opponent.zones.graveyard.append(t)
+                            remove_permanent(opponent, t, "damage", 3)
                             gs._log(f"  Phlage hardcast: kill {t.name} + 3 life (sacrifice)")
                         else:
                             gs.damage_dealt += 3
@@ -235,11 +236,10 @@ class DomainZooMatchAPL(MatchAPL):
                     # Target: kill big creature if possible, otherwise FACE
                     opp_cr = [x for x in opponent.zones.battlefield
                              if not x.is_land() and x.has(Tag.CREATURE) 
-                             and safe_toughness(x) <= dmg and safe_power(x) >= 3]
+                             and removable(x, c, "damage", dmg) and safe_power(x) >= 3]
                     if opp_cr:
                         t = max(opp_cr, key=lambda x: safe_power(x))
-                        opponent.zones.battlefield.remove(t)
-                        opponent.zones.graveyard.append(t)
+                        remove_permanent(opponent, t, "damage", dmg)
                         gs._log(f"  Tribal Flames: {dmg} dmg → kill {t.name}")
                     else:
                         gs.damage_dealt += dmg
@@ -253,11 +253,10 @@ class DomainZooMatchAPL(MatchAPL):
                 if opponent:
                     opp_cr = [x for x in opponent.zones.battlefield
                              if not x.is_land() and x.has(Tag.CREATURE) and safe_power(x) >= 3
-                             and safe_toughness(x) <= 3]
+                             and removable(x, c, "damage", 3)]
                     if opp_cr:
                         t = max(opp_cr, key=lambda x: safe_power(x))
-                        opponent.zones.battlefield.remove(t)
-                        opponent.zones.graveyard.append(t)
+                        remove_permanent(opponent, t, "damage", 3)
                         gs.mana_pool.pay(c.mana_cost, c.cmc)
                         gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                         gs._log(f"  Bolt: kill {t.name}")
@@ -274,37 +273,39 @@ class DomainZooMatchAPL(MatchAPL):
                     gs.cast_spell(c)
 
     def _use_removal(self, gs, opponent):
-        """Remove opponent's best creature. Priority: Binding (exile any) > Bolt (3 dmg)."""
-        opp_creatures = [c for c in opponent.zones.battlefield
-                         if not c.is_land() and c.has(Tag.CREATURE)]
-        if not opp_creatures: return
-        target = max(opp_creatures, key=lambda c: safe_power(c))
-        if safe_power(target) < 2: return
+        """Remove opponent's best creature (power >= 2). Priority: Binding (exile any) > Bolt (3 dmg).
+        Each spell ranks only the creatures it can target (#198)."""
+        def best_target(src):
+            pool = [x for x in opponent.zones.battlefield
+                    if not x.is_land() and x.has(Tag.CREATURE)
+                    and safe_power(x) >= 2 and can_target(x, src)]
+            return max(pool, key=safe_power) if pool else None
 
         # Leyline Binding — exile anything for domain-reduced cost (flash!)
         binding_cost = self._binding_cost()
         for c in list(gs.zones.hand):
             if c.name == LEYLINE_B and gs.mana_pool.total() >= binding_cost:
+                target = best_target(c)
+                if target is None:
+                    break
                 gs.mana_pool.flex -= min(binding_cost, gs.mana_pool.flex)
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn
-                if target in opponent.zones.battlefield:
-                    opponent.zones.battlefield.remove(target)
-                    opponent.zones.exile.append(target)
+                remove_permanent(opponent, target, "exile")
                 gs._log(f"  Binding: exile {target.name} (cost {binding_cost} with domain={self._domain_count})")
                 return
 
         # Bolt — kills toughness ≤3
-        if safe_toughness(target) <= 3:
-            for c in list(gs.zones.hand):
-                if c.name == BOLT and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                    gs.mana_pool.pay(c.mana_cost, c.cmc)
-                    gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
-                    if target in opponent.zones.battlefield:
-                        opponent.zones.battlefield.remove(target)
-                        opponent.zones.graveyard.append(target)
-                    gs._log(f"  Bolt: kill {target.name}")
+        for c in list(gs.zones.hand):
+            if c.name == BOLT and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                target = best_target(c)
+                if target is None or survives(target, "damage", 3):
                     return
+                gs.mana_pool.pay(c.mana_cost, c.cmc)
+                gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
+                remove_permanent(opponent, target, "damage", 3)
+                gs._log(f"  Bolt: kill {target.name}")
+                return
 
     def declare_attackers(self, gs, opponent):
         """Attack with everything. Scion gives vigilance → can attack AND block.
@@ -323,11 +324,11 @@ class DomainZooMatchAPL(MatchAPL):
             if a.name == PHLAGE:
                 if opponent:
                     opp_cr = [x for x in opponent.zones.battlefield
-                             if x.has(Tag.CREATURE) and not x.is_land() and safe_toughness(x) <= 3]
+                             if x.has(Tag.CREATURE) and not x.is_land()
+                             and removable(x, a, "damage", 3)]
                     if opp_cr:
                         t = max(opp_cr, key=lambda x: safe_power(x))
-                        opponent.zones.battlefield.remove(t)
-                        opponent.zones.graveyard.append(t)
+                        remove_permanent(opponent, t, "damage", 3)
                         gs._log(f"  Phlage attack: kill {t.name} + 3 life")
                     else:
                         gs.damage_dealt += 3

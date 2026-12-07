@@ -15,6 +15,7 @@ from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
 from engine.match_state import safe_power, safe_toughness
+from engine.effect_primitives import can_target, removable, remove_permanent
 
 EMRAKUL    = "Emrakul, the Promised End"
 WORLD_BREAKER = "World Breaker"
@@ -110,12 +111,9 @@ class EldraziRampMatchAPL(MatchAPL):
             killed = []
             for c in list(zone_gs.zones.battlefield):
                 if not c.is_land() and c.has(Tag.CREATURE):
-                    if safe_toughness(c) <= 5:
-                        killed.append(c)
+                    killed.append(c)
             for c in killed:
-                if c in zone_gs.zones.battlefield:
-                    zone_gs.zones.battlefield.remove(c)
-                    zone_gs.zones.graveyard.append(c)
+                remove_permanent(zone_gs, c, "damage", 5)
         gs._log(f"  K-RETURN FROM GY: 5 dmg all creatures (FREE sweeper)")
 
     def main_phase(self, gs): self.main_phase_match(gs, None)
@@ -193,9 +191,7 @@ class EldraziRampMatchAPL(MatchAPL):
                         gs.mana_pool.pay("{2}{R}", 3)
                         gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                         for creature in list(opp_creatures):
-                            if safe_toughness(creature) <= 2 and creature in opponent.zones.battlefield:
-                                opponent.zones.battlefield.remove(creature)
-                                opponent.zones.graveyard.append(creature)
+                            remove_permanent(opponent, creature, "damage", 2)
                         gs._log(f"  K-Return: 2 dmg sweeper (now in GY for future 5-dmg trigger)")
                         avail = gs.mana_pool.total()
                         break
@@ -265,15 +261,17 @@ class EldraziRampMatchAPL(MatchAPL):
                     # Oracle: exile artifact, creature, enchantment, or land
                     targets = [x for x in opponent.zones.battlefield
                                if not x.is_land() and (x.has(Tag.CREATURE) or
-                               x.has(Tag.ARTIFACT) or x.has(Tag.ENCHANTMENT))]
-                    land_targets = [x for x in opponent.zones.battlefield if x.is_land()]
+                               x.has(Tag.ARTIFACT) or x.has(Tag.ENCHANTMENT))
+                               and can_target(x, c)]
+                    land_targets = [x for x in opponent.zones.battlefield
+                                    if x.is_land() and can_target(x, c)]
                     if targets:
                         t = max(targets, key=lambda x: safe_power(x))
-                        opponent.zones.battlefield.remove(t); opponent.zones.exile.append(t)
+                        remove_permanent(opponent, t, "exile")
                         gs._log(f"  World Breaker CAST: exile {t.name}")
                     elif land_targets:
                         t = land_targets[0]
-                        opponent.zones.battlefield.remove(t); opponent.zones.exile.append(t)
+                        remove_permanent(opponent, t, "exile")
                         gs._log(f"  World Breaker CAST: exile land {t.name}")
                 self._trigger_koz_return_from_gy(gs, opponent)
                 avail = gs.mana_pool.total()
@@ -286,10 +284,11 @@ class EldraziRampMatchAPL(MatchAPL):
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn; c.summoning_sickness = True
                 if opponent:
-                    targets = [x for x in opponent.zones.battlefield if not x.is_land()]
+                    targets = [x for x in opponent.zones.battlefield
+                               if not x.is_land() and can_target(x, c)]
                     if targets:
                         t = max(targets, key=lambda x: safe_power(x))
-                        opponent.zones.battlefield.remove(t); opponent.zones.exile.append(t)
+                        remove_permanent(opponent, t, "exile")
                         gs._log(f"  Devourer CAST: exile {t.name}")
                 self._trigger_koz_return_from_gy(gs, opponent)
                 avail = gs.mana_pool.total()
@@ -313,10 +312,11 @@ class EldraziRampMatchAPL(MatchAPL):
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn
                 if opponent:
-                    targets = [x for x in opponent.zones.battlefield if not x.is_land()]
+                    targets = [x for x in opponent.zones.battlefield
+                               if not x.is_land() and can_target(x, c)]
                     if targets:
                         t = max(targets, key=lambda x: safe_power(x))
-                        opponent.zones.battlefield.remove(t); opponent.zones.exile.append(t)
+                        remove_permanent(opponent, t, "exile")
                         gs._log(f"  Ugin CAST: exile {t.name}")
                 avail = gs.mana_pool.total()
                 break

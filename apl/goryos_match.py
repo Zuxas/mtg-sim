@@ -14,6 +14,7 @@ from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
 from engine.match_state import safe_power, safe_toughness
+from engine.effect_primitives import can_target, removable, remove_permanent, survives
 
 ATRAXA    = "Atraxa, Grand Unifier"
 GRISELBRAND = "Griselbrand"
@@ -93,11 +94,13 @@ class GoryosMatchAPL(MatchAPL):
                 break
 
         # 2. Solitude EVOKE — free creature exile (pitch white card)
-        if opponent:
+        sol = next((x for x in gs.zones.hand if x.name == SOLITUDE), None)
+        if opponent and sol:
             opp_threats = [c for c in opponent.zones.battlefield
-                          if not c.is_land() and c.has(Tag.CREATURE) and safe_power(c) >= 2]
+                          if not c.is_land() and c.has(Tag.CREATURE) and safe_power(c) >= 2
+                          and can_target(c, sol)]
             if opp_threats:
-                for c in list(gs.zones.hand):
+                for c in [sol]:
                     if c.name == SOLITUDE:
                         white_cards = [x for x in gs.zones.hand if x != c and not x.is_land()
                                       and 'W' in (getattr(x, 'colors', []) or [])]
@@ -106,9 +109,7 @@ class GoryosMatchAPL(MatchAPL):
                             gs.zones.hand.remove(pitch); gs.zones.exile.append(pitch)
                             gs.zones.hand.remove(c)
                             target = max(opp_threats, key=lambda x: safe_power(x))
-                            if target in opponent.zones.battlefield:
-                                opponent.zones.battlefield.remove(target)
-                                opponent.zones.exile.append(target)
+                            if remove_permanent(opponent, target, "exile"):
                                 opponent.life += safe_power(target)
                             gs._log(f"  Solitude EVOKE: exile {target.name}")
                             # Ephemerate to keep Solitude + double exile
@@ -122,11 +123,11 @@ class GoryosMatchAPL(MatchAPL):
                                 gs.zones.battlefield.append(c)
                                 c.turn_entered = gs.turn; c.summoning_sickness = True
                                 opp2 = [x for x in opponent.zones.battlefield
-                                       if not x.is_land() and x.has(Tag.CREATURE)]
+                                       if not x.is_land() and x.has(Tag.CREATURE)
+                                       and can_target(x, c)]
                                 if opp2:
                                     t2 = max(opp2, key=lambda x: safe_power(x))
-                                    opponent.zones.battlefield.remove(t2)
-                                    opponent.zones.exile.append(t2)
+                                    remove_permanent(opponent, t2, "exile")
                                     opponent.life += safe_power(t2)  # oracle: controller gains life = power
                                     gs._log(f"  Ephemerate Solitude: exile {t2.name} (+{safe_power(t2)} life)")
                             else:
@@ -209,12 +210,13 @@ class GoryosMatchAPL(MatchAPL):
             for c in list(gs.zones.hand):
                 if c.name == FATAL and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                     opp_cr = [x for x in opponent.zones.battlefield
-                             if x.has(Tag.CREATURE) and not x.is_land() and getattr(x,'cmc',0) <= 2]
+                             if x.has(Tag.CREATURE) and not x.is_land() and getattr(x,'cmc',0) <= 2
+                             and removable(x, c)]
                     if opp_cr:
                         t = max(opp_cr, key=lambda x: safe_power(x))
                         gs.mana_pool.pay(c.mana_cost, c.cmc)
                         gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
-                        opponent.zones.battlefield.remove(t); opponent.zones.graveyard.append(t)
+                        remove_permanent(opponent, t)
                         gs._log(f"  Fatal Push: kill {t.name}")
                     break
 
@@ -240,11 +242,11 @@ class GoryosMatchAPL(MatchAPL):
             if cr:
                 if name == SOLITUDE and opponent:
                     opp_cr = [x for x in opponent.zones.battlefield
-                             if x.has(Tag.CREATURE) and not x.is_land()]
+                             if x.has(Tag.CREATURE) and not x.is_land()
+                             and can_target(x, cr)]
                     if opp_cr:
                         t = max(opp_cr, key=lambda x: safe_power(x))
-                        opponent.zones.battlefield.remove(t)
-                        opponent.zones.exile.append(t)
+                        remove_permanent(opponent, t, "exile")
                         opponent.life += safe_power(t)  # oracle: controller gains life = power
                         gs._log(f"  Blink Solitude: exile {t.name} (+{safe_power(t)} life to opp)")
                 elif name == ATRAXA:

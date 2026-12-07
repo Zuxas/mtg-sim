@@ -33,6 +33,61 @@ from typing import Optional
 from engine.zones import leave_battlefield
 
 
+# ─── Rules gate for removal (#198) ───────────────────────────────
+
+def can_target(card, source=None) -> bool:
+    """Our targeted spell or ability can aim at the opponent's `card`:
+    no shroud, hexproof, or protection from `source`. A ward permanent is
+    a legal target, but our policy declines ward costs (the spell would be
+    countered), so it counts as not worth aiming at."""
+    from engine.keywords import can_be_targeted_by, KWTag
+    return (can_be_targeted_by(card, source, controller_is_opp=True)
+            and KWTag.WARD not in card.tags)
+
+
+def survives(card, kind: str = "destroy", damage: int = 0) -> bool:
+    """`card` stays on the battlefield after `kind`: indestructible stops
+    destroy and lethal damage, never exile, bounce or -N/-N ("shrink");
+    damage or shrink below toughness does nothing. Damage is checked against toughness alone:
+    no marked damage outlives combat and prevention is not modelled."""
+    from engine.keywords import KWTag
+    from engine.match_state import safe_toughness
+    if kind in ("exile", "hand", "library"):
+        return False
+    if kind == "shrink":            # -N/-N: toughness 0 ignores indestructible
+        return damage < safe_toughness(card)
+    if KWTag.INDESTRUCTIBLE in card.tags:
+        return True
+    return kind == "damage" and damage < safe_toughness(card)
+
+
+def removable(card, source=None, kind: str = "destroy", damage: int = 0) -> bool:
+    """Targeted removal `source` takes `card` off: can_target and not survives."""
+    return can_target(card, source) and not survives(card, kind, damage)
+
+
+def remove_permanent(owner, card, kind: str = "destroy", damage: int = 0) -> bool:
+    """Take `card` off `owner`'s battlefield the way `kind` does ("destroy",
+    "damage", "shrink" -> graveyard; "exile", "hand", "library" -> that zone), unless
+    it survives. Goes through leave_battlefield: tokens vanish, revolt is
+    told. Targeting is the caller's check (can_target) before it pays.
+    Returns True if it left."""
+    if card not in owner.zones.battlefield or survives(card, kind, damage):
+        return False
+    leave_battlefield(owner, card,
+                      "graveyard" if kind in ("destroy", "damage", "shrink") else kind)
+    return True
+
+
+def _pick(ctx, pool, key):
+    """ctx's chosen_target if it is still a legal target in `pool`, else
+    None (the spell fizzles); with no chosen_target, the best of `pool`."""
+    chosen = ctx.get("chosen_target")
+    if chosen is not None:
+        return chosen if chosen in pool else None
+    return max(pool, key=key) if pool else None
+
+
 # ─── Card-flow primitives ─────────────────────────────────────────
 
 def draw(gs, ctx, n: int = 1):
@@ -111,47 +166,45 @@ def damage_player(gs, ctx, n: int = 1, target: str = "opp"):
 
 def damage_creature(gs, ctx, n: int = 1, target: str = "opp_biggest"):
     """Deal N damage to a creature. Selection:
-      - opp_biggest: opp's biggest creature
-      - each_opp:    each opp creature (mini-wipe)
+      - opp_biggest: opp's biggest creature we can target
+      - each_opp:    each opp creature (mini-wipe, not targeted)
       - target:      ctx.chosen_target if set
     """
     from data.card import Tag
-    from engine.match_state import safe_power, safe_toughness
+    from engine.match_state import safe_power
     opp = getattr(gs, "_match_opp", None)
     if opp is None:
         return
     creatures = [c for c in opp.zones.battlefield
                   if not c.is_land() and c.has(Tag.CREATURE)]
-    if not creatures:
-        return
     if target == "each_opp":
-        deaths = []
-        for c in creatures:
-            if n >= safe_toughness(c):
-                deaths.append(c)
-        for c in deaths:
-            leave_battlefield(opp, c)
+        deaths = [c for c in creatures if remove_permanent(opp, c, "damage", n)]
         gs._log(f"    primitive: {n} to each opp creature ({len(deaths)} die)")
         return
-    # Single target — biggest
-    tgt = ctx.get("chosen_target") or max(creatures, key=lambda c: safe_power(c))
-    if n >= safe_toughness(tgt) and tgt in opp.zones.battlefield:
-        leave_battlefield(opp, tgt)
+    src = ctx.get("source_card")
+    creatures = [c for c in creatures if can_target(c, src)]
+    tgt = _pick(ctx, creatures, safe_power)
+    if tgt is not None and remove_permanent(opp, tgt, "damage", n):
         gs._log(f"    primitive: {n} dmg kills {tgt.name}")
 
 
 def damage_any(gs, ctx, n: int = 1):
-    """Deal N 'to any target'. Pick biggest opp creature if killable,
-    else face."""
+    """Deal N 'to any target'. ctx's chosen_target creature (fizzles if it is
+    no longer a legal target), else the biggest opp creature it kills, else face."""
     from data.card import Tag
-    from engine.match_state import safe_toughness
+    from engine.match_state import safe_power
     opp = getattr(gs, "_match_opp", None)
+    if ctx.get("chosen_target") is not None:
+        damage_creature(gs, ctx, n=n, target="target")
+        return
     if opp is not None:
+        src = ctx.get("source_card")
         creatures = [c for c in opp.zones.battlefield
                       if not c.is_land() and c.has(Tag.CREATURE)
-                      and safe_toughness(c) <= n]
+                      and removable(c, src, "damage", n)]
         if creatures:
-            damage_creature(gs, ctx, n=n, target="opp_biggest")
+            tgt = max(creatures, key=lambda c: safe_power(c))
+            damage_creature(gs, {**ctx, "chosen_target": tgt}, n=n)
             return
     # Fall through to face
     damage_player(gs, ctx, n=n, target="opp")
@@ -166,13 +219,11 @@ def destroy(gs, ctx, target: str = "opp_biggest_creature"):
     opp = getattr(gs, "_match_opp", None)
     if opp is None:
         return
+    src = ctx.get("source_card")
     pool = [c for c in opp.zones.battlefield
-            if not c.is_land() and c.has(Tag.CREATURE)]
-    if not pool:
-        return
-    tgt = ctx.get("chosen_target") or max(pool, key=lambda c: safe_power(c))
-    if tgt in opp.zones.battlefield:
-        leave_battlefield(opp, tgt)
+            if not c.is_land() and c.has(Tag.CREATURE) and removable(c, src)]
+    tgt = _pick(ctx, pool, safe_power)
+    if tgt is not None and remove_permanent(opp, tgt):
         gs._log(f"    primitive: destroy {tgt.name}")
 
 
@@ -183,31 +234,26 @@ def exile(gs, ctx, target: str = "opp_biggest_creature"):
     opp = getattr(gs, "_match_opp", None)
     if opp is None:
         return
+    src = ctx.get("source_card")
     pool = [c for c in opp.zones.battlefield
-            if not c.is_land()]
-    if not pool:
-        return
-    tgt = ctx.get("chosen_target") or max(pool, key=lambda c: safe_power(c)
-                                           if c.has(Tag.CREATURE) else 3)
-    if tgt in opp.zones.battlefield:
-        leave_battlefield(opp, tgt, "exile")
+            if not c.is_land() and can_target(c, src)]
+    tgt = _pick(ctx, pool, lambda c: safe_power(c) if c.has(Tag.CREATURE) else 3)
+    if tgt is not None and remove_permanent(opp, tgt, "exile"):
         gs._log(f"    primitive: exile {tgt.name}")
 
 
 def destroy_all_creatures(gs, ctx, max_toughness: Optional[int] = None):
-    """Wrath. If max_toughness set, only kills creatures with
-    effective_toughness <= max_toughness."""
+    """Wrath (not targeted: indestructible survives). If max_toughness set,
+    only kills creatures with effective_toughness <= max_toughness."""
     from data.card import Tag
     from engine.match_state import safe_toughness
 
     def _wipe(g):
-        deaths = [c for c in list(g.zones.battlefield)
+        doomed = [c for c in list(g.zones.battlefield)
                   if c.has(Tag.CREATURE) and not c.is_land()
                   and (max_toughness is None
                        or safe_toughness(c) <= max_toughness)]
-        for c in deaths:
-            leave_battlefield(g, c)
-        return len(deaths)
+        return sum(remove_permanent(g, c) for c in doomed)
 
     my = _wipe(gs)
     opp = getattr(gs, "_match_opp", None)
@@ -221,13 +267,12 @@ def bounce_to_hand(gs, ctx, target: str = "opp_creature"):
     opp = getattr(gs, "_match_opp", None)
     if opp is None:
         return
+    src = ctx.get("source_card")
     pool = [c for c in opp.zones.battlefield
-            if not c.is_land() and c.has(Tag.CREATURE)]
-    if not pool:
-        return
-    tgt = max(pool, key=lambda c: safe_power(c))
-    leave_battlefield(opp, tgt, "hand")
-    gs._log(f"    primitive: bounce {tgt.name} to hand")
+            if not c.is_land() and c.has(Tag.CREATURE) and can_target(c, src)]
+    tgt = _pick(ctx, pool, safe_power)
+    if tgt is not None and remove_permanent(opp, tgt, "hand"):
+        gs._log(f"    primitive: bounce {tgt.name} to hand")
 
 
 # ─── Token primitives ────────────────────────────────────────────

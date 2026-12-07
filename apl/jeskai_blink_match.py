@@ -18,6 +18,7 @@ from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
 from engine.match_state import safe_power, safe_toughness
+from engine.effect_primitives import can_target, removable, remove_permanent
 
 RAGAVAN    = "Ragavan, Nimble Pilferer"
 PHELIA     = "Phelia, Exuberant Shepherd"
@@ -218,11 +219,13 @@ class JeskaiBlinkMatchAPL(MatchAPL):
         avail = gs.mana_pool.total()
 
         # 1. SOLITUDE EVOKE — free creature exile (pitch white card)
-        if opponent:
+        sol = next((x for x in gs.zones.hand if x.name == SOLITUDE), None)
+        if opponent and sol:
             opp_threats = [c for c in opponent.zones.battlefield
-                          if not c.is_land() and c.has(Tag.CREATURE) and safe_power(c) >= 2]
+                          if not c.is_land() and c.has(Tag.CREATURE) and safe_power(c) >= 2
+                          and can_target(c, sol)]
             if opp_threats:
-                for c in list(gs.zones.hand):
+                for c in [sol]:
                     if c.name == SOLITUDE:
                         # Solitude evoke requires pitching a WHITE card from hand
                         # (oracle: "Evoke—Exile a white card from your hand").
@@ -239,9 +242,7 @@ class JeskaiBlinkMatchAPL(MatchAPL):
                             gs.zones.hand.remove(c)
                             # Solitude enters → ETB exile their best creature
                             target = max(opp_threats, key=lambda x: safe_power(x))
-                            if target in opponent.zones.battlefield:
-                                opponent.zones.battlefield.remove(target)
-                                opponent.zones.exile.append(target)
+                            if remove_permanent(opponent, target, "exile"):
                                 # Opponent gains life = target's power (oracle)
                                 opponent.life += safe_power(target)
                             gs._log(f"  Solitude EVOKE: exile {target.name} (pitched {pitch.name})")
@@ -263,11 +264,11 @@ class JeskaiBlinkMatchAPL(MatchAPL):
                                 gs.zones.battlefield.append(c)
                                 c.turn_entered = gs.turn; c.summoning_sickness = True
                                 opp_threats2 = [x for x in opponent.zones.battlefield
-                                               if not x.is_land() and x.has(Tag.CREATURE)]
+                                               if not x.is_land() and x.has(Tag.CREATURE)
+                                               and can_target(x, c)]
                                 if opp_threats2:
                                     t2 = max(opp_threats2, key=lambda x: safe_power(x))
-                                    opponent.zones.battlefield.remove(t2)
-                                    opponent.zones.exile.append(t2)
+                                    remove_permanent(opponent, t2, "exile")
                                     opponent.life += safe_power(t2)
                                     gs._log(f"  Ephemerate Solitude: exile {t2.name} (Solitude STAYS, rebound next turn)")
                             break
@@ -284,46 +285,39 @@ class JeskaiBlinkMatchAPL(MatchAPL):
             if opp_creatures:
                 for c in list(gs.zones.hand):
                     if c.name == GALVANIC and avail >= 1 and gs.mana_pool.can_pay("{R}", 1):
-                        gs.mana_pool.pay("{R}", 1)
-                        gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                         base_energy = getattr(gs, 'energy', 0)
                         damage = 2 + base_energy  # oracle: X = 2 + energy you have
-                        gs.energy = base_energy + 3  # gain 3E (energy not spent, just accumulated)
                         # Target: highest-power creature we can actually kill.
-                        # Don't waste Discharge on something that survives.
-                        killable = [c for c in opp_creatures
-                                    if safe_toughness(c) <= damage]
-                        if killable:
-                            target = max(killable, key=lambda x: safe_power(x))
-                            if target in opponent.zones.battlefield:
-                                opponent.zones.battlefield.remove(target)
-                                opponent.zones.graveyard.append(target)
-                            gs._log(f"  Discharge: deal {damage} kill {target.name} "
-                                    f"(energy: {base_energy}+3={gs.energy})")
-                        else:
-                            # Nothing killable — deal to face for pressure
-                            gs.damage_dealt += damage
-                            gs._log(f"  Discharge: deal {damage} face "
-                                    f"(no killable target, energy: {gs.energy})")
+                        # It can't target a player: nothing killable -> don't cast.
+                        killable = [x for x in opp_creatures
+                                    if removable(x, c, "damage", damage)]
+                        if not killable:
+                            break
+                        gs.mana_pool.pay("{R}", 1)
+                        gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
+                        gs.energy = base_energy + 3  # gain 3E (energy not spent, just accumulated)
+                        target = max(killable, key=lambda x: safe_power(x))
+                        remove_permanent(opponent, target, "damage", damage)
+                        gs._log(f"  Discharge: deal {damage} kill {target.name} "
+                                f"(energy: {base_energy}+3={gs.energy})")
                         avail = gs.mana_pool.total()
                         break
 
         # 2b. Lightning Bolt ({R}) — 3 damage to creature or player
         # Oracle: "Lightning Bolt deals 3 damage to any target."
         # Use for creature removal first (toughness <= 3), else face damage.
-        if opponent:
+        bolt = next((x for x in gs.zones.hand if x.name == BOLT), None)
+        if opponent and bolt:
             bolt_targets = [c for c in opponent.zones.battlefield
                             if not c.is_land() and c.has(Tag.CREATURE)
-                            and safe_toughness(c) <= 3 and safe_power(c) >= 2]
+                            and removable(c, bolt, "damage", 3) and safe_power(c) >= 2]
             if bolt_targets:
-                for c in list(gs.zones.hand):
-                    if c.name == BOLT and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                for c in [bolt]:
+                    if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                         gs.mana_pool.pay("{R}", 1)
                         gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                         target = max(bolt_targets, key=lambda x: safe_power(x))
-                        if target in opponent.zones.battlefield:
-                            opponent.zones.battlefield.remove(target)
-                            opponent.zones.graveyard.append(target)
+                        remove_permanent(opponent, target, "damage", 3)
                         gs._log(f"  Lightning Bolt: kill {target.name}")
                         avail = gs.mana_pool.total()
                         break
@@ -425,11 +419,11 @@ class JeskaiBlinkMatchAPL(MatchAPL):
                 kill_log = ""
                 if opponent:
                     opp_cr = [x for x in opponent.zones.battlefield
-                             if not x.is_land() and x.has(Tag.CREATURE) and safe_toughness(x) <= 3]
+                             if not x.is_land() and x.has(Tag.CREATURE)
+                             and removable(x, c, "damage", 3)]
                     if opp_cr:
                         t = max(opp_cr, key=lambda x: safe_power(x))
-                        opponent.zones.battlefield.remove(t)
-                        opponent.zones.graveyard.append(t)
+                        remove_permanent(opponent, t, "damage", 3)
                         kill_log = f" kill {t.name}"
                     else:
                         gs.damage_dealt += 3
@@ -518,20 +512,20 @@ class JeskaiBlinkMatchAPL(MatchAPL):
                                    or cr.has(Tag.ENCHANTMENT))
                               and int(getattr(cr, 'cmc', 0)) <= energy_to_spend]
                     for cr in killed:
-                        if cr in zone_gs.zones.battlefield:
-                            zone_gs.zones.battlefield.remove(cr)
-                            zone_gs.zones.graveyard.append(cr)
+                        remove_permanent(zone_gs, cr)
                 gs._log(f"  Wrath of Skies X={x_val} energy_spent={energy_to_spend}: "
                         f"destroy MV<={energy_to_spend}")
                 break
 
         # 10. March of Otherworldly Light — exile permanent (pitch white to reduce cost)
-        if opponent:
+        march = next((x for x in gs.zones.hand if x.name == MARCH), None)
+        if opponent and march:
             problem_permanents = [c for c in opponent.zones.battlefield
                                  if not c.is_land() and (c.has(Tag.CREATURE) or 
-                                 getattr(c, 'type_line', '') and 'enchantment' in (getattr(c, 'type_line', '') or '').lower())]
+                                 getattr(c, 'type_line', '') and 'enchantment' in (getattr(c, 'type_line', '') or '').lower())
+                                 and can_target(c, march)]
             if problem_permanents:
-                for c in list(gs.zones.hand):
+                for c in [march]:
                     if c.name == MARCH:
                         target = max(problem_permanents, key=lambda x: safe_power(x))
                         target_mv = getattr(target, 'cmc', 0)
@@ -557,9 +551,7 @@ class JeskaiBlinkMatchAPL(MatchAPL):
                                     p = white_pitch.pop(0)
                                     gs.zones.hand.remove(p); gs.zones.exile.append(p)
                             gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
-                            if target in opponent.zones.battlefield:
-                                opponent.zones.battlefield.remove(target)
-                                opponent.zones.exile.append(target)
+                            remove_permanent(opponent, target, "exile")
                             gs._log(f"  March: exile {target.name} (pitched {pitch_count})")
                         break
 
@@ -582,7 +574,8 @@ class JeskaiBlinkMatchAPL(MatchAPL):
         # color we have at least 1 mana of. flex (Cavern-style any-color)
         # can stand in for any color we lack.
         # Jeskai max practical converge = 3 (W/U/R available; B/G are off-color).
-        if opponent:
+        prism = next((x for x in gs.zones.hand if x.name == PRISMATIC), None)
+        if opponent and prism:
             opp_perms = [x for x in opponent.zones.battlefield
                          if not x.is_land()]
             if opp_perms:
@@ -602,7 +595,8 @@ class JeskaiBlinkMatchAPL(MatchAPL):
                     # Pick LARGEST target we can kill at our converge level,
                     # not smallest -- removes biggest opp threat efficiently.
                     candidates = [p for p in opp_perms
-                                  if int(getattr(p, 'cmc', 99)) <= max_converge]
+                                  if int(getattr(p, 'cmc', 99)) <= max_converge
+                                  and can_target(p, prism)]
                     if candidates:
                         target = max(candidates,
                                      key=lambda x: int(getattr(x, 'cmc', 0)))
@@ -626,8 +620,7 @@ class JeskaiBlinkMatchAPL(MatchAPL):
                                     continue
                                 gs.zones.hand.remove(c)
                                 gs.zones.graveyard.append(c)
-                                opponent.zones.battlefield.remove(target)
-                                opponent.zones.exile.append(target)
+                                remove_permanent(opponent, target, "exile")
                                 gs._log(f"  Prismatic Ending CONVERGE={tgt_mv}: "
                                         f"exile {target.name}")
                                 break
@@ -649,16 +642,15 @@ class JeskaiBlinkMatchAPL(MatchAPL):
             for c in list(gs.zones.hand):
                 if c.name == SOLITUDE:
                     opp_cr = [x for x in opponent.zones.battlefield
-                             if not x.is_land() and x.has(Tag.CREATURE)]
+                             if not x.is_land() and x.has(Tag.CREATURE)
+                             and can_target(x, c)]
                     if opp_cr and gs.mana_pool.can_pay("{3}{W}{W}", 5):
                         gs.mana_pool.pay("{3}{W}{W}", 5)
                         gs.zones.hand.remove(c)
                         gs.zones.battlefield.append(c)
                         c.turn_entered = gs.turn; c.summoning_sickness = True
                         target = max(opp_cr, key=lambda x: safe_power(x))
-                        if target in opponent.zones.battlefield:
-                            opponent.zones.battlefield.remove(target)
-                            opponent.zones.exile.append(target)
+                        if remove_permanent(opponent, target, "exile"):
                             opponent.life += safe_power(target)
                         gs._log(f"  Solitude HARDCAST: exile {target.name} (3/2 lifelink stays)")
                         break
@@ -727,11 +719,11 @@ class JeskaiBlinkMatchAPL(MatchAPL):
             blinked = False
             if name == SOLITUDE and opponent:
                 opp_cr = [x for x in opponent.zones.battlefield
-                         if not x.is_land() and x.has(Tag.CREATURE)]
+                         if not x.is_land() and x.has(Tag.CREATURE)
+                         and can_target(x, target)]
                 if opp_cr:
                     t = max(opp_cr, key=lambda x: safe_power(x))
-                    opponent.zones.battlefield.remove(t)
-                    opponent.zones.exile.append(t)
+                    remove_permanent(opponent, t, "exile")
                     opponent.life += safe_power(t)
                     gs._log(f"  Blink Solitude: exile {t.name}")
                     blinked = True
@@ -741,11 +733,10 @@ class JeskaiBlinkMatchAPL(MatchAPL):
                 if opponent:
                     opp_cr = [x for x in opponent.zones.battlefield
                               if not x.is_land() and x.has(Tag.CREATURE)
-                              and safe_toughness(x) <= 3]
+                              and removable(x, target, "damage", 3)]
                     if opp_cr:
                         t = max(opp_cr, key=lambda x: safe_power(x))
-                        opponent.zones.battlefield.remove(t)
-                        opponent.zones.graveyard.append(t)
+                        remove_permanent(opponent, t, "damage", 3)
                         gs._log(f"  Blink Phlage: kill {t.name} + 3 life")
                     else:
                         gs.damage_dealt += 3
@@ -834,11 +825,13 @@ class JeskaiBlinkMatchAPL(MatchAPL):
                 # step" but no return logic existed. Now tracked in
                 # _phelia_exile_returns and returned in end_step_actions.
                 opp_cr = [c for c in opponent.zones.battlefield
-                         if c.has(Tag.CREATURE) and not c.is_land() and safe_power(c) >= 2]
+                         if c.has(Tag.CREATURE) and not c.is_land() and safe_power(c) >= 2
+                         and can_target(c, phelia)]
                 if opp_cr:
                     target = max(opp_cr, key=lambda x: safe_power(x))
-                    opponent.zones.battlefield.remove(target)
-                    opponent.zones.exile.append(target)
+                    # A token exiled this way ceases to exist (rule 111.7)
+                    # and does not come back; only cards are tracked.
+                    remove_permanent(opponent, target, "exile")
                     self._phelia_exile_returns.append((target, opponent))
                     gs._log(f"  Phelia attack: exile opponent's {target.name} (returns at end step)")
         
@@ -872,11 +865,11 @@ class JeskaiBlinkMatchAPL(MatchAPL):
                 if opponent:
                     # Target opponent's creature or face
                     opp_cr = [x for x in opponent.zones.battlefield
-                             if x.has(Tag.CREATURE) and not x.is_land() and safe_toughness(x) <= 3]
+                             if x.has(Tag.CREATURE) and not x.is_land()
+                             and removable(x, a, "damage", 3)]
                     if opp_cr:
                         target = max(opp_cr, key=lambda x: safe_power(x))
-                        opponent.zones.battlefield.remove(target)
-                        opponent.zones.graveyard.append(target)
+                        remove_permanent(opponent, target, "damage", 3)
                         gs._log(f"  Phlage attack: kill {target.name} + 3 life")
                     else:
                         gs.damage_dealt += 3

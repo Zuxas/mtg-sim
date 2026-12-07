@@ -1,10 +1,4 @@
 {
- "azoriusaggro": {
-  "SB_PLANS/aggro": 4,
-  "SB_PLANS/control": 4,
-  "SB_PLANS/ramp": 4,
-  "SB_PLANS/tempo": 4
- },
  "azoriusblink": {
   "SB_PLANS/aggro": 8,
   "SB_PLANS/combo": 10,
@@ -207,13 +201,6 @@
   "SB_PLANS/control": 4,
   "SB_PLANS/midrange": 8,
   "SB_PLANS/tempo": 8
- },
- "monogreenlandfall": {
-  "SB_PLANS/combo": 4,
-  "SB_PLANS/control": 4,
-  "SB_PLANS/midrange": 8,
-  "SB_PLANS/ramp": 2,
-  "SB_PLANS/tempo": 10
  },
  "ouroboroid": {
   "SB_PLANS/aggro": 2,

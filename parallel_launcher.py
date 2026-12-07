@@ -23,6 +23,28 @@ os.makedirs("data/matchup_jobs", exist_ok=True)
 os.makedirs("logs", exist_ok=True)
 
 
+def sb_summary(done):
+    """One line on how much sideboarding the gauntlet really did (#128), so a
+    broken or missing plan shows in the numbers. Child counts are per
+    pairing (the post-board deck is built once per matchup)."""
+    rows = [r for r in done if not r.get("error")]
+    real = [r for r in rows if r.get("sb_mode") == "real"]
+    moves = [r.get("sb_moves", (0, 0)) for r in real]
+    ours, theirs = sum(m[0] for m in moves), sum(m[1] for m in moves)
+    skipped = sum(sum(r.get("sb_skipped", (0, 0))) for r in real)
+    plan_ours = sum(1 for r in real if r.get("our_sb"))
+    plan_theirs = sum(1 for r in real if r.get("opp_sb"))
+    one_sided = sum(1 for m in moves if (m[0] > 0) != (m[1] > 0))
+    no_bo3 = len(rows) - len(real)
+    flags = (("  [!SB-PARTIAL]" if skipped or one_sided else "")
+             + ("  [!SB-NONE]" if not real or not (ours or theirs) else "")
+             + ("  [!SB-NO-BO3]" if no_bo3 else ""))
+    return (f"  Sideboarding: {len(real)} Bo3 pairings, "
+            f"with a plan {plan_ours}/{plan_theirs} (ours/theirs), "
+            f"cards in {ours}/{theirs} (ours/theirs), {skipped} plan moves skipped, "
+            f"{one_sided} one-sided, {no_bo3} without a real Bo3{flags}")
+
+
 def launch_all(our_deck, format_name, field, n, cores, seed, inner_workers=1):
     from format_config import is_combo
 
@@ -123,6 +145,7 @@ def launch_all(our_deck, format_name, field, n, cores, seed, inner_workers=1):
               f"{match:>6.1f}%  {mtype}{cell_flag(r)}")
 
     print(f"{'-'*70}")
+    print(sb_summary(done))
     fw, excluded = field_weighted(done)
     print_field_weighted(fw, excluded)
     print(f"  Total: {elapsed:.0f}s  |  {n * total:,} games  |  {n_cores} cores")

@@ -9,14 +9,16 @@ class AzoriusAggroStandardMatchAPL(MatchAPL, AzoriusAggroAPL):
     # to swing every turn regardless of trade math. Lord-buffed 3/3s
     # trading with opp 3/3s still chips through over time.
     ATTACK_ALL_IN = True
+    # #128: Get Lost and Kutzil's Flanker are sideboard cards, not main; the
+    # deck already runs 4 Tishana's Tidebinder main, so none come in.
     SB_PLANS = {
         "control": (
             ["2 Negate", "2 Spell Pierce", "2 Kutzil's Flanker"],
-            ["2 Get Lost", "4 Floodpits Drowner"],
+            ["4 Floodpits Drowner", "2 Wanderbrine Trapper"],
         ),
         "aggro": (
-            ["2 Get Lost", "2 Temporary Lockdown", "2 Tishana's Tidebinder"],
-            ["4 Silvergill Mentor", "2 Kutzil's Flanker"],
+            ["2 Get Lost", "2 Temporary Lockdown"],
+            ["4 Silvergill Mentor"],
         ),
         "combo": (
             ["3 Soul-Guide Lantern", "2 Negate", "2 Spell Pierce"],
@@ -24,10 +26,10 @@ class AzoriusAggroStandardMatchAPL(MatchAPL, AzoriusAggroAPL):
         ),
         "ramp": (
             ["2 Negate", "2 Spell Pierce", "2 Temporary Lockdown"],
-            ["2 Get Lost", "4 Silvergill Mentor"],
+            ["4 Silvergill Mentor", "2 Wanderbrine Trapper"],
         ),
         "tempo": (
-            ["2 Get Lost", "2 Spell Pierce", "2 Tishana's Tidebinder"],
-            ["4 Silvergill Mentor", "2 Kutzil's Flanker"],
+            ["2 Get Lost", "2 Spell Pierce"],
+            ["4 Silvergill Mentor"],
         ),
     }

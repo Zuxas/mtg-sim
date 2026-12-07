@@ -34,6 +34,8 @@ def goryo(with_ephemerate, white_source=True):
     apl = G.GoryosMatchAPL()
     gs, opp = state(), state()
     fatty = card(G.GRISELBRAND, "{4}{B}{B}{B}{B}", 8, "Legendary Creature - Demon")
+    # 7/7: Goryo's now resolves through gs.cast_spell, which runs SBA (a 0/0 dies)
+    fatty.power = fatty.toughness = "7"
     gs.zones.graveyard.append(fatty)
     gs.zones.battlefield += [card("Swamp", type_line="Basic Land - Swamp") for _ in range(2)]
     gs.zones.hand.append(card(G.GORYOS, "{1}{B}", 2, "Instant - Arcane"))

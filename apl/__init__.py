@@ -286,8 +286,6 @@ MATCH_APL_REGISTRY = {
     "yawgmoth":        ("apl.yawgmoth_match",        "YawgmothMatchAPL"),
     "golariyawgmoth":  ("apl.yawgmoth_match",        "YawgmothMatchAPL"),
     "uwcontrol":       ("apl.uw_control_modern_match","UWControlModernMatchAPL"),  # R1 priority-stack opt-in (real control APL)
-    "dimirmidrange":   ("apl.murktide_match",         "MurktideMatchAPL"),   # proxy: both Dimir tempo/control
-    "dimir":           ("apl.murktide_match",         "MurktideMatchAPL"),
     # New 2026-04-29: real-meta gap decks
     "belcher":         ("apl.belcher_match",         "BelcherMatchAPL"),
     "goblincharbelcher":("apl.belcher_match",        "BelcherMatchAPL"),
@@ -366,33 +364,29 @@ MATCH_APL_REGISTRY = {
     "rakdosdiscard":       ("apl.discard_aggro_standard_match",            "RakdosDiscardStandardMatchAPL"),
     "borosdiscard":        ("apl.discard_aggro_standard_match",            "BorosDiscardStandardMatchAPL"),
     "sultaicontrol":       ("apl.sultai_control_standard_match",           "SultaiControlStandardMatchAPL"),
-    # Proxy mappings: route to nearest strategic equivalent
+    # #139: no proxies to another archetype's match APL. A deck without its own
+    # match APL is left out of this registry, so get_match_apl() falls back to
+    # GoldfishAdapter(its own goldfish APL); mismodeled_matchups flags those cells.
+    # Removed: dimirmidrange/dimir (were Murktide), dimiroculus (Excruciator),
+    # borosdragons/borordragons (Momo), fourcolorelemental (Spellementals),
+    # temur/bant/simicomniscience + temuomniscience (Azorius Omniscience),
+    # selesnyarhythm (Selesnya Landfall), golgarikona/golgaricontrol (Golgari
+    # Midrange), orzhovblink (UW Blink).
+    # Kept below the drift threshold: dimirmidrangestd, fourcolorcontrol.
     "dimirmidrangestd":    ("apl.dimir_excruciator_standard_match",        "DimirExcruciatorStandardMatchAPL"),
     "dimirmidrangestdstd": ("apl.dimir_excruciator_standard_match",        "DimirExcruciatorStandardMatchAPL"),
     "dimirmidrangejermey": ("apl.dimir_midrange_jermey_match",             "JermeyDimirMatchAPL"),
     "fourcolorcontrol":    ("apl.jeskai_control_standard_match",           "JeskaiControlStandardMatchAPL"),
-    "fourcolorelemental":  ("apl.izzet_spellementals_standard_match",      "IzzetSpellementalsStandardMatchAPL"),
-    "golgaricontrol":      ("apl.golgari_midrange_standard_match",         "GolgariMidrangeStandardMatchAPL"),
-    "golgarikona":         ("apl.golgari_midrange_standard_match",         "GolgariMidrangeStandardMatchAPL"),
-    "selesnyarhythm":      ("apl.selesnya_landfall_standard_match",        "SelesnyaLandfallStandardMatchAPL"),
     # bantrhythm: now has dedicated APL (see PT Lorwyn Eclipsed section above)
-    "simicomniscience":    ("apl.azorius_omniscience_standard_match",      "AzoriusOmniscienceMatchAPL"),
-    "bantomniscience":     ("apl.azorius_omniscience_standard_match",      "AzoriusOmniscienceMatchAPL"),
-    "temuromniscience":    ("apl.azorius_omniscience_standard_match",      "AzoriusOmniscienceMatchAPL"),
     # ── Typo aliases + remaining proxy mappings ───────────────────────────────
-    "borordragons":        ("apl.azorius_momo_standard_match",             "AzoriusMomoStandardMatchAPL"),   # typo; Boros Dragons ~ Azorius Momo (flying aggro)
-    "borosdragons":        ("apl.azorius_momo_standard_match",             "AzoriusMomoStandardMatchAPL"),   # proxy; dragon tribal flying aggro
     "borosenergyvariantjermey": ("apl.boros_energy_match",                 "BorosEnergyMatchAPL"),           # custom variant
     "dimiragggrostandard": ("apl.esper_raffine_standard_match",            "EsperRaffineMatchAPL"),           # typo of dimiraggro
-    "dimiroculus":         ("apl.dimir_excruciator_standard_match",        "DimirExcruciatorStandardMatchAPL"), # Dimir Oculus ~ Dimir Midrange
     "espermidrange":       ("apl.esper_raffine_standard_match",            "EsperRaffineMatchAPL"),           # Esper midrange
     "espervengance":       ("apl.goryos_match",                            "GoryosMatchAPL"),                 # typo of Esper Goryo's
     "goryovengeance":      ("apl.goryos_match",                            "GoryosMatchAPL"),                 # Goryo's Vengeance
-    "orzhovblink":         ("apl.uw_blink_match",                          "UWBlinkMatchAPL"),                # Orzhov Blink ~ UW Blink
     "rakdos":              ("apl.golgari_midrange_standard_match",         "GolgariMidrangeStandardMatchAPL"), # generic Rakdos -> midrange proxy
     "rakdosmidrange":      ("apl.golgari_midrange_standard_match",         "GolgariMidrangeStandardMatchAPL"), # Rakdos Midrange
     "standardaggro":       ("apl.mono_red_match",                          "MonoRedMatchAPL"),                 # generic aggro -> MonoRed proxy
-    "temuomniscience":     ("apl.azorius_omniscience_standard_match",      "AzoriusOmniscienceMatchAPL"),     # typo of temuromniscience
     # Azorius High Noon -- Zevin Faust's UW Prison-Tempo (NOT Bant Airbending)
     "azoriushighnoon":     ("apl.azorius_high_noon_standard_match",        "AzoriusHighNoonMatchAPL"),
     "highnoon":            ("apl.azorius_high_noon_standard_match",        "AzoriusHighNoonMatchAPL"),

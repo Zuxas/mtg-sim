@@ -10,18 +10,6 @@
    "Springleaf Drum"
   ]
  },
- "bantomniscience": {
-  "apl": "apl.azorius_omniscience_standard_match",
-  "deck": "decks/bant_omniscience_standard.txt",
-  "missing": [
-   "Erode",
-   "Formidable Speaker",
-   "Kona, Rescue Beastie",
-   "Marang River Regent",
-   "Roiling Dragonstorm",
-   "Stock Up"
-  ]
- },
  "belcher": {
   "apl": "apl.belcher_match",
   "deck": "decks/belcher_modern.txt",
@@ -52,26 +40,18 @@
    "Springleaf Drum"
   ]
  },
- "borordragons": {
-  "apl": "apl.azorius_momo_standard_match",
-  "deck": "decks/boros_dragons_standard.txt",
+ "breach": {
+  "apl": "apl.temur_breach",
+  "deck": "decks/temur_breach_modern.txt",
   "missing": [
-   "Burst Lightning",
-   "Clarion Conqueror",
-   "Magmatic Hellkite",
-   "Nova Hellkite",
-   "Sarkhan, Dragon Ascendant"
-  ]
- },
- "borosdragons": {
-  "apl": "apl.azorius_momo_standard_match",
-  "deck": "decks/boros_dragons_standard.txt",
-  "missing": [
-   "Burst Lightning",
-   "Clarion Conqueror",
-   "Magmatic Hellkite",
-   "Nova Hellkite",
-   "Sarkhan, Dragon Ascendant"
+   "Glimpse the Impossible",
+   "Manamorphose",
+   "Past in Flames",
+   "Pyretic Ritual",
+   "Ral, Monsoon Mage",
+   "Reckless Impulse",
+   "Ruby Medallion",
+   "Wrenn's Resolve"
   ]
  },
  "broodscale": {
@@ -84,18 +64,6 @@
    "Kozilek's Command",
    "Lightning Bolt",
    "Sakura-Tribe Elder"
-  ]
- },
- "dimir": {
-  "apl": "apl.murktide_match",
-  "deck": "decks/dimir_midrange_modern.txt",
-  "missing": [
-   "Consult the Star Charts",
-   "Fatal Push",
-   "Orcish Bowmasters",
-   "Sheoldred's Edict",
-   "Subtlety",
-   "Wan Shi Tong, Librarian"
   ]
  },
  "dimiragggrostandard": {
@@ -128,36 +96,11 @@
    "Winternight Stories"
   ]
  },
- "dimirmidrange": {
-  "apl": "apl.murktide_match",
-  "deck": "decks/dimir_midrange_modern.txt",
-  "missing": [
-   "Consult the Star Charts",
-   "Fatal Push",
-   "Orcish Bowmasters",
-   "Sheoldred's Edict",
-   "Subtlety",
-   "Wan Shi Tong, Librarian"
-  ]
- },
  "dimirmurktide": {
   "apl": "apl.murktide_match",
   "deck": "decks/dimir_oculus_modern.txt",
   "missing": [
    "Abhorrent Oculus",
-   "Fatal Push",
-   "Psychic Frog",
-   "Thought Scour",
-   "Unearth"
-  ]
- },
- "dimiroculus": {
-  "apl": "apl.dimir_excruciator_standard_match",
-  "deck": "decks/dimir_oculus_modern.txt",
-  "missing": [
-   "Abhorrent Oculus",
-   "Consider",
-   "Counterspell",
    "Fatal Push",
    "Psychic Frog",
    "Thought Scour",
@@ -177,16 +120,13 @@
   ]
  },
  "fourcolorelemental": {
-  "apl": "apl.izzet_spellementals_standard_match",
+  "apl": "apl.four_color_elemental_standard",
   "deck": "decks/four_color_elemental_standard.txt",
   "missing": [
-   "Ashling, Rekindled",
-   "Deceit",
    "Flamebraider",
    "Ill-Timed Explosion",
    "Roaming Throne",
-   "Vibrance",
-   "Wistfulness"
+   "Sunderflock"
   ]
  },
  "goblincharbelcher": {
@@ -206,29 +146,6 @@
    "Seething Song",
    "Simian Spirit Guide",
    "Street Wraith"
-  ]
- },
- "golgaricontrol": {
-  "apl": "apl.golgari_midrange_standard_match",
-  "deck": "decks/golgari_control_standard.txt",
-  "missing": [
-   "Ancient Cornucopia",
-   "Deceit",
-   "Firdoch Core",
-   "Unholy Annex // Ritual Chamber",
-   "Vibrance"
-  ]
- },
- "golgarikona": {
-  "apl": "apl.golgari_midrange_standard_match",
-  "deck": "decks/golgari_kona_standard.txt",
-  "missing": [
-   "Bitter Triumph",
-   "Deep-Cavern Bat",
-   "Dina's Guidance",
-   "Kona, Rescue Beastie",
-   "Vaultborn Tyrant",
-   "Zuko's Conviction"
   ]
  },
  "grixisreanimator": {
@@ -310,18 +227,6 @@
    "Wild Cantor"
   ]
  },
- "orzhovblink": {
-  "apl": "apl.uw_blink_match",
-  "deck": "decks/orzhov_blink_modern.txt",
-  "missing": [
-   "Emperor of Bones",
-   "Fatal Push",
-   "Flickerwisp",
-   "Overlord of the Balemurk",
-   "Solitude",
-   "Thoughtseize"
-  ]
- },
  "roamingelementals": {
   "apl": "apl.roaming_elementals_standard_match",
   "deck": "decks/roaming_elementals_standard.txt",
@@ -330,17 +235,6 @@
    "Deceit",
    "Vibrance",
    "Wistfulness"
-  ]
- },
- "selesnyarhythm": {
-  "apl": "apl.selesnya_landfall_standard_match",
-  "deck": "decks/selesnya_rhythm_standard.txt",
-  "missing": [
-   "Brightglass Gearhulk",
-   "Gene Pollinator",
-   "Nature's Rhythm",
-   "Ouroboroid",
-   "Spider Manifestation"
   ]
  },
  "simicjackal": {
@@ -354,18 +248,6 @@
    "Pawpatch Recruit",
    "Sentinel of the Nameless City",
    "Spyglass Siren"
-  ]
- },
- "simicomniscience": {
-  "apl": "apl.azorius_omniscience_standard_match",
-  "deck": "decks/simic_omniscience_standard.txt",
-  "missing": [
-   "Bounce Off",
-   "Formidable Speaker",
-   "Kona, Rescue Beastie",
-   "Marang River Regent",
-   "Spell Snare",
-   "Stock Up"
   ]
  },
  "simicouroboroid": {
@@ -392,30 +274,18 @@
    "Witherbloom, the Balancer"
   ]
  },
- "temuomniscience": {
-  "apl": "apl.azorius_omniscience_standard_match",
-  "deck": "decks/temur_omniscience_standard.txt",
+ "temurbreach": {
+  "apl": "apl.temur_breach",
+  "deck": "decks/temur_breach_modern.txt",
   "missing": [
-   "Ashling, Rekindled",
-   "Formidable Speaker",
-   "Kona, Rescue Beastie",
-   "Marang River Regent",
-   "North Wind Avatar",
-   "Stock Up",
-   "Winternight Stories"
-  ]
- },
- "temuromniscience": {
-  "apl": "apl.azorius_omniscience_standard_match",
-  "deck": "decks/temur_omniscience_standard.txt",
-  "missing": [
-   "Ashling, Rekindled",
-   "Formidable Speaker",
-   "Kona, Rescue Beastie",
-   "Marang River Regent",
-   "North Wind Avatar",
-   "Stock Up",
-   "Winternight Stories"
+   "Glimpse the Impossible",
+   "Manamorphose",
+   "Past in Flames",
+   "Pyretic Ritual",
+   "Ral, Monsoon Mage",
+   "Reckless Impulse",
+   "Ruby Medallion",
+   "Wrenn's Resolve"
   ]
  },
  "uwcontrol": {

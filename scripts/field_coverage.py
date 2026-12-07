@@ -5,7 +5,7 @@
 
 For every archetype in format_config's field, one of:
   dedicated  its own match pilot
-  shared     runs on a pilot written for another deck (or flagged BORROWED APL)
+  shared     runs on a pilot written for another deck
   goldfish   a goldfish APL only, no match pilot
   missing    no APL, or the only deck file is for another format
 plus "banned" when its deck file is in tests/deck_legality_baseline.json.
@@ -36,7 +36,7 @@ def classify(name, fmt_cfg, base, apl_reg, match_reg, borrowed, illegal):
     if key not in match_reg:
         return "goldfish", key, deck, banned
     # ponytail: "shared" is judged by file names (pilot module vs deck file),
-    # plus the measured BORROWED list. Swap for apl_deck_drift_baseline.json
+    # plus the flagged list. Swap for apl_deck_drift_baseline.json
     # if a renamed module ever misleads it.
     module = match_reg[key][0]
     if key in borrowed or _stem(module) != _stem(deck):

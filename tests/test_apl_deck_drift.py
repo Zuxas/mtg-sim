@@ -1,8 +1,10 @@
 """#139: a match APL must make decisions about its own deck.
 
-For every MATCH_APL_REGISTRY key with a deck file, the deck's core cards
+For every registry key with a deck file, the deck's core cards
 (mainboard, nonland, 3+ copies) are looked up by name in the APL's source,
-following the classes it inherits from inside apl/. An entry "drifts" when
+following the classes it inherits from inside apl/. The APL checked is the
+one a match uses: the match APL, or the goldfish APL when there is none.
+An entry "drifts" when
 half or more of the core cards are never named: that is another deck's brain.
 
 Entries that already drifted when this check was added are listed in
@@ -70,8 +72,11 @@ def drifted():
     from apl import APL_REGISTRY, MATCH_APL_REGISTRY
     lands = _lands()
     out = {}
-    for key, (module, _cls) in sorted(MATCH_APL_REGISTRY.items()):
-        deck = (APL_REGISTRY.get(key) or (None, None, None))[2]
+    for key, (gold_module, _cls, deck) in sorted(APL_REGISTRY.items()):
+        # the pilot a match actually uses: the match APL, else (get_match_apl's
+        # fallback) the goldfish APL. Walking only MATCH_APL_REGISTRY let a
+        # de-registered borrowed key drop out of the check as if fixed.
+        module = MATCH_APL_REGISTRY.get(key, (gold_module,))[0]
         if not (isinstance(deck, str) and deck.endswith(".txt")):
             continue
         path = os.path.join(ROOT, deck)

@@ -57,13 +57,6 @@
   "SB_PLANS/midrange": 8,
   "SB_PLANS/tempo": 10
  },
- "dimiroculus": {
-  "SB_PLANS/aggro": 14,
-  "SB_PLANS/combo": 18,
-  "SB_PLANS/control": 14,
-  "SB_PLANS/midrange": 8,
-  "SB_PLANS/tempo": 12
- },
  "domainramp": {
   "SB_PLANS/aggro": 8,
   "SB_PLANS/combo": 10,
@@ -97,13 +90,6 @@
   "SB_PLANS/control": 18,
   "SB_PLANS/ramp": 12,
   "SB_PLANS/tempo": 12
- },
- "fourcolorelemental": {
-  "SB_PLANS/aggro": 6,
-  "SB_PLANS/combo": 10,
-  "SB_PLANS/control": 4,
-  "SB_PLANS/ramp": 8,
-  "SB_PLANS/tempo": 8
  },
  "grixiselementals": {
   "SB_PLANS/aggro": 8,
@@ -242,13 +228,6 @@
   "SB_PLANS/control": 10,
   "SB_PLANS/ramp": 6,
   "SB_PLANS/tempo": 4
- },
- "selesnyarhythm": {
-  "SB_PLANS/aggro": 10,
-  "SB_PLANS/combo": 10,
-  "SB_PLANS/control": 10,
-  "SB_PLANS/ramp": 12,
-  "SB_PLANS/tempo": 12
  },
  "sultaicontrol": {
   "SB_PLANS/aggro": 8,

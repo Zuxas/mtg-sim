@@ -101,8 +101,12 @@ def _load(key):
     path = _get_deck_file(key)
     if not path:
         return None
+    from engine.match_runner import _apl_factory
     main, _ = load_deck_from_file(path)
-    return type(get_match_apl(key)), main
+    apl = get_match_apl(key)
+    # (per-game factory, deck, concrete pilot type for the report columns).
+    # An adapter needs its inner pilot, so type(apl)() would crash (#139).
+    return _apl_factory(apl), main, type(apl)
 
 
 def _pct(num, den):
@@ -111,7 +115,9 @@ def _pct(num, den):
 
 def compare_pair(a, b, n, seed):
     """Play n seeded games of a vs b on each engine. Returns one CSV row."""
-    (cls_a, deck_a), (cls_b, deck_b) = a[1], b[1]
+    # a[1] is (factory, deck) or _load's (factory, deck, pilot type).
+    (cls_a, deck_a, *kind_a), (cls_b, deck_b, *kind_b) = a[1], b[1]
+    kinds = [(a[0], (kind_a or [cls_a])[0]), (b[0], (kind_b or [cls_b])[0])]
     rng = random.Random(seed)
     seeds = [rng.randint(0, 999999) for _ in range(n)]
     row = {"deck_a": a[0], "deck_b": b[0], "games": n, "first_crash": ""}
@@ -168,11 +174,14 @@ def compare_pair(a, b, n, seed):
         mean = sum(d) / len(d)
         var = sum((x - mean) ** 2 for x in d) / max(len(d) - 1, 1)
         row["gap_ci95"] = round(196.0 * (var / len(d)) ** 0.5, 1)
-    from apl.match_apl import MatchAPL
-    row["adapted"] = "/".join(k for k, (cls, _) in (a, b)
-                              if not issubclass(cls, MatchAPL))
+    from apl.match_apl import (MatchAPL, GoldfishAdapter,
+                               RemovalAwareGoldfishAdapter)
+    row["adapted"] = "/".join(
+        k for k, cls in kinds
+        if not issubclass(cls, MatchAPL)
+        or issubclass(cls, (GoldfishAdapter, RemovalAwareGoldfishAdapter)))
     row["post_combat_hook"] = "/".join(
-        k for k, (cls, _) in (a, b)
+        k for k, cls in kinds
         if any(getattr(getattr(cls, h, None), "__qualname__", "BaseAPL.")
                .split(".")[0] != "BaseAPL" for h in POST_COMBAT_HOOKS))
     return row

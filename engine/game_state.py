@@ -21,6 +21,7 @@ Key card interactions modeled:
 """
 
 import functools
+from types import MappingProxyType
 from engine.zones import leave_battlefield
 from enum import Enum
 from data.card import Card, Tag
@@ -239,6 +240,7 @@ class GameState:
 
     def __init__(self, mainboard: list, on_play: bool = True):
         self.mainboard    = mainboard
+        self.pilot_resolvers = {}
         self.on_play      = on_play
         self.turn         = 0
         self.phase        = Phase.UNTAP
@@ -1343,6 +1345,14 @@ class GameState:
     # effect does not happen twice (the Amulet Titan pilot resolved its cards
     # by hand AND the handlers ran: Arboreal Grazer put in two lands).
     resolved_by_pilot = frozenset()
+    # name -> fn(gs, card): the pilot's own resolution of an instant/sorcery,
+    # run in place of the engine handler only once the spell actually
+    # resolves (paid, not countered), so the pilot can make the choices
+    # (e.g. which cards to discard) without bypassing the cast path.
+    # __init__ gives each GameState its own dict; this read-only empty default
+    # only serves states built with __new__ (tests), and can't be mutated into
+    # a map shared by every GameState.
+    pilot_resolvers = MappingProxyType({})
 
     def can_pay_mana(self, mana_cost: str, cmc: float) -> bool:
         """Can this player pay the cost right now? Unlike mana_pool.can_cast,
@@ -2025,7 +2035,9 @@ class GameState:
             # Class on-cast triggers (Artist's Talent, Stormchaser's).
             from engine.card_effects import on_spell_resolve
             from engine.classes import class_on_spell_cast
-            if card.name not in self.resolved_by_pilot:
+            if card.name in self.pilot_resolvers:
+                self.pilot_resolvers[card.name](self, card)
+            elif card.name not in self.resolved_by_pilot:
                 on_spell_resolve(self, card)
             class_on_spell_cast(card, self)
         else:

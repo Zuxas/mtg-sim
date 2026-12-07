@@ -308,6 +308,10 @@ def has_keyword(card: Card, keyword: str) -> bool:
             return True
     if not getattr(card, 'oracle_text', ''):
         return False
+    # Tagged at deck load against Scryfall (#140): the tags are the answer;
+    # runtime grants add tags. A transformed card has new text and falls back.
+    if getattr(card, 'keywords_checked_text', None) == card.oracle_text:
+        return False
     from engine.keywords import keyword_text
     return re.search(rf"\b{re.escape(keyword.lower())}\b", keyword_text(card)) is not None
 

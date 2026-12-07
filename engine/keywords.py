@@ -192,17 +192,44 @@ KEYWORD_ABILITY_TAGS = {
     KWTag.PROTECTION, KWTag.SHROUD, KWTag.FLASH, KWTag.PROWESS,
     KWTag.UNDYING, KWTag.PERSIST, KWTag.DREDGE,
 }
-# "This creature has flying as long as <condition>": the tagger cannot evaluate
-# the condition, so the keyword is either always on or always off. True keeps
-# what the old tagger did for these cards (always on: Dragon's Rage Channeler
-# flies, Wildfire Wickerfolk tramples). False never tags them. The cards this
-# affects are listed in data/keyword_tag_audit_2026-11-18.md.
-TAG_CONDITIONAL_SELF_GRANTS = True
-# Cards whose condition the engine DOES evaluate (GameState._check_continuous
-# sets and unsets the keyword). The tagger must not also switch it on for good.
-CONDITION_CHECKED_BY_ENGINE = {"Dragon's Rage Channeler", "Wildfire Wickerfolk",
-                               "Warden of the Inner Sky", "Bloodghast",
-                               "Aven Heartstabber"}
+# "This creature has flying as long as <condition>", "... during your turn",
+# "has flying and trample if it devoured", "Max speed -- this creature has
+# double strike", "whenever ..., if ~ has defender, it ... gains trample",
+# "~ has hexproof unless it's attacking", "{3}: until end of turn, ~ gains
+# trample": the tagger cannot evaluate a condition, a trigger or an activation,
+# so a clause (a sentence part between semicolons) holding one is never a
+# self-grant (#140). "until end of turn" / "this turn" grants come from the
+# resolving effect, not deck load. Where the engine evaluates a condition,
+# GameState._check_continuous sets and unsets the keyword (Dragon's Rage
+# Channeler, Bloodghast, ...).
+_CONDITIONAL = re.compile(
+    r"as long as|during (?:your|each of your) turns?|max speed|\bif\b|\bwhen(?:ever)?\b"
+    r"|\bunless\b|until end of turn|this turn|:")
+
+# Conditional keywords the engine cannot evaluate, kept always on as a
+# documented approximation. Tagged at deck load so every play path (APL and
+# the heuristic _simple_play_turn) sees them. Scryfall does not list these.
+APPROXIMATED_CONDITIONAL = {
+    # hexproof only on your turn; the card is modeled as always a creature,
+    # and removal only lands on it when it is one (your turn)
+    "Kaito, Bane of Nightmares": KWTag.HEXPROOF,
+    # ponytail: hexproof unless its controller cast a spell this turn. Wrong on
+    # any turn its controller cast one, including the turn it was flashed in.
+    # Both match engines reset spell counts only for the active player, so the
+    # count is stale on the opponent's turn; fix that before evaluating it.
+    "Stoic Sphinx": KWTag.HEXPROOF,
+    # ponytail: first strike only during your turn. Right when attacking, wrong
+    # when blocking; combat knows the attacking side, model it there later.
+    "Razorkin Needlehead": KWTag.FIRST_STRIKE,
+}
+
+# Static "this creature has protection from <chosen quality>" that Scryfall's
+# keywords list omits (full local Oracle scan, #140). The Scryfall check keeps
+# the parser's tag for these. Mirror Golem (no protection until it imprints)
+# and Knight in _____ Armor (sticker) are left out on purpose.
+SCRYFALL_OMITS = {name: KWTag.PROTECTION for name in (
+    "True-Name Nemesis", "Order of the Stars", "Voice of All",
+    "Empty-Shrine Kannushi", "Lavabrink Venturer")}
 
 _KEYWORD_WORDS = (
     "flying|reach|menace|trample|shadow|fear|intimidate|first strike|double strike|"
@@ -217,10 +244,11 @@ _KEYWORD_ITEM = re.compile(
     rf"^(?:{_KEYWORD_WORDS})"
     r"(?: ?(?:\{[^}]+\})+| x| \d+| ?\u2014[^.]*|(?<=from) [^.]*| from [^.]*)?\.?$")
 # "This creature has flying", "<Card name> has flying and lifelink as long as ..."
-# Also "this creature gets +2/+2, has flying, and ..." and "as long as ..., it
-# gets +4/+4 and has trample".
+# Also "this creature gets +2/+2, has flying, and ...".
+# The subject starts the clause (after an optional ability-word dash):
+# "creatures blocking or blocked by this creature have lifelink" is not one.
 _SELF_GRANT = re.compile(
-    r"(?:this creature|this permanent|~|as long as [^.\n]*?, it)(?: also)?"
+    r"(?:^|\u2014 ?)(?:this creature|this permanent|~)(?: also)?"
     r"(?: gets? [+-]\d+/[+-]\d+(?:,| and))? (?:has|have) ([^.\n]*)")
 _REMINDER = re.compile(r"\([^)]*\)")
 
@@ -230,9 +258,8 @@ def keyword_text(card: Card) -> str:
 
     Kept: keyword lines (a line that, with reminder text removed, is a
     comma-separated list of keyword abilities) and what follows "this creature
-    has" / "<card name> has" (a conditional "has flying as long as ..." counts
-    only while TAG_CONDITIONAL_SELF_GRANTS is on). Dropped: everything a card grants to something
-    else, grants "until end of turn", or only refers to.
+    has" / "<card name> has". Dropped: everything a card grants to something
+    else, grants "until end of turn" or only under a condition, or only refers to.
     """
     text = _REMINDER.sub("", (card.oracle_text or "").lower())
     name = (card.name or "").lower()
@@ -244,15 +271,10 @@ def keyword_text(card: Card) -> str:
         items = [i.strip() for i in re.split(r"[,;]", line) if i.strip()]
         if items and all(_KEYWORD_ITEM.match(i) for i in items):
             kept.append(line)
-    for sentence in re.split(r"(?<=\.)\s+|\n", text):
-        if "as long as" in sentence and (not TAG_CONDITIONAL_SELF_GRANTS
-                                         or card.name in CONDITION_CHECKED_BY_ENGINE):
+    for clause in re.split(r"(?<=\.)\s+|\n|;", text):
+        if _CONDITIONAL.search(clause):
             continue
-        for m in _SELF_GRANT.finditer(sentence):
-            grant = m.group(1).split(" as long as ")[0]
-            # temporary: the resolving effect grants it, not deck load
-            if "until end of turn" not in grant and "this turn" not in grant:
-                kept.append(grant)
+        kept += [m.group(1) for m in _SELF_GRANT.finditer(clause.strip())]
     return "\n".join(kept)
 
 
@@ -263,14 +285,37 @@ def _matching_tags(card: Card) -> set[str]:
             if any(p.search(own if tag in KEYWORD_ABILITY_TAGS else full) for p in patterns)}
 
 
-def tag_keywords(card: Card) -> set[str]:
+def _scryfall_lists(tag: str, listed: set[str]) -> bool:
+    # KWTag "first_strike" vs Scryfall "First strike"; "Hexproof from" counts as hexproof
+    name = tag.replace("_", " ")
+    return any(k == name or k.startswith(name + " ") for k in listed)
+
+
+def tag_keywords(card: Card, scryfall_keywords=None, oracle_name=None) -> set[str]:
     """
     Parse card.oracle_text and add matching keyword tags to card.tags.
     Returns the set of newly added tags.
+
+    scryfall_keywords: the card's Scryfall `keywords` list, when known (deck
+    load). A keyword ability tag the text parser finds but Scryfall does not
+    list is dropped (#140), except SCRYFALL_OMITS. None = no metadata: the
+    text parser alone. APPROXIMATED_CONDITIONAL is added either way.
+    oracle_name: the resolved Oracle name (deck load); card.name keeps the
+    decklist spelling ("true-name nemesis"), so the exception maps use this.
     """
     if not card.oracle_text:
         return set()
-    added = _matching_tags(card) - set(card.tags)
+    name = oracle_name or card.name
+    tags = _matching_tags(card)
+    if scryfall_keywords is not None:
+        listed = {k.lower() for k in scryfall_keywords}
+        tags = {t for t in tags if t not in KEYWORD_ABILITY_TAGS or _scryfall_lists(t, listed)
+                or SCRYFALL_OMITS.get(name) == t}
+        # has_keyword trusts the tags over the text fallback for this text
+        card.keywords_checked_text = card.oracle_text
+    if name in APPROXIMATED_CONDITIONAL:
+        tags.add(APPROXIMATED_CONDITIONAL[name])
+    added = tags - set(card.tags)
     card.tags.update(added)
     return added
 

@@ -57,33 +57,83 @@ def test_reminder_text_is_ignored():
                "in this example.)") == set()
 
 
-def test_own_static_and_conditional_abilities_count():
+def test_own_unconditional_abilities_count():
+    assert _kw("Plain", "This creature has lifelink.") == {KWTag.LIFELINK}
+    assert _kw("Named One", "Named One has vigilance.") == {KWTag.VIGILANCE}
+
+
+def test_conditional_self_grants_are_never_tagged():
+    # #140: the tagger cannot evaluate a condition. The engine
+    # (GameState._check_continuous) or the card's handler owns these.
     assert _kw("Wickerfolk", "Haste\nDelirium - This creature gets +1/+1 and has trample as long "
-               "as there are four or more card types among cards in your graveyard.") == {KWTag.HASTE, KWTag.TRAMPLE}
-    # the same text on a card the engine does not evaluate: always on
+               "as there are four or more card types among cards in your graveyard.") == {KWTag.HASTE}
     assert _kw("Delirium Bird", "Delirium - As long as there are four or more card types "
-               "among cards in your graveyard, this creature gets +2/+2, has flying, and attacks "
-               "each combat if able.") == {KWTag.FLYING}
-    # Dragon's Rage Channeler: GameState._check_continuous sets and unsets it
-    assert _kw("Dragon's Rage Channeler", "Delirium - As long as there are four or more card types "
                "among cards in your graveyard, this creature gets +2/+2, has flying, and attacks "
                "each combat if able.") == set()
     assert _kw("Warden", "As long as this creature has three or more counters on it, it has flying "
-               "and vigilance.") == {KWTag.FLYING, KWTag.VIGILANCE}
-    assert _kw("Named One", "Named One has lifelink as long as you control an artifact.") == {KWTag.LIFELINK}
+               "and vigilance.") == set()
+    assert _kw("Named One", "Named One has lifelink as long as you control an artifact.") == set()
+    assert _kw("Curator", "As long as there are four or more card types among cards exiled with "
+               "this creature, it gets +4/+4 and has trample.") == set()
+    assert _kw("Needlehead", "This creature has first strike during your turn.") == set()
+    assert _kw("Bashtronaut", "Menace\nStart your engines!\n"
+               "Max speed — This creature has double strike.") == {KWTag.MENACE}
+    assert _kw("Sphinx", "Flash\nFlying\nThis creature has hexproof as long as you haven't "
+               "cast a spell this turn.") == {KWTag.FLASH, KWTag.FLYING}
 
 
-def test_conditional_self_grants_can_be_switched_off():
-    from engine import keywords
-    drc = ("Delirium - As long as there are four or more card types among cards in your "
-           "graveyard, this creature gets +2/+2, has flying, and attacks each combat if able.")
-    keywords.TAG_CONDITIONAL_SELF_GRANTS = False
-    try:
-        assert _kw("Delirium Bird", drc) == set()
-        assert _kw("Plain", "This creature has lifelink.") == {KWTag.LIFELINK}, "unconditional stays"
-    finally:
-        keywords.TAG_CONDITIONAL_SELF_GRANTS = True
-    assert _kw("Delirium Bird", drc) == {KWTag.FLYING}
+HATCHLING = "Devour 1\nThis creature has flying and trample if it devoured a creature."
+GUARDIAN = ("Defender\nWhen a creature attacks you or a planeswalker you control, if "
+            "this creature has defender, it loses defender and gains trample.")
+
+
+def test_if_and_trigger_clauses_are_conditions():
+    # #140 review: "has X if ..." and a trigger that checks "if ~ has defender"
+    assert _kw("Hellkite Hatchling", HATCHLING) == set()
+    assert _kw("Guardian of the Ages", GUARDIAN) == {KWTag.DEFENDER}
+
+
+def test_condition_is_scoped_to_its_clause():
+    # the unconditional grant before the semicolon survives
+    assert _kw("Probe", "This creature has flying; during your turn, this creature also has "
+               "first strike.") == {KWTag.FLYING}
+
+
+def test_activated_unless_and_non_subject_grants_are_not_self_grants():
+    # #140 review, no Scryfall metadata: the text parser alone
+    assert _kw("Duck", "{3}: Until end of turn, this creature has base power 4 and gains "
+               "trample.") == set()
+    assert _kw("Tromokratis", "Tromokratis has hexproof unless it's attacking or blocking.") == set()
+    assert _kw("Beast", "Creatures blocking or blocked by this creature have lifelink.") == set()
+    assert not has_keyword(_card("Beast", "Creatures blocking or blocked by this creature "
+                                 "have lifelink."), "lifelink")
+    assert _kw("Bird", "Delirium — This creature has flying.") == {KWTag.FLYING}
+
+
+def test_combat_text_fallback_ignores_conditional_grants():
+    # has_keyword falls back to keyword_text for an untagged card
+    assert not has_keyword(_card("Hellkite Hatchling", HATCHLING), "flying")
+    assert not has_keyword(_card("Guardian of the Ages", GUARDIAN), "trample")
+    assert has_keyword(_card("Plain", "This creature has lifelink."), "lifelink")
+
+
+def test_scryfall_keywords_are_a_second_check():
+    c = _card("Plain", "This creature has lifelink.\nFirst strike\nHexproof from black")
+    tag_keywords(c, ["First strike", "Hexproof from"])
+    assert c.tags & KEYWORD_ABILITY_TAGS == {KWTag.FIRST_STRIKE, KWTag.HEXPROOF}
+    # no metadata: the text parser alone
+    c = _card("Plain", "This creature has lifelink.")
+    tag_keywords(c)
+    assert KWTag.LIFELINK in c.tags
+
+
+def test_approximated_conditionals_are_tagged_at_deck_load():
+    # every play path sees them, not only the ones that run ETB handlers
+    from engine.keywords import APPROXIMATED_CONDITIONAL
+    for name, tag in APPROXIMATED_CONDITIONAL.items():
+        c = _card(name, "This creature has %s during your turn." % tag.replace("_", " "))
+        tag_keywords(c, [])
+        assert tag in c.tags, (name, c.tags)
 
 
 def test_equipment_and_lords_do_not_tag_themselves():
@@ -123,9 +173,6 @@ def test_sentence_starting_with_a_keyword_is_not_a_keyword_line():
 def test_temporary_self_grant_is_not_intrinsic():
     assert _kw("Pumper", "{R}: This creature has flying until end of turn.") == set()
     assert _kw("Crasher", "Whenever you cast a spell, this creature has trample this turn.") == set()
-    # "this turn" inside the condition is not a duration
-    assert _kw("Stoic Sphinx", "Flash\nFlying\nThis creature has hexproof as long as you "
-               "haven't cast a spell this turn.") == {KWTag.FLASH, KWTag.FLYING, KWTag.HEXPROOF}
 
 
 if __name__ == "__main__":

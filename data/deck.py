@@ -143,6 +143,8 @@ def _get_cards_local(names: list[str]) -> dict:
                 # Card.front_face / back_face / loyalty for DFC cards.
                 "card_faces":   card.get("card_faces", []),
                 "loyalty":      card.get("loyalty"),
+                # second check on keyword tags (#140)
+                "keywords":     card.get("keywords"),  # None = no metadata
             }
         else:
             missing.append(name)
@@ -209,7 +211,7 @@ def _build_cards(entries, scryfall_data: dict) -> list:
             front_face=front_face,
             back_face=back_face,
         )
-        tag_keywords(card)
+        tag_keywords(card, data.get("keywords"), data.get("name"))
         # CRITICAL: Each copy must be a SEPARATE object with independent state!
         # [card] * qty creates references to the SAME object — tapping one
         # taps ALL copies across ALL zones (hand, library, battlefield, GY).

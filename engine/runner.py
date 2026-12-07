@@ -18,7 +18,7 @@ import statistics
 from dataclasses import dataclass, field
 from typing import Optional
 
-from data.card import Card
+from data.card import Card, copy_card
 from engine.game_state import GameResult
 from apl.base_apl import BaseAPL
 
@@ -151,7 +151,6 @@ def run_simulation(
     )
 
     import random
-    import copy
     if seed is not None:
         random.seed(seed)
 
@@ -159,11 +158,10 @@ def run_simulation(
 
     def _fresh_deck(deck):
         """Create a clean deck copy with independent objects and reset state.
-        Uses shallow copy + tag clone (8.7x faster than deepcopy, same correctness)."""
+        copy_card is the same per-game copy the match runner uses (#137)."""
         fresh = []
         for c in deck:
-            nc = copy.copy(c)
-            nc.tags = set(c.tags)  # independent tag set
+            nc = copy_card(c)
             nc.tapped = False
             nc.summoning_sickness = False
             nc.turn_entered = 0

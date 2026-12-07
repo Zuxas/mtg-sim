@@ -17,6 +17,7 @@ sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
 import engine.match_runner as mr  # noqa: E402
+from data.card import copy_card  # noqa: E402
 from data.deck import load_deck_from_file  # noqa: E402
 
 FLAT = (str, int, float, bool, type(None), frozenset, tuple)
@@ -54,7 +55,7 @@ def test_cards_have_no_nested_mutables():
 
 def test_copy_is_isolated():
     card = _load("decks/boros_energy_modern.txt")[0]
-    new = mr._copy_card(card)
+    new = copy_card(card)
     assert new is not card
     for k, v in vars(card).items():
         if isinstance(v, (list, set, dict)):
@@ -84,6 +85,28 @@ def test_same_results_as_deepcopy():
         finally:
             mr._copy_card = fast
         assert got == want, f"{pair}: fast copy changed results"
+
+
+def test_goldfish_same_results_as_deepcopy():
+    # The goldfish runner uses the same copy_card; same seed, same games.
+    import engine.runner as gr
+    from apl import APL_REGISTRY, _load_class
+
+    def run(key):
+        mod, cls, path = APL_REGISTRY[key]
+        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+            r = gr.run_simulation(_load_class(mod, cls)(), _load(path), n=200, seed=5)
+        return r.won_games, r.kill_turns, r.mulligans
+
+    assert gr.copy_card is copy_card
+    for key in ("borosenergy", "amulettitan"):
+        got = run(key)
+        gr.copy_card = copy.deepcopy
+        try:
+            want = run(key)
+        finally:
+            gr.copy_card = copy_card
+        assert got == want, f"{key}: fast copy changed goldfish results"
 
 
 if __name__ == "__main__":

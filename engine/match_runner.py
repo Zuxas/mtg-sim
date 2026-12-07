@@ -31,26 +31,8 @@ from engine.game_state import GameState, Phase
 from engine.zones import dies
 from engine.zones import Zones
 from engine.mana import ManaPool
-from data.card import Card, Tag
+from data.card import Card, Tag, copy_card as _copy_card
 from engine.match_state import MatchSetResults
-
-import copy as _copy
-
-
-def _copy_card(card):
-    """Per-game copy of a card: the card plus its own lists/sets/dicts.
-
-    Same isolation between games as deepcopy for the flat attributes a Card
-    has, at a fraction of the cost (#137). test_card_copy_isolation.py fails
-    if a Card ever grows a nested mutable attribute (front_face / back_face
-    are shared: they are read-only Scryfall face data).
-    """
-    new = _copy.copy(card)
-    for k, v in vars(card).items():
-        if isinstance(v, (list, set, dict)):
-            setattr(new, k, _copy.copy(v))
-    return new
-
 
 
 @dataclass

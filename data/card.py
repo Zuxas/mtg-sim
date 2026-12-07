@@ -5,8 +5,25 @@ Each Card represents one MTG card with structured fields pulled from Scryfall
 plus a computed tag set the APL uses for decision-making.
 """
 
+import copy as _copy
 from dataclasses import dataclass, field
 from typing import Optional
+
+
+def copy_card(card):
+    """Per-game copy of a card: the card plus its own lists/sets/dicts.
+
+    Same isolation between games as deepcopy for the flat attributes a Card
+    has, at a fraction of the cost (#137). Used by both the goldfish and the
+    match runner. tests/test_card_copy_isolation.py fails if a Card ever
+    grows a nested mutable attribute (front_face / back_face are shared:
+    they are read-only Scryfall face data).
+    """
+    new = _copy.copy(card)
+    for k, v in vars(card).items():
+        if isinstance(v, (list, set, dict)):
+            setattr(new, k, _copy.copy(v))
+    return new
 
 
 # ---------------------------------------------------------------------------

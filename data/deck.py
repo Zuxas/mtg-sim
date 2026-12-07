@@ -18,6 +18,15 @@ Decklist format (MTGA/MTGO export, also Moxfield/Goldfish copy-paste):
 from data.scryfall_client import get_cards_data
 from data.card import Card, Tag
 from engine.keywords import tag_keywords
+from engine.card_db import CardDB
+
+# Split cards whose handler models only one half. The pool pays the whole
+# mana_cost string, and the joined "{1}{W/B} // {4}{B/R}{B/R}" would charge
+# both halves, so the card gets the cost of the half it casts. cmc stays the
+# joined mana value (8 for Push // Pull), as it is off the stack.
+SPLIT_CAST_COSTS = {
+    "Push // Pull": "{1}{W/B}",   # Push; Pull is not modeled (#131)
+}
 
 # Through the Omenpaths (OM1) is the Arena/MTGO reskin of Marvel's Spider-Man:
 # same cards, different printed names. The oracle file only has the paper
@@ -194,9 +203,16 @@ def _build_cards(entries, scryfall_data: dict) -> list:
             loyalty = int(data.get("loyalty") or 0)
         except (TypeError, ValueError):
             loyalty = 0
+        # "Wear / Tear" resolves to "Wear // Tear"; handlers and APLs key on
+        # the oracle name, so use it (#131). Only for the same name spelled
+        # another way: a lone face ("Fire") or a partial name stays as written.
+        resolved = data.get("name", "")
+        if " // " in resolved and CardDB._norm(name) == CardDB._norm(resolved):
+            name = resolved
         card = Card(
             name=name,
-            mana_cost=corrections.get("mana_cost", data.get("mana_cost", "")),
+            mana_cost=SPLIT_CAST_COSTS.get(name) or corrections.get(
+                "mana_cost", data.get("mana_cost", "")),
             cmc=float(corrections.get("cmc", data.get("cmc", 0))),
             type_line=corrections.get("type_line", data.get("type_line", "")),
             oracle_text=corrections.get("oracle_text", data.get("oracle_text", "")),

@@ -95,7 +95,10 @@ def swap_cards(deck: list, card_out: str, card_in: str, count: int = 1) -> list:
     """
     if not isinstance(count, int) or count < 1:
         raise ValueError(f"count must be a positive whole number, got {count!r}")
-    slots = [i for i, c in enumerate(deck) if c.name.lower() == card_out.lower()]
+    from engine.card_db import CardDB
+    # The loader names "Wear / Tear" as "Wear // Tear" (#131); accept either.
+    slots = [i for i, c in enumerate(deck) if c.name.lower() == card_out.lower()
+             or (" // " in c.name and CardDB._norm(c.name) == CardDB._norm(card_out))]
     if len(slots) < count:
         raise ValueError(f"cannot swap {count} x {card_out!r}: the deck has {len(slots)}")
     from data import deck as deck_loader

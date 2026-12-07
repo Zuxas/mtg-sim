@@ -627,16 +627,9 @@ from engine.zones import leave_battlefield
 _atexit.register(_report_handler_errors)
 
 
-def _handler(table, name):
-    """Handler for a card name. The deck loader names split cards and rooms
-    "A // B"; many handler keys were written "A / B", so those handlers were
-    never found (Fire // Ice, Dead // Gone, Push // Pull, ...) (#131)."""
-    return table.get(name) or table.get(name.replace(" // ", " / "))
-
-
 def on_etb(gs, card):
     """Called from GameState._apply_entering_etb."""
-    fn = _handler(ETB_EFFECTS, card.name)
+    fn = ETB_EFFECTS.get(card.name)
     if fn is None:
         return
     try:
@@ -841,7 +834,7 @@ SPELL_EFFECTS = {
 
 def on_spell_resolve(gs, card):
     """Called from cast_spell right after the spell moves to GY."""
-    fn = _handler(SPELL_EFFECTS, card.name)
+    fn = SPELL_EFFECTS.get(card.name)
     if fn is None:
         return
     try:

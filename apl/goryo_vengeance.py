@@ -303,6 +303,7 @@ class GoryoVengeanceAPL(SBPlanMixin, BaseAPL):
                 self._fatty_in_gy = True
                 self._fatty_in_gy_name = c.name
                 self._frog_counters += 1
+                self._grow_frog(gs)
                 gs._log(f"  Frog discard: {c.name} → GY (Frog now {1+self._frog_counters}/{2+self._frog_counters})")
                 return
 
@@ -312,8 +313,15 @@ class GoryoVengeanceAPL(SBPlanMixin, BaseAPL):
                 gs.zones.hand.remove(c)
                 gs.zones.graveyard.append(c)
                 self._frog_counters += 1
+                self._grow_frog(gs)
                 gs._log(f"  Frog discard: {c.name} (dead card) → Frog grows")
                 return
+
+    def _grow_frog(self, gs: GameState):
+        """+1/+1 counter on the Frog card, so gs.run_combat() deals it."""
+        frog = next((c for c in gs.zones.battlefield if c.name == PSYCHIC), None)
+        if frog is not None:
+            frog.counters += 1
 
     # ── Goryo's Vengeance ───────────────────────────────────────────────
     def _fire_goryo(self, gs: GameState):
@@ -515,6 +523,11 @@ class GoryoVengeanceAPL(SBPlanMixin, BaseAPL):
             self._try_ephemerate(gs)
 
         # ── 6. Quantum Riddler ({3}{U}{U} = 5 mana, or Warp {1}{U} = 2) ──
+        # A warped Riddler exiled on an earlier turn can be cast from exile
+        # for its full cost (engine path: pays colors, fires the ETB draw).
+        for card in list(gs.zones.exile):
+            if card.name == QUANTUM and gs.cast_spell_from_warp_exile(card):
+                break
         for card in list(gs.hand()):
             if card.name != QUANTUM: continue
             if gs.mana_pool.total() >= 5:
@@ -526,13 +539,11 @@ class GoryoVengeanceAPL(SBPlanMixin, BaseAPL):
                 if gs.zones.library:
                     gs.zones.hand.append(gs.zones.library.pop(0))
                 gs._log(f"  Quantum Riddler: 4/6 flying, drew 1")
-            elif gs.mana_pool.total() >= 2:
-                # Warp cost: {1}{U} = 2 mana
-                gs.mana_pool.flex = max(0, gs.mana_pool.flex - 2)
-                gs.zones.play_from_hand(card)
-                card.summoning_sickness = True
-                card.turn_entered = gs.turn
-                gs._log(f"  Quantum Riddler (Warp): 4/6 flying for 2 mana (exiles at end step)")
+            else:
+                # Warp {1}{U}: the engine pays the colors, fires the ETB draw,
+                # exiles it at end step and marks it recastable. It used to
+                # stay as a permanent 4/6 for 2 (#136).
+                gs.cast_spell_warp(card)
             break
 
         # ── 7. If no combo, try surveil land for setup ─────────────────
@@ -549,44 +560,15 @@ class GoryoVengeanceAPL(SBPlanMixin, BaseAPL):
     def main_phase2(self, gs: GameState):
         """
         Post-combat:
-          1. Compute combat damage from Atraxa / Griselbrand / Frog
-          2. Attempt Goryo's if GY setup happened mid-turn (instant speed model)
-          3. Ephemerate dodge if not yet used
+          1. Attempt Goryo's if GY setup happened mid-turn (instant speed model)
+          2. Ephemerate dodge if not yet used
         """
-        # ── 1. Combat damage ────────────────────────────────────────────
-        for c in gs.zones.battlefield:
-            if getattr(c, "summoning_sickness", True): continue
-            if not c.has(Tag.CREATURE): continue
-            try:
-                power = int(c.power or 0) + (self._frog_counters if c.name == PSYCHIC else 0)
-            except (ValueError, TypeError):
-                power = 0
-            if power <= 0: continue
-
-            # Atraxa: 7/7 flying lifelink deathtouch vigilance
-            if c.name == ATRAXA:
-                gs.damage_dealt += 7
-                gs._log(f"  Atraxa attacks: 7 lifelink ({gs.damage_dealt} total)")
-            # Griselbrand: 7/7 flying lifelink
-            elif c.name == GRISEL:
-                gs.damage_dealt += 7
-                gs._log(f"  Griselbrand attacks: 7 ({gs.damage_dealt} total)")
-            # Ulamog: 7/7 + annihilator
-            elif c.name == ULAMOG_D:
-                gs.damage_dealt += 7
-                gs._log(f"  Ulamog attacks: 7 + annihilator ({gs.damage_dealt} total)")
-            # Psychic Frog: 1+counters
-            elif c.name == PSYCHIC:
-                frog_power = 1 + self._frog_counters
-                gs.damage_dealt += frog_power
-                # Deals combat damage → draw a card
-                if gs.zones.library:
-                    gs.zones.hand.append(gs.zones.library.pop(0))
-                gs._log(f"  Psychic Frog attacks: {frog_power}, drew 1 ({gs.damage_dealt} total)")
-            # Quantum Riddler: 4/6 flying
-            elif c.name == QUANTUM:
-                gs.damage_dealt += 4
-                gs._log(f"  Quantum Riddler attacks: 4 ({gs.damage_dealt} total)")
+        # Combat damage is dealt by gs.run_combat() before this phase; this
+        # used to add every attacker's power again (#136). Only the Frog's
+        # "deals combat damage: draw a card" is left here (no engine handler).
+        if any(c.name == PSYCHIC and not getattr(c, "summoning_sickness", True)
+               for c in gs.zones.battlefield) and gs.zones.library:
+            gs.zones.hand.append(gs.zones.library.pop(0))
 
         # ── 2. Ephemerate if Goryo'd but no dodge yet ────────────────────
         if self._goryo_fired and not self._goryo_exile_dodged:

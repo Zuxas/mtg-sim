@@ -26,6 +26,7 @@ EPHEMERATE = "Ephemerate"
 THOUGHTSEIZE = "Thoughtseize"
 PRISMATIC = "Prismatic Ending"
 FATAL     = "Fatal Push"
+MENDING   = "Faithful Mending"
 
 REANIMATE_TARGETS = {ATRAXA, GRISELBRAND, ULAMOG_D}
 REMOVAL = {SOLITUDE, PRISMATIC, FATAL}
@@ -133,7 +134,50 @@ class GoryosMatchAPL(MatchAPL):
                                 gs.zones.graveyard.append(c)
                             break
 
-        # 3. THE COMBO: Goryo's Vengeance ({1}{B}) — reanimate from GY
+        # 3. THE COMBO: Goryo's Vengeance ({1}{B}) when a target is already in
+        # the graveyard. A ready combo comes before a new Frog's mana.
+        fired = self._try_goryo(gs)
+
+        # 4. Psychic Frog ({U}{B}) — discard outlet + flying clock. Before the
+        # second Goryo's check, so Frog + discard + Goryo's can happen in one turn.
+        for c in list(gs.zones.hand):
+            if c.name == PSYCHIC and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                gs.cast_spell(c)
+                break
+        self._frog_discard(gs)
+        if not fired:
+            self._try_goryo(gs)
+
+        # 5. Quantum Riddler ({3}{U}{U}) — 4/6 flying, draw 1 (static: +1 draw at <=1 hand)
+        for c in list(gs.zones.hand):
+            if c.name == QUANTUM and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                gs.cast_spell(c)      # the engine handler draws the card; once
+                gs._log(f"  Quantum Riddler: 4/6 flying, draw 1")
+                break
+
+        # 6. Removal
+        if opponent:
+            for c in list(gs.zones.hand):
+                if c.name == FATAL and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                    opp_cr = [x for x in opponent.zones.battlefield
+                             if x.has(Tag.CREATURE) and not x.is_land() and getattr(x,'cmc',0) <= 2]
+                    if opp_cr:
+                        t = max(opp_cr, key=lambda x: safe_power(x))
+                        gs.mana_pool.pay(c.mana_cost, c.cmc)
+                        gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
+                        opponent.zones.battlefield.remove(t); opponent.zones.graveyard.append(t)
+                        gs._log(f"  Fatal Push: kill {t.name}")
+                    break
+
+        # 7. Fill curve
+        for c in list(gs.zones.hand):
+            if c.has(Tag.CREATURE) and c.name not in REANIMATE_TARGETS:
+                if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                    gs.cast_spell(c)
+
+    def _try_goryo(self, gs):
+        """Goryo's Vengeance on the best target in the graveyard, Ephemerate with it
+        when there is mana for both. True if it fired."""
         gy_targets = [c for c in gs.zones.graveyard if c.name in REANIMATE_TARGETS]
         if gy_targets and gs.mana_pool.can_pay("{1}{B}", 2):   # needs black, not any two lands
             for c in list(gs.zones.hand):
@@ -178,51 +222,24 @@ class GoryosMatchAPL(MatchAPL):
                         if target.name == ATRAXA:
                             self._draw(gs, 4)
                             gs._log(f"    Atraxa ETB #2: draw ~4 more")
-                    avail = gs.mana_pool.total()
-                    break
-        else:
-            # No targets in GY — try to discard one via Psychic Frog
-            pass
+                    return True
+        return False
 
-        # 4. Psychic Frog ({U}{B}) — discard outlet + flying clock
-        for c in list(gs.zones.hand):
-            if c.name == PSYCHIC and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                gs.cast_spell(c)
-                # Discard a reanimation target to GY for Goryo's
-                targets_in_hand = [x for x in gs.zones.hand if x.name in REANIMATE_TARGETS]
-                if targets_in_hand:
-                    t = targets_in_hand[0]
-                    gs.zones.hand.remove(t); gs.zones.graveyard.append(t)
-                    gs._log(f"  Psychic Frog: discard {t.name} to GY (Goryo's setup)")
-                avail = gs.mana_pool.total()
-                break
-
-        # 5. Quantum Riddler ({3}{U}{U}) — 4/6 flying, draw 1 (static: +1 draw at <=1 hand)
-        for c in list(gs.zones.hand):
-            if c.name == QUANTUM and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                gs.cast_spell(c)      # the engine handler draws the card; once
-                gs._log(f"  Quantum Riddler: 4/6 flying, draw 1")
-                break
-
-        # 6. Removal
-        if opponent:
-            for c in list(gs.zones.hand):
-                if c.name == FATAL and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                    opp_cr = [x for x in opponent.zones.battlefield
-                             if x.has(Tag.CREATURE) and not x.is_land() and getattr(x,'cmc',0) <= 2]
-                    if opp_cr:
-                        t = max(opp_cr, key=lambda x: safe_power(x))
-                        gs.mana_pool.pay(c.mana_cost, c.cmc)
-                        gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
-                        opponent.zones.battlefield.remove(t); opponent.zones.graveyard.append(t)
-                        gs._log(f"  Fatal Push: kill {t.name}")
-                    break
-
-        # 7. Fill curve
-        for c in list(gs.zones.hand):
-            if c.has(Tag.CREATURE) and c.name not in REANIMATE_TARGETS:
-                if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                    gs.cast_spell(c)
+    def _frog_discard(self, gs):
+        """Psychic Frog: "Discard a card: put a +1/+1 counter on this creature."
+        An activated ability, usable any turn the Frog is out, not only the
+        turn it is cast (#136: a Frog in play with Atraxa in hand used to
+        sit there for ten turns). Pitch a reanimation target when the
+        graveyard has none."""
+        frog = next((c for c in gs.zones.battlefield if c.name == PSYCHIC), None)
+        if frog is None or any(c.name in REANIMATE_TARGETS for c in gs.zones.graveyard):
+            return
+        t = next((x for x in gs.zones.hand if x.name in REANIMATE_TARGETS), None)
+        if t is None:
+            return
+        gs.zones.hand.remove(t); gs.zones.graveyard.append(t)
+        frog.counters += 1
+        gs._log(f"  Psychic Frog: discard {t.name} to GY (Goryo's setup)")
 
     def _draw(self, gs, n):
         """Draw with Quantum Riddler static.
@@ -263,6 +280,29 @@ class GoryosMatchAPL(MatchAPL):
 
     def declare_blockers(self, gs, opp, attackers):
         return {}
+
+    def main_phase2(self, gs):
+        """Post-combat: Frog discard, gated Goryo's, then cast-all. The inherited default
+        cast everything castable, which threw Goryo's Vengeance at an empty
+        graveyard, and when it did hit, the engine's handler left the
+        creature on the battlefield past the end step (#136)."""
+        self._frog_discard(gs)
+        # Without Ephemerate a post-combat Goryo's only draws: the creature is
+        # exiled at this end step before it can attack. Hold it for next turn.
+        # A second Goryo's must not overwrite a pending end-step exile.
+        if (self._goryo_exile is None
+                and any(c.name == EPHEMERATE for c in gs.zones.hand)
+                and gs.mana_pool.can_pay("{1}{B}{W}", 3)):
+            self._try_goryo(gs)
+        # Everything else (Mending, Prismatic Ending, Teferi, ...) goes through
+        # the inherited cast-all and its engine handlers, cheapest first. Goryo's
+        # and Ephemerate are combo pieces: never fired blind from here.
+        while True:
+            castable = [c for c in gs.zones.hand
+                        if not c.is_land() and c.name not in (GORYOS, EPHEMERATE)
+                        and gs.mana_pool.can_cast(c.mana_cost, c.cmc)]
+            if not castable or not gs.cast_spell(min(castable, key=lambda c: c.cmc)):
+                break
 
     def respond_to_spell(self, gs, opponent, spell): return None
     def end_step_actions(self, gs, opponent): pass

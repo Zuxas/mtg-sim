@@ -110,6 +110,8 @@ def _pay_for_counter(gs, card) -> bool:
     Returns True iff the cost was paid. No random() is involved: tap_lands uses a
     deterministic basics-first land sort.
     """
+    if getattr(gs, "cant_cast_spells", False):   # Orim's Chant lock
+        return False
     cost = getattr(card, "mana_cost", "") or ""
     cmc = getattr(card, "cmc", 0) or 0
     if not gs.mana_pool.can_cast(cost, cmc):

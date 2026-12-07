@@ -20,7 +20,8 @@ from typing import Optional
 from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
-from engine.match_state import safe_power, safe_toughness
+from engine.match_state import safe_power, safe_toughness, is_colored
+from engine.zones import leave_battlefield
 
 KARN       = "Karn, the Great Creator"
 UGIN       = "Ugin, Eye of the Storms"
@@ -104,6 +105,26 @@ class EldraziTronMatchAPL(MatchAPL):
                 bonus += 1
         return bonus
 
+    def _crack_map(self, gs):
+        """{2}, {T}, sacrifice an Expedition Map on the battlefield: a land
+        from the library to hand (a missing Tron piece first), then shuffle."""
+        m = next((c for c in gs.zones.battlefield
+                  if c.name == EXP_MAP and not c.tapped), None)
+        if m is None or not gs.mana_pool.can_pay("{2}", 2):
+            return None
+        gs.mana_pool.pay("{2}", 2)
+        leave_battlefield(gs, m)   # sacrificed: a permanent left (revolt)
+        have = {c.name for c in gs.zones.battlefield + gs.zones.hand
+                if c.name in TRON_PIECES}
+        lands = [c for c in gs.zones.library if c.is_land()]
+        land = (next((c for c in lands if c.name in TRON_PIECES - have), None)
+                or (lands[0] if lands else None))
+        if land is not None:
+            gs.zones.library.remove(land); gs.zones.hand.append(land)
+        gs.zones.shuffle()
+        gs._log(f"  Expedition Map: found {land.name if land else 'nothing'}")
+        return land
+
     def keep(self, hand, mulligans, on_play):
         """Playbook: Keep hands with Tron assembly potential or early interaction."""
         if len(hand) <= 4: return True
@@ -135,23 +156,18 @@ class EldraziTronMatchAPL(MatchAPL):
         gs.mana_pool.flex += self._tron_mana_bonus(gs)
         avail = gs.mana_pool.total()
 
-        # 1. Expedition Map — sacrifice to find Tron piece ({1}, {T}, sac)
-        if self._count_tron_pieces(gs) < 3:
-            for c in list(gs.zones.hand):
-                if c.name == EXP_MAP and avail >= 1 and gs.mana_pool.can_pay("{1}", 1):
-                    gs.mana_pool.pay("{1}", 1)
-                    gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
-                    avail = gs.mana_pool.total()
-                    # Simulate finding a Tron piece (draw simulates tutor)
-                    gs.zones.draw(1)
-                    gs._log(f"  Expedition Map: search for Tron piece ({self._count_tron_pieces(gs)+1}/3)")
-                    break
-        
-        # Deploy Expedition Map for next turn if not searching this turn
+        # 1. Expedition Map. Oracle: {1} artifact; "{2}, {T}, Sacrifice this
+        # artifact: Search your library for a land card, reveal it, put it into
+        # your hand, then shuffle." Cast it first; no summoning sickness on an
+        # artifact, so it can be cracked the same turn if {2} is left.
         for c in list(gs.zones.hand):
-            if c.name == EXP_MAP and avail >= 1:
+            if c.name == EXP_MAP and gs.mana_pool.can_pay("{1}", 1):
                 gs.cast_spell(c); avail = gs.mana_pool.total()
                 break
+        if self._count_tron_pieces(gs) < 3:
+            self._crack_map(gs)
+            avail = gs.mana_pool.total()
+            self._play_land_if_able(gs)   # the fetched piece, if the drop is unused
 
         # 2. Talismans — ramp
         for c in list(gs.zones.hand):
@@ -219,7 +235,8 @@ class EldraziTronMatchAPL(MatchAPL):
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn
                 if opponent:
-                    targets = [x for x in opponent.zones.battlefield if not x.is_land()]
+                    # Oracle: a target "permanent that's one or more colors"
+                    targets = [x for x in opponent.zones.battlefield if is_colored(x)]
                     if targets:
                         t = max(targets, key=lambda x: safe_power(x))
                         opponent.zones.battlefield.remove(t)
@@ -235,7 +252,8 @@ class EldraziTronMatchAPL(MatchAPL):
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn; c.summoning_sickness = True
                 if opponent:
-                    targets = [x for x in opponent.zones.battlefield if not x.is_land()]
+                    # Oracle: a target "permanent that's one or more colors"
+                    targets = [x for x in opponent.zones.battlefield if is_colored(x)]
                     if targets:
                         t = max(targets, key=lambda x: safe_power(x))
                         opponent.zones.battlefield.remove(t)

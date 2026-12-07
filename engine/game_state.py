@@ -865,6 +865,9 @@ class GameState:
     def _cleanup_step(self):
         """Cleanup step: "until end of turn" effects on this battlefield end."""
         self.revolt_this_turn = False
+        # Orim's Chant: "can't cast spells / creatures can't attack this turn"
+        self.cant_cast_spells = False
+        self.creatures_cant_attack = False
         self._tokens_cease()
         # "Until end of turn" pumps wear off (card_handlers_verified._pump_eot)
         for card in self.zones.battlefield:
@@ -923,12 +926,12 @@ class GameState:
         self._total_creature_turns += creatures_now
 
     def _make_token(self, name: str, power: str, toughness: str,
-                    type_line: str) -> Card:
+                    type_line: str, colors=()) -> Card:
         """Create a token, place it on the battlefield, fire its ETB triggers."""
         token = Card(
             name=name, mana_cost="", cmc=0,
             type_line=type_line, oracle_text="",
-            power=power, toughness=toughness, colors=[],
+            power=power, toughness=toughness, colors=list(colors),
         )
         token.tags.add(Tag.CREATURE)
         token.summoning_sickness = True
@@ -1005,6 +1008,8 @@ class GameState:
                 and any(c.name == "High Noon" for c in opp.zones.battlefield))
         )
         if high_noon_in_play and self.spells_cast_this_turn >= 1:
+            return False
+        if getattr(self, "cant_cast_spells", False):   # Orim's Chant
             return False
         if (opp is not None
                 and getattr(self, "_is_reactive_cast", False)
@@ -1121,6 +1126,8 @@ class GameState:
         if spec is None:
             return False
         imp_cmc, counters = spec
+        if getattr(self, 'cant_cast_spells', False):   # Orim's Chant
+            return False
         if self.mana_pool.total() < imp_cmc:
             return False
         if card not in self.zones.hand:
@@ -1939,6 +1946,10 @@ class GameState:
         # Effective cost after any per-card reductions ('this spell
         # costs {X} less' — Hearth Elemental, Eddymurk Crab, etc.)
         if not self.can_cast(card):
+            return False
+        # Orim's Chant: "Target player can't cast spells this turn."
+        if getattr(self, 'cant_cast_spells', False):
+            self._log(f"  [Orim's Chant lock] {card.name} blocked")
             return False
         # ── High Noon lock (symmetric: both players limited to 1 spell/turn) ──
         # 'Each player can't cast more than one spell each turn.'

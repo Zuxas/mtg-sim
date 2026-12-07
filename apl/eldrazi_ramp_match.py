@@ -14,7 +14,7 @@ Key mechanics (oracle-verified):
 from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
-from engine.match_state import safe_power, safe_toughness
+from engine.match_state import safe_power, safe_toughness, is_colored
 
 EMRAKUL    = "Emrakul, the Promised End"
 WORLD_BREAKER = "World Breaker"
@@ -254,21 +254,20 @@ class EldraziRampMatchAPL(MatchAPL):
                         break
 
         # 7b. World Breaker ({6}{G}) — exile artifact/enchantment/LAND
-        # Oracle (verified): "When you cast this spell, exile target artifact, creature,
-        # enchantment, or land an opponent controls."
+        # Oracle: "When you cast this spell, exile target artifact, enchantment, or land."
+        # No creatures (an artifact creature is still an artifact).
         for c in list(gs.zones.hand):
             if c.name == WORLD_BREAKER and avail >= 7:
                 gs.mana_pool.flex -= min(7, gs.mana_pool.flex)
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn; c.summoning_sickness = True
                 if opponent:
-                    # Oracle: exile artifact, creature, enchantment, or land
                     targets = [x for x in opponent.zones.battlefield
-                               if not x.is_land() and (x.has(Tag.CREATURE) or
-                               x.has(Tag.ARTIFACT) or x.has(Tag.ENCHANTMENT))]
+                               if not x.is_land() and (x.has(Tag.ARTIFACT)
+                                                       or x.has(Tag.ENCHANTMENT))]
                     land_targets = [x for x in opponent.zones.battlefield if x.is_land()]
                     if targets:
-                        t = max(targets, key=lambda x: safe_power(x))
+                        t = max(targets, key=lambda x: getattr(x, 'cmc', 0))
                         opponent.zones.battlefield.remove(t); opponent.zones.exile.append(t)
                         gs._log(f"  World Breaker CAST: exile {t.name}")
                     elif land_targets:
@@ -280,13 +279,14 @@ class EldraziRampMatchAPL(MatchAPL):
                 break
 
         # 7c. Devourer of Destiny ({5}{C}{C}) — exile colored permanent
+        # Oracle: "When you cast this spell, exile target permanent that's one or more colors."
         for c in list(gs.zones.hand):
             if c.name == DEVOURER and avail >= 7:
                 gs.mana_pool.flex -= min(7, gs.mana_pool.flex)
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn; c.summoning_sickness = True
                 if opponent:
-                    targets = [x for x in opponent.zones.battlefield if not x.is_land()]
+                    targets = [x for x in opponent.zones.battlefield if is_colored(x)]
                     if targets:
                         t = max(targets, key=lambda x: safe_power(x))
                         opponent.zones.battlefield.remove(t); opponent.zones.exile.append(t)
@@ -313,7 +313,8 @@ class EldraziRampMatchAPL(MatchAPL):
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn
                 if opponent:
-                    targets = [x for x in opponent.zones.battlefield if not x.is_land()]
+                    # Oracle: "exile up to one target permanent that's one or more colors"
+                    targets = [x for x in opponent.zones.battlefield if is_colored(x)]
                     if targets:
                         t = max(targets, key=lambda x: safe_power(x))
                         opponent.zones.battlefield.remove(t); opponent.zones.exile.append(t)

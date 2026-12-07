@@ -84,8 +84,10 @@ class GoryosMatchAPL(MatchAPL):
                 gs.mana_pool.pay("{B}", 1)
                 gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                 gs.life -= 2  # Thoughtseize costs 2 life
-                if opponent and opponent.zones.hand:
-                    best = max(opponent.zones.hand, key=lambda x: getattr(x, 'cmc', 0))
+                # Oracle: "You choose a nonland card from it."
+                nonland = [x for x in opponent.zones.hand if not x.is_land()] if opponent else []
+                if nonland:
+                    best = max(nonland, key=lambda x: getattr(x, 'cmc', 0))
                     opponent.zones.hand.remove(best)
                     opponent.zones.graveyard.append(best)
                     gs._log(f"  Thoughtseize: take {best.name} (-2 life)")
@@ -119,6 +121,7 @@ class GoryosMatchAPL(MatchAPL):
                                 gs.mana_pool.pay("{W}", 1)
                                 gs.zones.hand.remove(eph); gs.zones.exile.append(eph)
                                 self._ephemerate_rebound = True
+                                gs.permanent_left()   # evoked Solitude blinked (revolt)
                                 gs.zones.battlefield.append(c)
                                 c.turn_entered = gs.turn; c.summoning_sickness = True
                                 opp2 = [x for x in opponent.zones.battlefield
@@ -130,6 +133,7 @@ class GoryosMatchAPL(MatchAPL):
                                     opponent.life += safe_power(t2)  # oracle: controller gains life = power
                                     gs._log(f"  Ephemerate Solitude: exile {t2.name} (+{safe_power(t2)} life)")
                             else:
+                                gs.permanent_left()   # evoke sacrifice (revolt)
                                 gs.zones.graveyard.append(c)
                             break
 
@@ -173,6 +177,7 @@ class GoryosMatchAPL(MatchAPL):
                         gs.zones.hand.remove(eph); gs.zones.exile.append(eph)
                         self._ephemerate_rebound = True
                         self._goryo_exile = None   # blinked: it re-entered as a new object
+                        gs.permanent_left()        # the blink is a leave (revolt)
                         gs._log(f"    Ephemerate: {target.name} STAYS permanently (rebound next turn)")
                         # Re-trigger ETB on re-entry
                         if target.name == ATRAXA:
@@ -208,8 +213,10 @@ class GoryosMatchAPL(MatchAPL):
         if opponent:
             for c in list(gs.zones.hand):
                 if c.name == FATAL and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                    # Oracle: mana value 2 or less; with revolt, 4 or less.
+                    cap = 4 if gs.revolt_active() else 2
                     opp_cr = [x for x in opponent.zones.battlefield
-                             if x.has(Tag.CREATURE) and not x.is_land() and getattr(x,'cmc',0) <= 2]
+                             if x.has(Tag.CREATURE) and getattr(x,'cmc',0) <= cap]   # an animated land too
                     if opp_cr:
                         t = max(opp_cr, key=lambda x: safe_power(x))
                         gs.mana_pool.pay(c.mana_cost, c.cmc)
@@ -238,6 +245,7 @@ class GoryosMatchAPL(MatchAPL):
         for name in (SOLITUDE, ATRAXA, QUANTUM):
             cr = next((c for c in gs.zones.battlefield if c.name == name), None)
             if cr:
+                gs.permanent_left()   # Ephemerate exiles it, then returns it (revolt)
                 if name == SOLITUDE and opponent:
                     opp_cr = [x for x in opponent.zones.battlefield
                              if x.has(Tag.CREATURE) and not x.is_land()]

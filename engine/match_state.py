@@ -266,6 +266,18 @@ class MatchGameState:
 # Helpers
 # ---------------------------------------------------------------------------
 
+def is_colored(card: Card) -> bool:
+    """A permanent that's one or more colors (Devourer of Destiny, Ugin).
+
+    Scryfall leaves top-level `colors` off two-faced cards (Fable, Ral), so the
+    deck loader gives them []; fall back to the face that is up."""
+    if getattr(card, 'colors', None):
+        return True
+    face = getattr(card, 'back_face' if getattr(card, 'is_transformed', False)
+                   else 'front_face', None)
+    return bool((face or {}).get('colors'))
+
+
 def safe_power(card: Card) -> int:
     """Safely get a card's power as int, handling '*' and None."""
     try:

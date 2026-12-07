@@ -18,6 +18,7 @@ from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
 from engine.match_state import safe_power, safe_toughness
+from engine.zones import leave_battlefield
 
 RAGAVAN    = "Ragavan, Nimble Pilferer"
 PHELIA     = "Phelia, Exuberant Shepherd"
@@ -66,7 +67,6 @@ class JeskaiBlinkMatchAPL(MatchAPL):
     def __init__(self):
         self._phelia_counters = 0
         self._ephemerate_rebound = False
-        self._energy = 0  # energy counter tracking
         # Casey discard-3-next-upkeep is INT (number of pending discard-3
         # triggers, since multiple Casey ETBs from blinks accumulate per
         # oracle "at your next upkeep, discard three cards"). Pre-2026-04-29
@@ -194,7 +194,8 @@ class JeskaiBlinkMatchAPL(MatchAPL):
             gs.zones.exile.append(fable_on_board)
             from data.card import Card as _Card
             reflection = _Card("Reflection of Kiki-Jiki", mana_cost=None, cmc=0,
-                               type_line="Enchantment Creature -- Goblin Shaman")
+                               type_line="Enchantment Creature -- Goblin Shaman",
+                               colors=["R"])
             reflection.power = '2'; reflection.toughness = '2'
             reflection.turn_entered = gs.turn; reflection.summoning_sickness = True
             gs.zones.battlefield.append(reflection)
@@ -275,36 +276,32 @@ class JeskaiBlinkMatchAPL(MatchAPL):
         avail = gs.mana_pool.total()
 
         # 2. Galvanic Discharge — energy-based removal
-        # Oracle: "Galvanic Discharge deals X damage to target creature or planeswalker,
-        #          where X is 2 plus the number of energy counters you have. You get {E}{E}{E}."
-        # Key: damage = 2 + current_energy. Energy is COUNTED, not SPENT. You also gain 3E.
+        # Oracle: "Choose target creature or planeswalker. You get {E}{E}{E}, then
+        #          you may pay any amount of {E}. Galvanic Discharge deals that much
+        #          damage to that permanent."
+        # Damage = energy PAID; the rest stays. Creature or planeswalker only, never face.
         if opponent:
-            opp_creatures = [c for c in opponent.zones.battlefield
-                            if not c.is_land() and c.has(Tag.CREATURE)]
-            if opp_creatures:
+            energy = gs.energy + 3
+
+            def _needed(p):   # damage that kills it: loyalty for a planeswalker
+                if p.has(Tag.PLANESWALKER) and not p.has(Tag.CREATURE):
+                    return max(0, p.loyalty)
+                return max(0, safe_toughness(p))
+            killable = [c for c in opponent.zones.battlefield
+                        if (c.has(Tag.CREATURE) or c.has(Tag.PLANESWALKER))
+                        and _needed(c) <= energy]
+            if killable:
                 for c in list(gs.zones.hand):
-                    if c.name == GALVANIC and avail >= 1 and gs.mana_pool.can_pay("{R}", 1):
+                    if c.name == GALVANIC and gs.mana_pool.can_pay("{R}", 1):
                         gs.mana_pool.pay("{R}", 1)
                         gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
-                        base_energy = getattr(gs, 'energy', 0)
-                        damage = 2 + base_energy  # oracle: X = 2 + energy you have
-                        gs.energy = base_energy + 3  # gain 3E (energy not spent, just accumulated)
-                        # Target: highest-power creature we can actually kill.
-                        # Don't waste Discharge on something that survives.
-                        killable = [c for c in opp_creatures
-                                    if safe_toughness(c) <= damage]
-                        if killable:
-                            target = max(killable, key=lambda x: safe_power(x))
-                            if target in opponent.zones.battlefield:
-                                opponent.zones.battlefield.remove(target)
-                                opponent.zones.graveyard.append(target)
-                            gs._log(f"  Discharge: deal {damage} kill {target.name} "
-                                    f"(energy: {base_energy}+3={gs.energy})")
-                        else:
-                            # Nothing killable — deal to face for pressure
-                            gs.damage_dealt += damage
-                            gs._log(f"  Discharge: deal {damage} face "
-                                    f"(no killable target, energy: {gs.energy})")
+                        # Biggest threat: power, or loyalty for a planeswalker
+                        target = max(killable, key=lambda x: max(safe_power(x), x.loyalty))
+                        paid = _needed(target)
+                        gs.energy = energy - paid
+                        leave_battlefield(opponent, target)
+                        gs._log(f"  Discharge: pay {paid} energy, kill {target.name} "
+                                f"(energy left: {gs.energy})")
                         avail = gs.mana_pool.total()
                         break
 
@@ -499,14 +496,15 @@ class JeskaiBlinkMatchAPL(MatchAPL):
                 energy_to_spend = target_mv
                 # Compute exact X: we need accumulated + X >= energy_to_spend.
                 # Minimise X to conserve mana for other plays.
-                extra_energy_needed = max(0, energy_to_spend - self._energy)
+                # Energy is the player's pool (gs.energy), shared with Discharge.
+                extra_energy_needed = max(0, energy_to_spend - gs.energy)
                 x_val = extra_energy_needed
                 total_cost = x_val + 2  # {X}{W}{W}
-                if gs.mana_pool.total() < total_cost:
-                    break  # can't cast
-                self._energy += x_val
-                self._energy -= energy_to_spend
-                gs.mana_pool.pay(f"{{{x_val}}}{{W}}{{W}}", total_cost)
+                cost = f"{{{x_val}}}{{W}}{{W}}"
+                if not gs.mana_pool.can_pay(cost, total_cost):
+                    break  # can't cast (WW is coloured, not just total mana)
+                gs.mana_pool.pay(cost, total_cost)
+                gs.energy += x_val - energy_to_spend
                 gs.zones.hand.remove(c)
                 gs.zones.graveyard.append(c)
                 # Oracle: "Destroy each artifact, creature, and enchantment with

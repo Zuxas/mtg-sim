@@ -199,6 +199,8 @@ def _pay_for_combat(gs, card) -> bool:
     and taps real untapped lands. A misjudged-affordability action that cannot
     pay returns False and is treated as a pass by the loop.
     """
+    if getattr(gs, 'cant_cast_spells', False):   # Orim's Chant lock
+        return False
     if card.name in _FREE_PITCH_PUMP:
         return True
     from engine.priority_stack import _pay_for_counter
@@ -538,6 +540,14 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
             # all the legacy hooks run EXACTLY as today (frozen baseline).
             gate_on = _instant_combat_enabled(gs, opp_gs)
 
+            # --- beginning of combat step, defender's priority (both modes) ---
+            # Before attackers are declared, whatever the gate (Orim's Chant
+            # kicked: creatures can't attack). Only APLs that define it.
+            boc = getattr(opp_apl, 'beginning_of_combat', None)
+            if boc:
+                _tap_for_response(opp_gs)
+                boc(opp_gs, gs)
+
             # --- defender pre-combat priority window (legacy shallow hook) ---
             # Tap defending player's untapped lands for mana (they can tap
             # at instant speed in real MTG), then let them act.
@@ -564,8 +574,13 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
             # Only creatures fight, whatever the pilot returns: pilots used to
             # send enchantments and artifacts in as 2/2s (an eighth of all
             # attackers on the core).
-            attackers = [a for a in (apl.declare_attackers(gs, opp_gs) or [])
-                         if _can_fight(a)]
+            # Kicked Orim's Chant at beginning of combat: no attack declared
+            # at all (so no attack triggers). Cleared in _cleanup_step.
+            if getattr(gs, 'creatures_cant_attack', False):
+                attackers = []
+            else:
+                attackers = [a for a in (apl.declare_attackers(gs, opp_gs) or [])
+                             if _can_fight(a)]
             prowess_boosted = []
             if attackers:
                 # Prowess: +1/+0 per noncreature spell cast this turn

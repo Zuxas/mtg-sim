@@ -99,7 +99,8 @@ def _ajani_avenger_zero(card, gs):
     (red instants -- but instants aren't permanents). For BE the
     condition is essentially always true post-T1 (Ragavan or Mountain
     almost always present)."""
-    gs._make_token("Cat Warrior Token", "2", "1", "Creature — Cat Warrior")
+    gs._make_token("Cat Warrior Token", "2", "1", "Creature — Cat Warrior",
+                   colors=("W",))
     has_red_other = any(
         ("R" in (c.colors or []))
         or "Mountain" in (c.type_line or "")

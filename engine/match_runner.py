@@ -25,6 +25,7 @@ Usage:
 from __future__ import annotations
 import random
 import concurrent.futures
+import functools
 from dataclasses import dataclass, field
 from typing import Optional
 from engine.game_state import GameState, Phase
@@ -1822,8 +1823,23 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
     return result
 
 
+def _wrap_fresh(adapter_cls, inner_cls):
+    return adapter_cls(inner_cls())
+
+
+def _apl_factory(apl):
+    """Picklable no-arg callable that builds a fresh copy of `apl` per game.
+    An adapter (GoldfishAdapter etc.) can't be built from type(apl)() -- it
+    needs its inner goldfish pilot -- so rebuild the pair (#139)."""
+    from apl.match_apl import GoldfishAdapter, RemovalAwareGoldfishAdapter
+    if isinstance(apl, (GoldfishAdapter, RemovalAwareGoldfishAdapter)):
+        return functools.partial(_wrap_fresh, type(apl), type(apl.inner))
+    return type(apl)
+
+
 def _run_single_match(args):
-    """Module-level worker for ProcessPoolExecutor — must be picklable."""
+    """Module-level worker for ProcessPoolExecutor — must be picklable.
+    apl_a_class / apl_b_class are no-arg factories (a class or _apl_factory)."""
     (game_seed, apl_a_class, apl_b_class, deck_a, deck_b, on_play,
      use_combo_sampler, engine) = args
     random.seed(game_seed)
@@ -1894,8 +1910,8 @@ def run_match_set(
     b_name = getattr(apl_b, 'name', '').lower().replace(' ', '').replace('-','')
     use_combo_sampler = any(k.replace(' ','') == b_name for k in combo_keys)
 
-    apl_a_class = type(apl_a)
-    apl_b_class = type(apl_b)
+    apl_a_class = _apl_factory(apl_a)
+    apl_b_class = _apl_factory(apl_b)
 
     # Pre-generate per-game seeds and play/draw flags from the seeded rng.
     # Using per-game seeds (rather than chaining global random across games)

@@ -553,6 +553,23 @@ class MatchAPL(BaseAPL):
         return None
 
 
+def complete_bottom(picks, hand, n) -> list:
+    """Exactly n cards from hand to bottom: the pilot's own picks first (many
+    goldfish bottom() methods only return surplus lands and so come up short
+    on deep mulligans), then lands past the third, highest-CMC spells, and
+    finally the remaining lands."""
+    out, seen = [], set()
+    for c in picks or []:
+        if len(out) < n and id(c) not in seen and any(c is h for h in hand):
+            out.append(c)
+            seen.add(id(c))
+    rest = [c for c in hand if id(c) not in seen]
+    lands = [c for c in rest if c.is_land()]
+    spells = sorted((c for c in rest if not c.is_land()),
+                    key=lambda c: -getattr(c, "cmc", 0))
+    return out + (lands[3:] + spells + lands[:3])[:n - len(out)]
+
+
 class GoldfishAdapter(MatchAPL):
     """
     Wraps any existing goldfish APL to work in match mode.
@@ -576,7 +593,7 @@ class GoldfishAdapter(MatchAPL):
         return self.inner.keep(hand, mulligans, on_play)
 
     def bottom(self, hand, n) -> list:
-        return self.inner.bottom(hand, n)
+        return complete_bottom(self.inner.bottom(hand, n), hand, n)
 
     def main_phase(self, gs: GameState):
         """Delegate to inner goldfish APL."""
@@ -585,6 +602,12 @@ class GoldfishAdapter(MatchAPL):
     def main_phase_match(self, gs: GameState, opponent: GameState):
         """Goldfish APLs ignore the opponent — just play their game."""
         self.inner.main_phase(gs)
+
+    def main_phase2(self, gs: GameState):
+        """BaseAPL's postcombat cast-all, run through the inner pilot so its
+        _cheapest_castable filter (e.g. Dimir's held counters) applies. Not
+        inner.main_phase2: some goldfish pilots simulate combat there."""
+        self.inner._cast_all_castable(gs)
 
 
 class RemovalAwareGoldfishAdapter(MatchAPL):
@@ -615,7 +638,7 @@ class RemovalAwareGoldfishAdapter(MatchAPL):
         return self.inner.keep(hand, mulligans, on_play)
 
     def bottom(self, hand, n) -> list:
-        return self.inner.bottom(hand, n)
+        return complete_bottom(self.inner.bottom(hand, n), hand, n)
 
     def main_phase(self, gs: GameState):
         self.inner.main_phase(gs)

@@ -157,7 +157,11 @@ def _run_fair(result, our_deck, opp_name, format_name, n, seed, inner_workers=1)
     # back to the old gate, so this change can never regress existing paths.
     try:
         from apl import MATCH_APL_REGISTRY, _normalize_key
-        has_our_match_apl = _normalize_key(our_deck) in MATCH_APL_REGISTRY
+        from mismodeled_matchups import BORROWED_APL
+        # #139: the BORROWED_APL keys used to be in MATCH_APL_REGISTRY (under
+        # another deck's APL); they keep Bo3, now via their GoldfishAdapter.
+        _k = _normalize_key(our_deck)
+        has_our_match_apl = _k in MATCH_APL_REGISTRY or _k in BORROWED_APL
     except Exception:
         has_our_match_apl = False
 

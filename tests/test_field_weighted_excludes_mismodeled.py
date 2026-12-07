@@ -59,18 +59,22 @@ for name in ("Izzet Prowess", "izzetprowessstandard",
 assert lookup("Izzet Spellementals")["direction"] != "UNUSABLE"
 print("lessons flagged: OK")
 
-# #139: a deck run by another archetype's APL is flagged on its exact name only.
-for name in ("Dimir Midrange", "Boros Dragons", "Four-Color Elemental", "orzhovblink"):
-    assert lookup(name) and lookup(name)["direction"] == "BORROWED APL", name
+# #139: a deck with no match APL of its own (it used to borrow another
+# archetype's) is flagged on its exact name only.
+for name in ("Dimir Midrange", "dimir", "Boros Dragons", "Four-Color Elemental", "orzhovblink"):
+    assert lookup(name) and lookup(name)["direction"] == "GOLDFISH PILOT", name
 for name in ("dimirmidrangejermey", "dimirmidrangestd", "Azorius Blink", "blink", "golgari", "Golgari Midrange",
              "Azorius Omniscience"):
     assert lookup(name) is None, name
-# Selesnya Landfall runs its own APL: flagged as a Landfall deck, not as borrowed
-assert lookup("Selesnya Landfall")["direction"] != "BORROWED APL"
-# every flagged key is in the drift baseline, so a fixed APL drops out of both
-import json
-_base = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "apl_deck_drift_baseline.json")))
+# Selesnya Landfall runs its own APL: flagged as a Landfall deck, not as a goldfish pilot
+assert lookup("Selesnya Landfall")["direction"] != "GOLDFISH PILOT"
+# a flagged key must really have no match APL and no borrowed one: give it a
+# dedicated match APL, then remove the flag
+from apl import MATCH_APL_REGISTRY, get_match_apl
+from apl.match_apl import GoldfishAdapter
 from mismodeled_matchups import BORROWED_APL
-_absent = sorted(k for k in BORROWED_APL if k not in _base)
-assert not _absent, f"flagged as borrowed but no longer drifting -- remove the flag: {_absent}"
-print("borrowed flagged: OK")
+_registered = sorted(k for k in BORROWED_APL if k in MATCH_APL_REGISTRY)
+assert not _registered, f"flagged as goldfish pilot but has a match APL -- remove the flag: {_registered}"
+for k in BORROWED_APL:
+    assert isinstance(get_match_apl(k), GoldfishAdapter), k
+print("goldfish pilots flagged: OK")

@@ -49,20 +49,10 @@
   "goldfish": 6.27,
   "match": 6.72
  },
- "bantomniscience": {
-  "gap": 1.3,
-  "goldfish": 8.22,
-  "match": 9.53
- },
  "bantrhythm": {
   "gap": -0.39,
   "goldfish": 5.79,
   "match": 5.4
- },
- "borordragons": {
-  "gap": 1.45,
-  "goldfish": 5.68,
-  "match": 7.12
  },
  "borosaggro": {
   "gap": 0.26,
@@ -94,11 +84,6 @@
   "goldfish": 7.49,
   "match": 7.65
  },
- "dimir": {
-  "gap": 0.03,
-  "goldfish": 10.12,
-  "match": 10.15
- },
  "dimiragggrostandard": {
   "gap": 0.24,
   "goldfish": 6.59,
@@ -118,11 +103,6 @@
   "gap": 3.19,
   "goldfish": 5.53,
   "match": 8.72
- },
- "dimiroculus": {
-  "gap": 2.34,
-  "goldfish": 5.53,
-  "match": 7.88
  },
  "domainramp": {
   "gap": -0.38,
@@ -169,11 +149,6 @@
   "goldfish": 11.39,
   "match": 15.65
  },
- "fourcolorelemental": {
-  "gap": 12.02,
-  "goldfish": 8.17,
-  "match": 20.18
- },
  "fourcoloroverlords": {
   "gap": 3.2,
   "goldfish": 10.07,
@@ -188,16 +163,6 @@
   "gap": -0.03,
   "goldfish": 7.08,
   "match": 7.05
- },
- "golgaricontrol": {
-  "gap": 0.03,
-  "goldfish": 9.77,
-  "match": 9.8
- },
- "golgarikona": {
-  "gap": 0.26,
-  "goldfish": 9.99,
-  "match": 10.25
  },
  "grixisdiscard": {
   "gap": 0.02,
@@ -329,11 +294,6 @@
   "goldfish": 4.89,
   "match": 13.5
  },
- "orzhovblink": {
-  "gap": -0.79,
-  "goldfish": 8.24,
-  "match": 7.45
- },
  "ouroboroid": {
   "gap": -0.01,
   "goldfish": 5.68,
@@ -359,11 +319,6 @@
   "goldfish": 5.98,
   "match": 5.12
  },
- "selesnyarhythm": {
-  "gap": -0.11,
-  "goldfish": 5.51,
-  "match": 5.4
- },
  "simiccub": {
   "gap": 0.36,
   "goldfish": 5.74,
@@ -373,11 +328,6 @@
   "gap": -0.32,
   "goldfish": 5.92,
   "match": 5.6
- },
- "simicomniscience": {
-  "gap": 1.28,
-  "goldfish": 8.52,
-  "match": 9.8
  },
  "simicouroboroid": {
   "gap": -0.06,
@@ -398,11 +348,6 @@
   "gap": 0.96,
   "goldfish": 10.26,
   "match": 11.22
- },
- "temuomniscience": {
-  "gap": 1.05,
-  "goldfish": 8.38,
-  "match": 9.43
  },
  "temurlute": {
   "gap": -0.76,

@@ -23,6 +23,7 @@ Usage:
 """
 
 from __future__ import annotations
+import contextlib
 import random
 import concurrent.futures
 from dataclasses import dataclass, field
@@ -523,6 +524,13 @@ def _run_player_turn(gs: TwoPlayerGameState, player: str, apl,
     own_bf = gs.bf_a if player == "a" else gs.bf_b
     for c in own_bf:
         c.tapped_from_attack = False
+        # Untap step (#134): a creature a handler tapped (Eddymurk Crab's
+        # ETB, a mana creature) untaps here. Pilots read `tapped` when they
+        # choose attackers and blockers.
+        # ponytail: creatures only. Untapping lands too moves 15 decks'
+        # passive kill turn by 1-2.5 turns; that is its own change.
+        if not c.is_land():
+            c.tapped = False
         # Reset until-end-of-turn battle-cry grants (Reckless Pyrosurfer
         # landfall instances) accumulated last turn -- mirrors
         # GameState.run_turn (game_state.py ~289). on_landfall re-accumulates
@@ -1024,8 +1032,49 @@ def _build_combat_view(gs: "TwoPlayerGameState", player: str, active: bool = Fal
     v.zones.graveyard   = gy
     v.zones.library     = lib
     v.life = life
+    # Race state for the combat hooks (#134): damage this seat has dealt.
+    v.damage_dealt = getattr(gs, "damage_to_b" if player == "a" else "damage_to_a", 0)
     v.mana_pool = _turn_pool(gs, player) if active else _land_pool(bf)
     return v
+
+
+@contextlib.contextmanager
+def _pilot_legality(gs: "TwoPlayerGameState", unready=()):
+    """While a pilot picks attackers or blockers, show it the engine's
+    combat legality (#134): a creature with haste is not summoning sick,
+    and a creature that attacked last turn (tapped_from_attack) is tapped,
+    as is every card in `unready` (creatures the engine will not let block).
+    The pilot hooks read only `summoning_sickness` and `tapped`. Restored
+    on exit."""
+    from engine.keywords import KWTag
+    unready = {id(c) for c in unready}
+    saved = []
+    for c in list(gs.bf_a) + list(gs.bf_b):
+        if KWTag.HASTE in c.tags and getattr(c, 'summoning_sickness', False):
+            saved.append((c, 'summoning_sickness', True))
+            c.summoning_sickness = False
+        if ((getattr(c, 'tapped_from_attack', False) or id(c) in unready)
+                and not getattr(c, 'tapped', False)):
+            saved.append((c, 'tapped', False))
+            c.tapped = True
+    try:
+        yield
+    finally:
+        for c, attr, old in saved:
+            setattr(c, attr, old)
+
+
+def _unready(def_bf, blockers):
+    """Defender's nonland permanents the engine will not let block (Kaito off
+    its own turn, an impending Overlord, effect-tapped): shown to pilots as
+    tapped so they plan around the real blockers (#134). Only cards that
+    look like creatures: masking Talents or Monument moved pilot play
+    outside combat."""
+    ok = {id(b) for b in blockers}
+    return [c for c in def_bf
+            if not c.is_land() and id(c) not in ok
+            and (c.has(Tag.CREATURE)
+                 or "creature" in (getattr(c, "type_line", "") or "").lower())]
 
 
 def _run_combat_window_runner(gs: "TwoPlayerGameState", attacker: str, window: int):
@@ -1117,6 +1166,44 @@ def _resolve_combat(gs: TwoPlayerGameState, attacker: str):
                      and _can_block(c)
                      and not getattr(c, 'tapped_from_attack', False)
                      and _pw_blockable(c)]
+
+    # #134: in a match the pilots choose attacks and blocks; the engine only
+    # keeps what is legal. Before this every eligible creature attacked and
+    # the defender always blocked biggest-on-biggest, so no pilot's combat
+    # logic ever ran on this engine. The goldfish path has no pilots and
+    # keeps the old behaviour.
+    defender = "b" if attacker == "a" else "a"
+    atk_apl = getattr(gs, "apl_" + attacker, None)
+    def_apl = getattr(gs, "apl_" + defender, None)
+    pilots = (hasattr(atk_apl, "declare_attackers")
+              and hasattr(def_apl, "declare_blockers"))
+    if pilots and attackers:
+        atk_view = _build_combat_view(gs, attacker, active=True)
+        def_view = _build_combat_view(gs, defender)
+        # The hooks read the opponent's damage total through _opp_gs.
+        atk_apl._opp_gs, def_apl._opp_gs = def_view, atk_view
+        blockers = [c for c in blockers if not getattr(c, 'tapped', False)]
+        atk_bf = gs.bf_a if attacker == "a" else gs.bf_b
+        before = {id(c) for c in atk_bf}
+        # Attack-trigger effects the hook applies to its views (Phlage's 3
+        # damage and 3 life) reach the match state once, like any phase.
+        loss_log = _watch(atk_view, def_view)
+        # The attacker sizes up only the blockers the engine will allow.
+        with _pilot_legality(gs, _unready(gs.bf_b if attacker == "a" else gs.bf_a, blockers)):
+            named = atk_apl.declare_attackers(atk_view, def_view) or []
+        _sync_view(gs, attacker, atk_view, loss_log)
+        # A lethal attack trigger ends the game here (CR 704.5a): no blocks,
+        # no combat damage. The caller's life check records the result.
+        if gs.life_a <= 0 or gs.life_b <= 0:
+            return 0, [], [], 0, 0, 0
+        chosen = {id(c) for c in named}
+        # A creature the hook put onto the battlefield attacking (Mobilize
+        # Warriors) is attacking without being declared: no tap or
+        # summoning-sickness check applies to it (CR 508.4).
+        entered = [c for c in atk_bf if id(c) not in before and id(c) in chosen
+                   and not c.is_land() and _can_fight(c)]
+        attackers = [c for c in attackers
+                     if id(c) in chosen and not getattr(c, 'tapped', False)] + entered
 
     if not attackers:
         return 0, [], [], 0, 0, 0
@@ -1336,8 +1423,28 @@ def _resolve_combat(gs: TwoPlayerGameState, attacker: str):
     # blockers; for menace attackers, assigns 2 if available else 0.
     available_blockers = list(blk_sorted)
     assignments = {}  # id(attacker) -> list[blocker]
+    asked = None
+    if pilots:
+        # Eligibility as of now: window 1 or an attack trigger may have
+        # tapped or removed a blocker. The pilot sees every other creature
+        # (Kaito off its own turn, effect-tapped) as tapped.
+        def_bf = gs.bf_b if attacker == "a" else gs.bf_a
+        live = {id(c) for c in def_bf}
+        available_blockers = [b for b in available_blockers
+                              if id(b) in live and not getattr(b, 'tapped', False)]
+        # Fresh views: window 1 and attack triggers may have changed life
+        # and damage totals since the attack hook ran.
+        atk_view = _build_combat_view(gs, attacker, active=True)
+        def_view = _build_combat_view(gs, defender)
+        atk_apl._opp_gs, def_apl._opp_gs = def_view, atk_view
+        with _pilot_legality(gs, _unready(def_bf, available_blockers)):
+            asked = def_apl.declare_blockers(def_view, atk_view, atk_sorted) or {}
     for atk in atk_sorted:
-        legal = _legal_blockers(atk, available_blockers)
+        pool = available_blockers
+        if asked is not None:   # #134: only the blockers the pilot named
+            want = {id(b) for b in asked.get(id(atk), [])}
+            pool = [b for b in available_blockers if id(b) in want]
+        legal = _legal_blockers(atk, pool)
         if not legal:
             assignments[id(atk)] = []
             continue
@@ -1346,10 +1453,10 @@ def _resolve_combat(gs: TwoPlayerGameState, attacker: str):
             # Can't satisfy menace -- attacker goes unblocked
             assignments[id(atk)] = []
             continue
-        chosen = legal[:needed]
+        chosen = legal if asked is not None else legal[:needed]   # a pilot may gang-block
         assignments[id(atk)] = chosen
-        for b in chosen:
-            available_blockers.remove(b)
+        taken = {id(b) for b in chosen}
+        available_blockers = [b for b in available_blockers if id(b) not in taken]
 
     # --- R2 gate: WINDOW 2 (post-blockers, pre-combat-damage) ---
     # Canonical combat-trick window. Pump mutates a creature's counters on the

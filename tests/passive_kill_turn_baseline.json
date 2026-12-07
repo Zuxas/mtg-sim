@@ -30,9 +30,9 @@
   "match": 6.75
  },
  "azoriusmomo": {
-  "gap": 0.51,
+  "gap": 0.01,
   "goldfish": 6.42,
-  "match": 6.92
+  "match": 6.42
  },
  "azoriusomniscience": {
   "gap": 0.7,
@@ -55,14 +55,14 @@
   "match": 9.53
  },
  "bantrhythm": {
-  "gap": -0.39,
+  "gap": 0.18,
   "goldfish": 5.79,
-  "match": 5.4
+  "match": 5.97
  },
  "borordragons": {
-  "gap": 1.45,
+  "gap": 0.62,
   "goldfish": 5.68,
-  "match": 7.12
+  "match": 6.3
  },
  "borosaggro": {
   "gap": 0.26,
@@ -75,9 +75,9 @@
   "match": 6.03
  },
  "borosenergy": {
-  "gap": 1.36,
+  "gap": 1.3,
   "goldfish": 4.92,
-  "match": 6.28
+  "match": 6.22
  },
  "borosenergylowcurve": {
   "gap": 0.04,
@@ -85,9 +85,9 @@
   "match": 6.28
  },
  "borosenergyvariantjermey": {
-  "gap": 1.07,
+  "gap": 0.94,
   "goldfish": 4.86,
-  "match": 5.92
+  "match": 5.8
  },
  "broodscale": {
   "gap": 0.16,
@@ -135,9 +135,9 @@
   "match": 9.23
  },
  "eldraziramp": {
-  "gap": -0.36,
-  "goldfish": 8.28,
-  "match": 7.92
+  "gap": 0.11,
+  "goldfish": 8.29,
+  "match": 8.4
  },
  "eldrazitron": {
   "gap": 0.1,
@@ -145,9 +145,9 @@
   "match": 9.07
  },
  "esperpixie": {
-  "gap": 0.08,
-  "goldfish": 6.07,
-  "match": 6.15
+  "gap": -0.04,
+  "goldfish": 6.54,
+  "match": 6.5
  },
  "esperraffine": {
   "gap": -0.17,
@@ -155,14 +155,14 @@
   "match": 7.15
  },
  "espervengance": {
-  "gap": 5.64,
-  "goldfish": 5.86,
+  "gap": 5.07,
+  "goldfish": 6.43,
   "match": 11.5
  },
  "fivecolorrhythm": {
-  "gap": -6.52,
+  "gap": -5.97,
   "goldfish": 11.17,
-  "match": 4.65
+  "match": 5.2
  },
  "fourcolorcontrol": {
   "gap": 4.26,
@@ -235,19 +235,19 @@
   "match": 8.62
  },
  "izzetcauldron": {
-  "gap": 0.29,
+  "gap": -0.01,
   "goldfish": 7.08,
-  "match": 7.38
+  "match": 7.08
  },
  "izzetcontrol": {
-  "gap": 0.07,
-  "goldfish": 6.65,
-  "match": 6.72
+  "gap": -0.05,
+  "goldfish": 7.25,
+  "match": 7.2
  },
  "izzetlesson": {
-  "gap": 2.12,
+  "gap": 0.76,
   "goldfish": 9.95,
-  "match": 12.07
+  "match": 10.71
  },
  "izzetlooting": {
   "gap": -1.38,
@@ -255,9 +255,9 @@
   "match": 6.0
  },
  "izzetlootingmcnamara": {
-  "gap": -1.79,
-  "goldfish": 9.17,
-  "match": 7.38
+  "gap": -1.57,
+  "goldfish": 9.65,
+  "match": 8.07
  },
  "izzetlootingportland": {
   "gap": -1.35,
@@ -265,9 +265,9 @@
   "match": 6.03
  },
  "izzetmaestro": {
-  "gap": 0.07,
-  "goldfish": 6.23,
-  "match": 6.3
+  "gap": 0.03,
+  "goldfish": 6.29,
+  "match": 6.33
  },
  "izzetprowessstandard": {
   "gap": 0.06,
@@ -275,19 +275,19 @@
   "match": 5.92
  },
  "izzetprowessstandardtokyo": {
-  "gap": 0.49,
-  "goldfish": 6.11,
-  "match": 6.6
+  "gap": 0.27,
+  "goldfish": 6.76,
+  "match": 7.03
  },
  "izzetspellementals": {
-  "gap": -0.23,
-  "goldfish": 8.23,
-  "match": 8.0
+  "gap": -0.06,
+  "goldfish": 6.76,
+  "match": 6.7
  },
  "jeskaiblink": {
-  "gap": 0.34,
-  "goldfish": 7.13,
-  "match": 7.47
+  "gap": -0.09,
+  "goldfish": 7.14,
+  "match": 7.05
  },
  "jeskaicontrol": {
   "gap": 3.45,
@@ -310,9 +310,9 @@
   "match": 5.97
  },
  "monogreenaggro": {
-  "gap": -0.34,
-  "goldfish": 6.14,
-  "match": 5.8
+  "gap": -0.21,
+  "goldfish": 5.96,
+  "match": 5.75
  },
  "monogreenlandfall": {
   "gap": -0.05,
@@ -320,8 +320,8 @@
   "match": 6.25
  },
  "monored": {
-  "gap": 2.2,
-  "goldfish": 3.23,
+  "gap": 1.99,
+  "goldfish": 3.44,
   "match": 5.42
  },
  "neoform": {
@@ -355,14 +355,14 @@
   "match": 15.05
  },
  "selesnyalandfall": {
-  "gap": -0.86,
-  "goldfish": 5.98,
-  "match": 5.12
+  "gap": -0.42,
+  "goldfish": 6.01,
+  "match": 5.6
  },
  "selesnyarhythm": {
-  "gap": -0.11,
+  "gap": 1.32,
   "goldfish": 5.51,
-  "match": 5.4
+  "match": 6.83
  },
  "simiccub": {
   "gap": 0.36,
@@ -370,9 +370,9 @@
   "match": 6.1
  },
  "simicjackal": {
-  "gap": -0.32,
+  "gap": -0.21,
   "goldfish": 5.92,
-  "match": 5.6
+  "match": 5.7
  },
  "simicomniscience": {
   "gap": 1.28,

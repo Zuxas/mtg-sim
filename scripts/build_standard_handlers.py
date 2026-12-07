@@ -3,13 +3,16 @@ Build auto-handlers for ALL Standard-legal card sets.
 Reads local scryfall_oracle_cards.json (freshly fetched).
 Outputs engine/standard_auto_handlers.py.
 """
-import sys, json, re
+import os, sys, json, re
 from pathlib import Path
 from collections import defaultdict
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
-OUT = REPO / "engine" / "standard_auto_handlers.py"
+# Where the oracle file is read from and the two outputs are written. Tests
+# point this at a temp dir holding a small fixture oracle file.
+DATA_ROOT = Path(os.environ.get("MTG_HANDLER_BUILD_ROOT") or REPO)
+OUT = DATA_ROOT / "engine" / "standard_auto_handlers.py"
 
 STANDARD_SETS = {
     "woe": "Wilds of Eldraine",
@@ -36,7 +39,7 @@ STANDARD_SETS = {
 }
 
 # ── Load oracle DB ────────────────────────────────────────────────────────────
-raw = json.loads((REPO / "data/rules_reference/scryfall_oracle_cards.json")
+raw = json.loads((DATA_ROOT / "data/rules_reference/scryfall_oracle_cards.json")
                  .read_text(encoding="utf-8"))
 cards_list = raw if isinstance(raw, list) else raw.get("data", [])
 
@@ -247,12 +250,6 @@ for set_code in STANDARD_SETS:
         # Skip basics and token-only cards
         if name in BASIC_LANDS or "Basic Land" in type_line:
             skipped.append(name); continue
-        # Reprint bucket: only cards whose generated effect was read against
-        # the card text. The parser turns "dies" / "leaves" / "whenever you
-        # cast" triggers into enters-the-battlefield effects, so an unreviewed
-        # card here would get a handler that fires at the wrong time.
-        if set_code == "rep" and name not in REP_REVIEWED:
-            rep_unreviewed.append(name); continue
         if "Token" in type_line and "Creature" in type_line and not oracle:
             skipped.append(name); continue
 
@@ -294,6 +291,17 @@ for set_code in STANDARD_SETS:
         except Exception:
             etb_efx = []
         _is_perm = any(t in type_line for t in ("Creature", "Enchantment", "Artifact"))
+
+        # Reprint bucket: only cards whose generated effect was read against
+        # the card text. The parser turns "dies" / "leaves" / "whenever you
+        # cast" triggers into enters-the-battlefield effects, so an unreviewed
+        # card here would get a handler that fires at the wrong time. Gate only
+        # the auto-handler itself: a reprint with a hand-written handler, a
+        # land, or a keyword-only card was classified above and needs no review.
+        if set_code == "rep" and name not in REP_REVIEWED and (
+                (etb_efx and _is_perm) or (spell_efx and is_spell_type)):
+            rep_unreviewed.append(name); continue
+
         if _is_perm and old_etb and etb_efx != old_etb:
             guard_rows.append((name, set_code, "narrowed" if etb_efx else guard_reason(oracle, name),
                                json.dumps(old_etb), json.dumps(etb_efx),
@@ -384,18 +392,18 @@ for code, name in STANDARD_SETS.items():
 
 # Guard report: every card whose auto ETB handler changed or was dropped.
 import csv as _csv
-_report = REPO / "data" / "auto_etb_guard_report.csv"
+_report = DATA_ROOT / "data" / "auto_etb_guard_report.csv"
 with open(_report, "w", newline="", encoding="utf-8") as _f:
     _w = _csv.writer(_f)
     _w.writerow(["card", "set", "result", "old_etb_effects", "new_etb_effects", "oracle"])
     _w.writerows(sorted(guard_rows))
 _by = defaultdict(int)
 for _r in guard_rows: _by[_r[2]] += 1
-print(f"\n  [ETB GUARD] {len(guard_rows)} cards changed (see {_report.relative_to(REPO)}):")
+print(f"\n  [ETB GUARD] {len(guard_rows)} cards changed (see {_report.relative_to(DATA_ROOT)}):")
 for _k, _v in sorted(_by.items()):
     print(f"    {_v:>4}  {_k}")
 
 if rep_unreviewed:
     print(f"\n  [!REP UNREVIEWED] {len(rep_unreviewed)} Standard-legal reprints have no auto-handler "
-          f"until reviewed (add to REP_REVIEWED): " + ", ".join(sorted(rep_unreviewed)[:12]) + " ...")
+          f"until reviewed (add to REP_REVIEWED): " + ascii_safe("; ".join(sorted(rep_unreviewed))))
 print(f"\nWrote: {OUT}")

@@ -524,8 +524,10 @@ class AwareMatchAPL(MatchAPL):
                     f"— calculated lethal vs {opponent.life} life")
             return all_eligible
 
+        from engine.match_runner import _can_block
         opp_blockers = [c for c in opponent.zones.battlefield
-                        if not c.is_land() and not getattr(c, 'tapped', False)]
+                        if not c.is_land() and _can_block(c)
+                        and not getattr(c, 'tapped', False)]
 
         # If nothing can block, the whole base list is free damage -- send it.
         if not opp_blockers:
@@ -615,9 +617,12 @@ class AwareMatchAPL(MatchAPL):
     def declare_blockers(self, gs: GameState, opponent: GameState,
                           attackers: list[Card]) -> dict:
         from engine.match_state import optimal_blocking
+        from engine.match_runner import _can_fight, _can_block
 
+        # Same candidate filter as MatchAPL.declare_blockers: a Talent or
+        # Monument is not a blocker (#134).
         my_creatures = [c for c in gs.zones.battlefield
-                        if not c.is_land()
+                        if not c.is_land() and _can_block(c)
                         and not getattr(c, 'tapped', False)]
 
         # If opponent likely has pump, adjust effective toughness of attackers
@@ -643,7 +648,7 @@ class AwareMatchAPL(MatchAPL):
 
         # Default: optimal blocking
         opp_power = sum(safe_power(c) for c in opponent.zones.battlefield
-                        if not c.is_land()
+                        if not c.is_land() and _can_fight(c)
                         and not getattr(c, 'summoning_sickness', False))
         attacker_clock = max(1, -(-gs.life // opp_power)) if opp_power > 0 else 99
         return optimal_blocking(my_creatures, attackers, gs.life, attacker_clock)

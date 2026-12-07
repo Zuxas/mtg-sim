@@ -2219,7 +2219,7 @@ class GameState:
     def _apply_entering_etb(self, entered: Card, _depth: int = 0):
         """The entering card fires its own ETB effects."""
         from engine.sagas import is_saga, tick_saga
-        from engine.classes import is_class, class_etb
+        from engine.classes import is_class, class_etb, CLASS_DEFS
         from engine.card_effects import on_etb
         n = entered.name
         bf = self.zones.battlefield
@@ -2237,8 +2237,10 @@ class GameState:
             class_etb(entered, self)
 
         # Per-card ETB dispatch (covers unique cards without hard-coded
-        # branches in game_state).
-        if n not in self.resolved_by_pilot:
+        # branches in game_state). A Class in CLASS_DEFS already ran its
+        # ETB above; running ETB_EFFECTS too made Stormchaser's Talent
+        # create two Otters (#134).
+        if n not in self.resolved_by_pilot and n not in CLASS_DEFS:
             on_etb(self, entered)
 
         # Phantasmal Image: copy the highest-power creature in play

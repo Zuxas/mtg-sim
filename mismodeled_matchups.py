@@ -87,20 +87,23 @@ MISMODELED_MATCHUPS = {
     },
     "izzet spellementals": {
         "direction": "UNVALIDATED",
-        "sim": "wins 13% of games vs Izzet Prowess; 36% vs Mono-Green Landfall",
+        "sim": "match_runner G1: wins 28% of games vs Izzet Prowess, 38% vs Mono-Green Landfall",
         "truth": "PT Secrets of Strixhaven: 55% of matches vs Prowess, 39% vs Mono-Green Landfall",
-        "why": "the pilot now casts its Elementals (#228) and the engine owns their discounts "
-               "(#229), which brought the Landfall cell to its real number. The Prowess cell is "
-               "still far off; Prowess is overrated against the whole field (#134).",
+        "why": "the pilot casts its Elementals (#228) and the engine owns their discounts (#229). "
+               "Prowess is still overrated (#134). The numbers are match_runner game 1, where "
+               "the pilots choose attacks and blocks since #134. Canonical Bo3 (match_engine) "
+               "reads 38% of matches vs Prowess, 27% vs Mono-Green Landfall.",
     },
     "landfall": {
         "direction": "UNDERPOWERED / UNVALIDATED",
-        "sim": "Izzet Prowess wins 72% of games vs Mono-Green Landfall, 83% vs Selesnya Landfall",
+        "sim": "match_runner G1: Izzet Prowess wins 58% of games vs Mono-Green Landfall, "
+               "67% vs Selesnya Landfall",
         "truth": "PT Secrets of Strixhaven: Prowess wins 37% of matches against each",
-        "why": "Mono-Green now sequences creatures before lands, plays every land the turn allows "
-               "and uses both Escape Tunnel abilities (#227); Selesnya's invented landfall effects "
-               "are gone (#223). Both are still well under their real results against Prowess. "
-               "See issue #134.",
+        "why": "Mono-Green sequences creatures before lands and uses both Escape Tunnel abilities "
+               "(#227); Selesnya's invented landfall effects are gone (#223); on match_runner the "
+               "pilots choose attacks and blocks and Stormchaser's Talent makes one Otter (#134). "
+               "Canonical Bo3 (match_engine) has Prowess winning 47% of matches vs Mono-Green "
+               "and 62% vs Selesnya; both Landfall decks are still under their real result. See issue #134.",
     },
     "amulet": {
         "direction": "UNVALIDATED",

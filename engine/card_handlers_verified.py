@@ -934,9 +934,9 @@ def _ardyn_etb(gs, card):
     from engine.keywords import KWTag
     for c in gs.zones.battlefield:
         if c.has(Tag.CREATURE) and "Demon" in (c.type_line or ""):
-            c.tags.add(KWTag.MENACE)
-            c.tags.add(KWTag.LIFELINK)
-            c.tags.add(KWTag.HASTE)
+            c.grant_keyword(KWTag.MENACE)
+            c.grant_keyword(KWTag.LIFELINK)
+            c.grant_keyword(KWTag.HASTE)
     gs._log("  Ardyn: Demons get menace/lifelink/haste")
 
 
@@ -947,7 +947,7 @@ def _cecil_etb(gs, card):
     Transform to Cecil, Redeemed Paladin (4/4 Lifelink, attackers gain indestructible)
     not hooked (no combat-damage hook). Darkness self-damage not modeled."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.DEATHTOUCH)
+    card.grant_keyword(KWTag.DEATHTOUCH)
     gs._log("  Cecil, Dark Knight: 2/3 deathtouch")
     # Fire Tinybones Joins Up trigger if active
     _tinybones_legendary_trigger(gs)
@@ -1010,8 +1010,8 @@ def _emberheart_challenger_etb(gs, card):
     Body only on ETB. Valiant trigger handled at pump time in APLs
     that target it."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.HASTE)
-    card.tags.add(KWTag.PROWESS)
+    card.grant_keyword(KWTag.HASTE)
+    card.grant_keyword(KWTag.PROWESS)
     gs._log("  Emberheart Challenger: 2/2 haste prowess (valiant not wired)")
 
 
@@ -1059,7 +1059,7 @@ def _faebloom_trick_spell(gs, card):
     from engine.keywords import KWTag
     for _ in range(2):
         tok = gs._make_token("Faerie", "1", "1", "Token Creature — Faerie")
-        tok.tags.add(KWTag.FLYING)
+        tok.grant_keyword(KWTag.FLYING)
     # Tap opp's biggest creature
     from data.card import Tag
     from engine.match_state import safe_power
@@ -1083,7 +1083,7 @@ def _fear_of_isolation_etb(gs, card):
     No ETB effect — just the additional cost bounce and flying body.
     Additional cost: bounce highest CMC non-land permanent (maximizes re-ETB value)."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     # Pay additional cost: bounce highest CMC non-land permanent for re-ETB value
     candidates = [c for c in gs.zones.battlefield
                   if c is not card and not c.is_land()]
@@ -1162,8 +1162,8 @@ def _floodpits_drowner_etb(gs, card):
     NOTE: The {1}{U},{T} shuffle ability is hard removal but is not
     yet wired (it's a tap ability, sorcery speed)."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.VIGILANCE)
     from data.card import Tag
     from engine.match_state import safe_power
     opp = getattr(gs, "_match_opp", None)
@@ -1264,8 +1264,8 @@ def _frostcliff_siege_etb(gs, card):
              if not c.is_land() and c.has(Tag.CREATURE)]
     for c in my_cr:
         c.counters = (c.counters or 0) + 1
-        c.tags.add(KWTag.TRAMPLE)
-        c.tags.add(KWTag.HASTE)
+        c.grant_keyword(KWTag.TRAMPLE)
+        c.grant_keyword(KWTag.HASTE)
     gs._log(f"  Frostcliff Siege (Temur mode): +1/+0 trample haste "
             f"on {len(my_cr)} creatures")
 
@@ -1352,8 +1352,8 @@ def _craterhoof_behemoth_etb(gs, card):
     n = len(my_cr)
     for c in my_cr:
         c.counters = (c.counters or 0) + n
-        c.tags.add(KWTag.TRAMPLE)
-    card.tags.add(KWTag.HASTE)
+        c.grant_keyword(KWTag.TRAMPLE, "eot")
+    card.grant_keyword(KWTag.HASTE)
     gs._log(f"  Craterhoof Behemoth: +{n}/+{n} trample to {n} creatures")
 
 
@@ -1450,8 +1450,8 @@ def _deep_cavern_bat_etb(gs, card):
       4. Highest-CMC nonland (fallback)
     """
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.LIFELINK)
     opp = getattr(gs, "_match_opp", None)
     if opp is None:
         gs._log("  Deep-Cavern Bat: 1/1 flying lifelink (no opp)")
@@ -1530,7 +1530,7 @@ def _disruptor_of_currents_etb(gs, card):
      When this creature enters, return up to one other target
      nonland permanent to its owner's hand.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     opp = getattr(gs, "_match_opp", None)
     if opp is None:
         return
@@ -1553,7 +1553,7 @@ def _deepway_navigator_etb(gs, card):
      As long as you attacked with three or more Merfolk this turn,
      Merfolk you control get +1/+0.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     untapped = 0
     for c in gs.zones.battlefield:
         if c is card: continue
@@ -1600,7 +1600,7 @@ def _eddymurk_crab_etb(gs, card):
 
     Tap up to 2 opp creatures."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     opp = getattr(gs, "_match_opp", None)
     if opp is None:
         return
@@ -1766,7 +1766,7 @@ def _burnout_bashtronaut_etb(gs, card):
 
     ETB: 2/1 menace body. Speed mechanic not modeled."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.MENACE)
+    card.grant_keyword(KWTag.MENACE)
     gs._log("  Burnout Bashtronaut: 2/1 menace (speed not modeled)")
 
 
@@ -1777,7 +1777,7 @@ def _calamity_galloping_inferno_etb(gs, card):
 
     Saddle not modeled. ETB: hasty body only."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Calamity, Galloping Inferno: 5/5 haste (saddle not modeled)")
 
 
@@ -1862,7 +1862,7 @@ def _elusive_otter_etb(gs, card):
 
     ETB: nothing extra."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.PROWESS)
+    card.grant_keyword(KWTag.PROWESS)
     gs._log("  Elusive Otter: 2/1 prowess (conditional evasion wired)")
 
 
@@ -1872,7 +1872,7 @@ def _genemorph_imago_etb(gs, card):
      Landfall — Whenever a land you control enters, target creature
      has base P/T 3/3 until EOT. With 6+ lands, 6/6 instead.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Genemorph Imago: 2/2 flying (landfall swap not wired)")
 
 
@@ -2012,7 +2012,7 @@ def _glarb_etb(gs, card):
     ETB: body only. Top-of-library cast from library is complex —
     skip. Surveil tap ability: draw 1 as proxy."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.DEATHTOUCH)
+    card.grant_keyword(KWTag.DEATHTOUCH)
     gs._log("  Glarb: 4/4 deathtouch (top-of-library cast not wired)")
 
 
@@ -2026,8 +2026,8 @@ def _glissa_sunslayer_etb(gs, card):
 
     ETB: body. Combat trigger fires via _do_combat hook (TODO)."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FIRST_STRIKE)
-    card.tags.add(KWTag.DEATHTOUCH)
+    card.grant_keyword(KWTag.FIRST_STRIKE)
+    card.grant_keyword(KWTag.DEATHTOUCH)
     gs._log("  Glissa Sunslayer: 3/3 first-strike deathtouch")
 
 
@@ -2242,7 +2242,7 @@ def _kaito_bane_etb(gs, card):
     # (engine.match_runner._can_block reads this).
     card._creature_on_own_turn_only = True
     # Hexproof during your turn (approximated as always-hexproof here)
-    card.tags.add(KWTag.HEXPROOF)
+    card.grant_keyword(KWTag.HEXPROOF)
     # Loyalty starts at 3 (already in card_db, but ensure it's set)
     if getattr(card, 'loyalty', None) in (None, 0):
         card.loyalty = 3
@@ -2318,7 +2318,7 @@ def _kutzils_flanker_etb(gs, card):
 
     Mode 3 (GY hate) by default if opp has a loaded GY."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     opp = getattr(gs, "_match_opp", None)
     if opp is not None and len(opp.zones.graveyard) >= 4:
         n = len(opp.zones.graveyard)
@@ -2342,7 +2342,7 @@ def _leatherhead_etb(gs, card):
 
     ETB: apply trample and mark hexproof counter."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     card.counters = (card.counters or 0) + 1  # proxy for hexproof counter
     gs._log("  Leatherhead: 4/4 trample + hexproof counter")
 
@@ -2466,7 +2466,7 @@ def _might_of_the_meek_spell(gs, card):
              if not c.is_land() and c.has(Tag.CREATURE)]
     if my_cr:
         t = max(my_cr, key=lambda c: c.effective_power())
-        t.tags.add(KWTag.TRAMPLE)
+        t.grant_keyword(KWTag.TRAMPLE, "eot")
         # Mouse check
         has_mouse = any("Mouse" in (c.type_line or "")
                          for c in gs.zones.battlefield
@@ -2529,9 +2529,10 @@ def _meltstriders_resolve_etb(gs, card):
                     if safe_toughness(c) <= safe_power(attacker) + 0]
         if killable:
             target = max(killable, key=lambda c: safe_power(c))
+            back = safe_power(target)  # read before leaving resets it
             leave_battlefield(opp, target)
             # Did attacker take damage back?
-            if safe_power(target) >= safe_toughness(attacker) + 2:
+            if back >= safe_toughness(attacker) + 2:
                 leave_battlefield(gs, attacker)
                 gs._log(f"  Meltstrider's Resolve: fight kills both")
                 return
@@ -2581,7 +2582,7 @@ def _mockingbird_etb(gs, card):
         card.power = target.power
         card.toughness = target.toughness
         from engine.keywords import KWTag
-        card.tags.add(KWTag.FLYING)
+        card.grant_keyword(KWTag.FLYING)
         # Keep its effective counters
         card.counters = target.counters
         gs._log(f"  Mockingbird: copied {target.name} + flying")
@@ -2641,7 +2642,7 @@ def _mossborn_hydra_etb(gs, card):
      Landfall — Whenever a land you control enters, double the
      number of +1/+1 counters on this creature.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     card.counters = (card.counters or 0) + 1
     gs._log("  Mossborn Hydra: enters with +1/+1 (landfall not wired)")
 
@@ -2678,7 +2679,7 @@ def _nimble_larcenist_etb(gs, card):
      When this creature enters, target opp reveals hand. Choose
      an artifact, instant, or sorcery and exile it.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     opp = getattr(gs, "_match_opp", None)
     if opp is None or not opp.zones.hand:
         return
@@ -2712,7 +2713,7 @@ def _north_wind_avatar_etb(gs, card):
     Wish effect — pull a sideboard card? We don't track sideboard
     cards at runtime; proxy as +1 card."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs.zones.draw(1)
     gs._log("  North Wind Avatar: 5/5 flying (wish proxied as +1 draw)")
 
@@ -2757,7 +2758,7 @@ def _nurturing_pixie_etb(gs, card):
     Bounces ANY non-Faerie nonland permanent (not just creatures).
     Priority: prefer cards with ETB triggers (highest CMC as proxy)."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     # Any non-Faerie nonland permanent — creatures, enchantments, artifacts
     candidates = [c for c in gs.zones.battlefield
                   if c is not card and not c.is_land()
@@ -2842,7 +2843,7 @@ def _ojer_axonil_etb(gs, card):
     ETB: trample body. The damage-floor static is checked in MonoR
     APL heuristics at burn-cast time."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs._log("  Ojer Axonil: 4/3 trample (damage floor static active)")
 
 
@@ -2921,7 +2922,7 @@ def _overlord_floodpits_etb(gs, card):
 
     ETB: draw 2 discard 1 (loot)."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs.zones.draw(2)
     if gs.zones.hand:
         # Discard highest-cmc land or worst card
@@ -2942,7 +2943,7 @@ def _overlord_mistmoors_etb(gs, card):
     for _ in range(2):
         tok = gs._make_token("Insect", "2", "1",
                               "Token Creature — Insect")
-        tok.tags.add(KWTag.FLYING)
+        tok.grant_keyword(KWTag.FLYING)
     gs._log("  Overlord of the Mistmoors: +2 flying Insect tokens")
 
 
@@ -2980,7 +2981,7 @@ def _pawpatch_recruit_etb(gs, card):
      or ability an opp controls, put a +1/+1 counter on target
      creature you control other than that creature.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs._log("  Pawpatch Recruit: 2/2 trample (offspring/target-trigger not wired)")
 
 
@@ -2997,7 +2998,7 @@ def _phantom_interference_spell(gs, card):
         from engine.keywords import KWTag
         tok = gs._make_token("Spirit", "2", "2",
                               "Token Creature — Spirit")
-        tok.tags.add(KWTag.FLYING)
+        tok.grant_keyword(KWTag.FLYING)
         gs._log("  Phantom Interference (+3 mode): +1 Spirit 2/2 flying")
 
 
@@ -3007,7 +3008,7 @@ def _preacher_of_the_schism_etb(gs, card):
      Attack triggers that make tokens / draw (requires opp with
      most life check). Not wired.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.DEATHTOUCH)
+    card.grant_keyword(KWTag.DEATHTOUCH)
     gs._log("  Preacher of the Schism: 3/3 deathtouch")
 
 
@@ -3078,9 +3079,9 @@ def _qarsi_revenant_etb(gs, card):
     via _try_qarsi_renew (sorcery-speed activation in main_phase).
     Picks largest creature without all 3 keywords as target."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.DEATHTOUCH)
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.DEATHTOUCH)
+    card.grant_keyword(KWTag.LIFELINK)
     gs._log("  Qarsi Revenant: 2/2 flying deathtouch lifelink")
 
 
@@ -3091,7 +3092,7 @@ def _quantum_riddler_etb(gs, card):
      As long as you have ≤1 card in hand, draws are draws+1.
      Warp {1}{U}.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs.zones.draw(1)
     gs._log("  Quantum Riddler ETB: 4/6 flying, draw 1")
 
@@ -3107,7 +3108,7 @@ def _ral_crackling_wit_etb(gs, card):
     ETB: +1 mode → Otter token."""
     from engine.keywords import KWTag
     tok = gs._make_token("Otter", "1", "1", "Token Creature — Otter")
-    tok.tags.add(KWTag.PROWESS)
+    tok.grant_keyword(KWTag.PROWESS)
     gs._log("  Ral, Crackling Wit +1: +1 Otter w/ prowess")
 
 
@@ -3204,7 +3205,7 @@ def _scrapshooter_etb(gs, card):
 
     Gift promised (opp draws a card). Destroy opp artifact/ench."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.REACH)
+    card.grant_keyword(KWTag.REACH)
     opp = getattr(gs, "_match_opp", None)
     if opp is None:
         return
@@ -3255,7 +3256,7 @@ def _sentinel_nameless_city_etb(gs, card):
     'Vigilance.
      Whenever this creature enters or attacks, create a Map token.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.VIGILANCE)
     # Map token: sac+tap for explore. Proxy as scry/draw. Here +1 card.
     gs.zones.draw(1)
     gs._log("  Sentinel of the Nameless City: 3/3 vigilance + Map token (draw 1)")
@@ -3301,7 +3302,7 @@ def _sheltered_by_ghosts_spell(gs, card):
     if my_cr:
         host = max(my_cr, key=lambda c: c.effective_power())
         host.counters = (host.counters or 0) + 1
-        host.tags.add(KWTag.LIFELINK)
+        host.grant_keyword(KWTag.LIFELINK)
 
 
 def _shiko_paragon_etb(gs, card):
@@ -3316,8 +3317,8 @@ def _shiko_paragon_etb(gs, card):
     a copy resolution."""
     from data.card import Tag
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.VIGILANCE)
     gy_spells = [c for c in gs.zones.graveyard
                  if (c.has(Tag.INSTANT) or c.has(Tag.SORCERY))
                  and getattr(c, 'cmc', 99) <= 3]
@@ -3442,8 +3443,8 @@ def _slickshot_show_off_etb(gs, card):
     (power-only boost, toughness unchanged, restored post-combat).
     Base body is 1/2 per Scryfall; the +2/+0 stacks per noncreature spell."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Slickshot Show-Off: 1/2 flying haste (+2/+0 per noncreature spell)")
 
 
@@ -3516,7 +3517,7 @@ def _spellbook_vendor_etb(gs, card):
      you do, create a Sorcerer Role token attached to target
      creature you control.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.VIGILANCE)
     gs._log("  Spellbook Vendor: 2/2 vigilance (Role trigger not wired)")
 
 
@@ -3526,7 +3527,7 @@ def _spider_manifestation_etb(gs, card):
      {T}: Add {R} or {G}.
      Whenever you cast a spell with MV 4+, untap this creature.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.REACH)
+    card.grant_keyword(KWTag.REACH)
     gs._log("  Spider Manifestation: 3/3 reach (mana-tap + untap-on-big-spell)")
 
 
@@ -3573,7 +3574,7 @@ def _spyglass_siren_etb(gs, card):
     ETBs just give the body. Closer to real-world Map activation
     pattern."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     if gs.turn >= 3:
         gs.zones.draw(1)
         gs._log("  Spyglass Siren: 1/1 flying + Map sac (+1 card)")
@@ -3642,8 +3643,8 @@ def _steamcore_scholar_etb(gs, card):
      creature card with flying.'"""
     from engine.keywords import KWTag
     from data.card import Tag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.VIGILANCE)
     gs.zones.draw(2)
     # Check if we have an instant/sorcery or flying creature to pitch
     has_pitch = any(
@@ -3680,7 +3681,7 @@ def _stormchasers_talent_etb(gs, card):
                  type_line="Token Creature — Otter", oracle_text="Prowess",
                  power="1", toughness="1", colors=["U", "R"])
     otter.tags.add(Tag.CREATURE)
-    otter.tags.add(KWTag.PROWESS)
+    otter.grant_keyword(KWTag.PROWESS)
     otter.turn_entered = gs.turn
     otter.summoning_sickness = True
     gs.zones.battlefield.append(otter)
@@ -3721,7 +3722,7 @@ def _summon_bahamut_etb(gs, card):
     ETB: 9-mana body, flying. The saga chapters tick via saga
     framework (would need SAGA_EFFECTS registration; skip for now)."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Summon: Bahamut: 9-mana saga dragon (chapters not wired)")
 
 
@@ -3736,7 +3737,7 @@ def _sunderflock_etb(gs, card):
     Cast → bounce all non-Elemental creatures (both sides)."""
     from data.card import Tag
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
 
     def _bounce_non_elementals(g):
         bounced = []
@@ -3787,8 +3788,8 @@ def _sunpearl_kirin_etb(gs, card):
      draw a card.'
     Priority: tokens first (free draw), then highest CMC creature (best re-ETB)."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
     candidates = [c for c in gs.zones.battlefield
                   if c is not card and not c.is_land()]
     if not candidates:
@@ -3836,7 +3837,7 @@ def _surrak_elusive_hunter_etb(gs, card):
      Whenever a creature you control or creature spell becomes the
      target of a spell/ability an opp controls, draw a card.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs._log("  Surrak, Elusive Hunter: 3/3 trample uncounterable")
 
 
@@ -3892,7 +3893,7 @@ def _tersa_lightshatter_etb(gs, card):
      Whenever Tersa attacks, if there are 7+ cards in GY, exile a
      card at random from your GY. You may play that card this turn.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.HASTE)
     # Loot 2
     from data.card import Tag
     discarded = 0
@@ -4076,7 +4077,7 @@ def _tokka_rahzar_etb(gs, card):
 
     Anti-cheat-cost punisher. Body only on ETB."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.MENACE)
+    card.grant_keyword(KWTag.MENACE)
     gs._log("  Tokka & Rahzar: 3/3 menace uncounterable")
 
 
@@ -4260,7 +4261,7 @@ def _ureni_etb(gs, card):
     from data.card import Tag
     from engine.keywords import KWTag
     from engine.match_state import safe_toughness
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     lands = sum(1 for c in gs.zones.battlefield if c.is_land())
     opp = getattr(gs, "_match_opp", None)
     if opp is None:
@@ -4296,7 +4297,7 @@ def _vaultborn_tyrant_etb(gs, card):
 
     ETB: trample body + self-trigger (+3 life, draw 1)."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs.life += 3
     gs.zones.draw(1)
     gs._log("  Vaultborn Tyrant ETB: trample, +3 life, +1 card")
@@ -4377,9 +4378,9 @@ def _wan_shi_tong_etb(gs, card):
 
     ETB: X = total mana - 2 (uu base). +X/+X and draw X/2."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.VIGILANCE)
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.FLASH)
     lands = sum(1 for c in gs.zones.battlefield if c.is_land())
     x = max(0, lands - 2)
     card.counters = (card.counters or 0) + x
@@ -4406,7 +4407,7 @@ def _wild_ride_spell(gs, card):
         return
     t = max(my_cr, key=lambda c: c.effective_power())
     t.counters = (t.counters or 0) + 2  # +3/+0 approx
-    t.tags.add(KWTag.HASTE)
+    t.grant_keyword(KWTag.HASTE, "eot")
     gs._log(f"  Wild Ride: +3/+0 haste on {t.name}")
 
 
@@ -4469,8 +4470,8 @@ def _zoraline_etb(gs, card):
 
     ETB: pay {W}{B} and 2 life to reanimate a CMC ≤ 3 permanent."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.VIGILANCE)
     from data.card import Tag
     # Pay 2 life + reanimate
     gy_small = [c for c in gs.zones.graveyard
@@ -4498,14 +4499,14 @@ def _zur_eternal_schemer_etb(gs, card):
 
     ETB: apply anthem to enchantment creatures on board."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     buffed = 0
     for c in gs.zones.battlefield:
         if c is card: continue
         if "Enchantment" in (c.type_line or "") and c.has(__import__(
                 "data.card", fromlist=["Tag"]).Tag.CREATURE):
-            c.tags.add(KWTag.DEATHTOUCH)
-            c.tags.add(KWTag.LIFELINK)
+            c.grant_keyword(KWTag.DEATHTOUCH)
+            c.grant_keyword(KWTag.LIFELINK)
             buffed += 1
     gs._log(f"  Zur, Eternal Schemer: enchantment-creature anthem on {buffed}")
 
@@ -4577,8 +4578,8 @@ def _aang_swift_savior_etb(gs, card):
     Airbend = temporary exile (opponent may recast for {2}). Proxy:
     remove from battlefield, tag as airbent so APL knows it can return."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
     from data.card import Tag
     from engine.match_state import safe_power
     opp = getattr(gs, "_match_opp", None)
@@ -4599,7 +4600,7 @@ def _aang_crossroads_etb(gs, card):
      from among them onto the battlefield. Rest to bottom random.'"""
     from data.card import Tag
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     top5 = gs.zones.library[:5]
     eligible = [c for c in top5
                 if c.has(Tag.CREATURE) and getattr(c, 'cmc', 99) <= 4]
@@ -4625,18 +4626,18 @@ def _abigale_etb(gs, card):
      abilities. Put a flying, first-strike, lifelink counter on
      that creature.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.FIRST_STRIKE)
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.FIRST_STRIKE)
+    card.grant_keyword(KWTag.LIFELINK)
     # Put counters on our best non-Abigale creature
     from data.card import Tag
     my_cr = [c for c in gs.zones.battlefield
              if not c.is_land() and c.has(Tag.CREATURE) and c is not card]
     if my_cr:
         target = max(my_cr, key=lambda c: c.effective_power())
-        target.tags.add(KWTag.FLYING)
-        target.tags.add(KWTag.FIRST_STRIKE)
-        target.tags.add(KWTag.LIFELINK)
+        target.grant_keyword(KWTag.FLYING)
+        target.grant_keyword(KWTag.FIRST_STRIKE)
+        target.grant_keyword(KWTag.LIFELINK)
         gs._log(f"  Abigale: {target.name} gets F/FS/LL counters")
 
 
@@ -4664,7 +4665,7 @@ def _absolute_virtue_etb(gs, card):
     'Uncounterable. Flying. You have protection from each of your
      opponents.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Absolute Virtue: 6/6 flying, you have protection (not modeled)")
 
 
@@ -4710,8 +4711,8 @@ def _aclazotz_etb(gs, card):
      Whenever opp discards a land, create a 1/1 Bat flying token.
      When Aclazotz dies, return to hand.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.LIFELINK)
     gs._log("  Aclazotz: 4/4 flying lifelink (attack triggers not wired)")
 
 
@@ -4888,7 +4889,7 @@ def _altanak_etb(gs, card):
      opp controls, draw a card.
      {1}{G}, Discard: Return target land card from GY to BF tapped.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs._log("  Altanak: 7/7 trample (target-draw not wired)")
 
 
@@ -5062,8 +5063,8 @@ def _appa_etb(gs, card):
     'Flash, Flying. When Appa enters, airbend any number of other
      target nonland permanents you control.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Appa: 4/4 flash flying (airbend friendlies not wired)")
 
 
@@ -5103,7 +5104,7 @@ def _arboreal_grazer_etb(gs, card):
 
     Ramp — put a land from hand onto BF."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.REACH)
+    card.grant_keyword(KWTag.REACH)
     lands = [c for c in gs.zones.hand if c.is_land()]
     if lands:
         lnd = lands[-1]  # extra copy
@@ -5151,7 +5152,7 @@ def _archon_of_cruelty_etb(gs, card):
     'ETB or attack: opp sacs a creature/PW, discards a card, loses
      3 life. You draw a card and gain 3 life.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     opp = getattr(gs, "_match_opp", None)
     if opp is None:
         gs._log("  Archon of Cruelty: 6/6 flying (no opp)")
@@ -5183,8 +5184,8 @@ def _arclight_phoenix_etb(gs, card):
      At combat, if you've cast 3+ instants/sorceries, return from
      GY to BF.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Arclight Phoenix: 3/2 flying haste (GY return not wired)")
 
 
@@ -5226,7 +5227,7 @@ def _armaggon_etb(gs, card):
     'Flash. When Armaggon enters, destroy up to three target
      creatures.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     from data.card import Tag
     from engine.match_state import safe_power
     opp = getattr(gs, "_match_opp", None)
@@ -5320,7 +5321,7 @@ def _astelli_reclaimer_etb(gs, card):
      with MV X or less from GY to BF, where X is mana paid.'"""
     from engine.keywords import KWTag
     from data.card import Tag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     x = 5
     eligible = [c for c in gs.zones.graveyard
                 if not c.is_land() and not c.has(Tag.CREATURE)
@@ -5414,7 +5415,7 @@ def _aurora_awakener_etb(gs, card):
 
     Proxy: +2 cards to hand for versatility."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs.zones.draw(2)
     gs._log("  Aurora Awakener: Vivid reveal → +2 cards (proxy)")
 
@@ -5475,8 +5476,8 @@ def _aven_interrupter_etb(gs, card):
     can't profitably do that, so it's a clean removal in practice. The
     +{2} tax flag still fires for any other GY/exile casts."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
     gs._aven_interrupter_tax = True
     opp = getattr(gs, "_match_opp", None)
     if opp is not None:
@@ -5501,8 +5502,8 @@ def _aven_mindcensor_etb(gs, card):
     """Aven Mindcensor — {2}{W} Flash 2/1 Bird Wizard.
     'Flash, Flying. Opp library searches limited to top 4.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Aven Mindcensor: 2/1 flash flying (tutor-limit replacement)")
 
 
@@ -5512,7 +5513,7 @@ def _azure_beastbinder_etb(gs, card):
      Can't be blocked by power 2+.
      Attack trigger: one permanent an opp controls loses abilities.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.VIGILANCE)
     gs._log("  Azure Beastbinder: 2/2 vigilance (unblock by big creatures)")
 
 
@@ -5552,7 +5553,7 @@ def _balmor_etb(gs, card):
      Whenever you cast an instant or sorcery, creatures you control
      get +1/+0 and trample EOT.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Balmor: 2/2 flying (spell-pump not wired)")
 
 
@@ -5561,8 +5562,8 @@ def _balustrade_wurm_etb(gs, card):
     'Uncounterable. Trample, haste.
      Delirium — {2}{G}{G}: Return from GY with a finality counter.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Balustrade Wurm: 5/5 trample haste uncounterable")
 
 
@@ -5582,8 +5583,8 @@ def _batterskull_etb(gs, card):
     from engine.keywords import KWTag
     tok = gs._make_token("Phyrexian Germ", "4", "4",
                           "Token Creature — Phyrexian Germ")
-    tok.tags.add(KWTag.VIGILANCE)
-    tok.tags.add(KWTag.LIFELINK)
+    tok.grant_keyword(KWTag.VIGILANCE)
+    tok.grant_keyword(KWTag.LIFELINK)
     gs._log("  Batterskull: +1 4/4 Germ w/ vigilance lifelink")
 
 
@@ -5752,8 +5753,8 @@ def _bitterbloom_bearer_etb(gs, card):
     'Flash, Flying. Upkeep: lose 1 life and create a 1/1 U/B
      Faerie flying token.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Bitterbloom Bearer: 2/2 flash flying (upkeep token not wired)")
 
 
@@ -5769,7 +5770,7 @@ def _blackbloom_rogue_etb(gs, card):
     """Blackbloom Rogue — {2}{B} 2/2 Human Rogue.
     'Menace. +3/+0 if opp has 8+ cards in GY.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.MENACE)
+    card.grant_keyword(KWTag.MENACE)
     opp = getattr(gs, "_match_opp", None)
     if opp is not None and len(opp.zones.graveyard) >= 8:
         card.counters = (card.counters or 0) + 3
@@ -5846,7 +5847,7 @@ def _bloodletter_etb(gs, card):
     'Flying. If opp would lose life during your turn, they lose
      twice that much instead.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._bloodletter_doubled = True
     gs._log("  Bloodletter: 4/4 flying (opp life loss doubled)")
 
@@ -5928,7 +5929,7 @@ def _bonny_pall_etb(gs, card):
      (P/T = lands you control).
      Whenever you attack, draw a card and ramp.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.REACH)
+    card.grant_keyword(KWTag.REACH)
     lands = sum(1 for c in gs.zones.battlefield if c.is_land())
     gs._make_token("Beau the Ox", str(lands), str(lands),
                     "Token Legendary Creature — Ox")
@@ -5941,7 +5942,7 @@ def _borborygmos_enraged_etb(gs, card):
      Combat damage trigger: reveal top 3, put lands in hand, rest
      in GY, discard a land to deal 3 to any target.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs._log("  Borborygmos: 7/6 trample (combat trigger not wired)")
 
 
@@ -5981,7 +5982,7 @@ def _boromir_warden_etb(gs, card):
     """Boromir, Warden of the Tower — {2}{W} 3/3 Legendary Soldier.
     'Vigilance. Counter spells with no mana spent. Sac: indestructible.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.VIGILANCE)
     gs._log("  Boromir: 3/3 vigilance (cascade hate not wired)")
 
 
@@ -5999,7 +6000,7 @@ def _boros_charm_spell(gs, card):
              if not c.is_land() and c.has(Tag.CREATURE)]
     if my_cr:
         t = max(my_cr, key=lambda c: c.effective_power())
-        t.tags.add(KWTag.DOUBLE_STRIKE)
+        t.grant_keyword(KWTag.DOUBLE_STRIKE, "eot")
         gs._log(f"  Boros Charm: double strike on {t.name}")
     else:
         # Mode 1: 4 face
@@ -6088,8 +6089,8 @@ def _brazen_borrower_etb(gs, card):
 
     Adventure side 'Petty Theft' (bounce) not wired separately."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Brazen Borrower: 3/1 flash flying")
 
 
@@ -6108,7 +6109,7 @@ def _break_out_spell(gs, card):
         gs.zones.battlefield.append(target)
         target.turn_entered = gs.turn
         target.summoning_sickness = False  # has haste
-        target.tags.add(KWTag.HASTE)
+        target.grant_keyword(KWTag.HASTE, "eot")
         gs._log(f"  Break Out: put {target.name} onto BF w/ haste")
     else:
         gs._log("  Break Out: no eligible creature in top 6")
@@ -6160,8 +6161,8 @@ def _brightglass_gearhulk_etb(gs, card):
      put into hand.'"""
     from data.card import Tag
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FIRST_STRIKE)
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.FIRST_STRIKE)
+    card.grant_keyword(KWTag.TRAMPLE)
     # Tutor 2 small permanents
     eligible = [c for c in gs.zones.library
                 if getattr(c, 'cmc', 99) <= 1
@@ -6369,7 +6370,7 @@ def _carnage_tyrant_etb(gs, card):
     """Carnage Tyrant — {4}{G}{G} 7/6 Dinosaur.
     'Uncounterable. Trample, hexproof.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs._log("  Carnage Tyrant: 7/6 trample hexproof uncounterable")
 
 
@@ -6378,7 +6379,7 @@ def _carnage_crimson_etb(gs, card):
     'Trample. ETB: reanimate CMC ≤ 3 creature (must attack).'"""
     from data.card import Tag
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     gy = [c for c in gs.zones.graveyard
           if c.has(Tag.CREATURE) and getattr(c, 'cmc', 99) <= 3]
     if gy:
@@ -6387,7 +6388,7 @@ def _carnage_crimson_etb(gs, card):
         gs.zones.battlefield.append(target)
         target.turn_entered = gs.turn
         target.summoning_sickness = False  # must attack
-        target.tags.add(KWTag.HASTE)
+        target.grant_keyword(KWTag.HASTE)
         gs._log(f"  Carnage: reanimate {target.name} (must attack)")
 
 
@@ -6428,7 +6429,7 @@ def _cathar_commando_etb(gs, card):
     """Cathar Commando — {1}{W} 3/2 Flash Human Soldier.
     '{1}, Sac: Destroy target art/ench.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     gs._log("  Cathar Commando: 3/2 flash (sac-destroy not auto)")
 
 
@@ -6450,7 +6451,7 @@ def _catharsis_etb(gs, card):
         if c is card: continue
         if c.has(Tag.CREATURE) and not c.is_land():
             c.counters = (c.counters or 0) + 1
-            c.tags.add(KWTag.HASTE)
+            c.grant_keyword(KWTag.HASTE, "eot")
     gs._log("  Catharsis: +2 Kithkin (W), +1/+0 haste anthem (R)")
 
 
@@ -6546,7 +6547,7 @@ def _chancellor_of_annex_etb(gs, card):
      Angel. 'Opening-hand reveal: counter first opp spell unless
      they pay {1}. Flying. Opp spell-cost +1.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Chancellor of the Annex: 5/6 flying (cost +1 static)")
 
 
@@ -6554,8 +6555,8 @@ def _chancellor_of_tangle_etb(gs, card):
     """Chancellor of the Tangle — {4}{G}{G}{G} 6/7 Flying Phyrexian
      Beast. 'Opening-hand reveal: +G turn 1. Vigilance, reach.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.VIGILANCE)
-    card.tags.add(KWTag.REACH)
+    card.grant_keyword(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.REACH)
     gs._log("  Chancellor of the Tangle: 6/7 vigilance reach")
 
 
@@ -6660,7 +6661,7 @@ def _cityscape_leveler_etb(gs, card):
      Cast + attack triggers: destroy up to one nonland permanent,
      opp gets a tapped Powerstone token.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
     from data.card import Tag
@@ -6698,7 +6699,7 @@ def _clarion_conqueror_etb(gs, card):
     'Flying. Activated abilities of arts/creatures/PWs can't be
      activated.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Clarion Conqueror: 2/3 flying (lockdown static)")
 
 
@@ -6807,7 +6808,7 @@ def _colossal_skyturtle_etb(gs, card):
      Channel {2}{G} — return GY card to hand.
      Channel {1}{U} — bounce opp creature.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Colossal Skyturtle: 7/7 flying ward (channels not auto)")
 
 
@@ -6883,7 +6884,7 @@ def _containment_priest_etb(gs, card):
     'If a nontoken creature would enter and it wasn't cast, exile
      it instead.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     gs._containment_priest_active = True
     gs._log("  Containment Priest: 2/2 flash (reanimator hate static)")
 
@@ -6934,7 +6935,7 @@ def _corpses_of_the_lost_etb(gs, card):
     from engine.keywords import KWTag
     tok = gs._make_token("Skeleton Pirate", "2", "2",
                           "Token Creature — Skeleton Pirate")
-    tok.tags.add(KWTag.HASTE)
+    tok.grant_keyword(KWTag.HASTE)
     gs._log("  Corpses of the Lost: +1 2/2 Skeleton Pirate")
 
 
@@ -7113,7 +7114,7 @@ def _cultivator_colossus_etb(gs, card):
      ETB: may put a land from hand onto BF; if you do, reveal top,
      loop until you don't.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     lands = sum(1 for c in gs.zones.battlefield if c.is_land())
     card.counters = (card.counters or 0) + lands - 1
     # Put a land from hand onto BF
@@ -7131,7 +7132,7 @@ def _curator_of_mysteries_etb(gs, card):
     """Curator of Mysteries — {2}{U}{U} 4/4 Sphinx.
     'Flying. Cycle/discard trigger: scry 1. Cycling {U}.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Curator of Mysteries: 4/4 flying")
 
 
@@ -7185,7 +7186,7 @@ def _dalkovan_packbeasts_etb(gs, card):
     """Dalkovan Packbeasts — {2}{W} 2/4 Ox.
     'Vigilance. Mobilize 3.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.VIGILANCE)
     gs._log("  Dalkovan Packbeasts: 2/4 vigilance mobilize 3")
 
 
@@ -7445,7 +7446,7 @@ def _demon_wall_etb(gs, card):
     """Demon Wall — {1}{B} Artifact Creature Demon Wall.
     'Defender. Menace. Attacks if it has a counter.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.MENACE)
+    card.grant_keyword(KWTag.MENACE)
     gs._log("  Demon Wall: 3/4 defender menace")
 
 
@@ -7490,8 +7491,8 @@ def _detectives_phoenix_etb(gs, card):
     'Bestow—{R}, collect evidence 6. Flying, haste.
      Enchanted creature gets +3/+3 and flying/haste.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Detective's Phoenix: 3/3 flying haste")
 
 
@@ -7523,7 +7524,7 @@ def _diamond_weapon_etb(gs, card):
     'Costs {1} less per permanent card in GY.
      Reach. Immune — prevent combat damage to it.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.REACH)
+    card.grant_keyword(KWTag.REACH)
     gs._log("  Diamond Weapon: reach (immune to combat dmg)")
 
 
@@ -7540,8 +7541,8 @@ def _disciple_of_freyalise_etb(gs, card):
         return
     # Sac the one with highest power (not biggest body — best value)
     victim = min(my_cr, key=lambda c: safe_power(c))
+    x = safe_power(victim)  # its power as it last existed on the battlefield
     leave_battlefield(gs, victim)
-    x = safe_power(victim)
     gs.life += x
     gs.zones.draw(x)
     gs._log(f"  Disciple of Freyalise: sac {victim.name} (P={x}), +{x} life/cards")
@@ -7602,7 +7603,7 @@ def _disruptive_stormbrood_etb(gs, card):
     """Disruptive Stormbrood — {4}{G} 4/4 Dragon.
     'Flying. When enters, destroy up to one art or enchant.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
     targets = [c for c in opp.zones.battlefield
@@ -7698,8 +7699,8 @@ def _doorkeeper_thrull_etb(gs, card):
     """Doorkeeper Thrull — {1}{W} Flash 2/2 Thrull.
     'Flash. Flying. Arts and creatures entering don't trigger.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
     gs._torpor_orb_active = True
     gs._log("  Doorkeeper Thrull: 2/2 flash flying (torpor static)")
 
@@ -7726,7 +7727,7 @@ def _dragonfly_swarm_etb(gs, card):
     """Dragonfly Swarm — {1}{U}{R} Dragon Insect.
     'Flying, ward {1}. P = # cards in your hand.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     p = len(gs.zones.hand)
     card.power = str(p)
     gs._log(f"  Dragonfly Swarm: {p}/? flying ward")
@@ -7738,7 +7739,7 @@ def _dragonhawk_etb(gs, card):
      ETB or attack: exile top X cards, where X = # creatures with
      power 4+. May play them this turn.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     from data.card import Tag
     from engine.match_state import safe_power
     x = sum(1 for c in gs.zones.battlefield
@@ -7754,8 +7755,8 @@ def _drake_hatcher_etb(gs, card):
     """Drake Hatcher — {1}{U} 2/1 Human Wizard.
     'Vigilance, prowess. Combat-damage trigger: create incubator.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.VIGILANCE)
-    card.tags.add(KWTag.PROWESS)
+    card.grant_keyword(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.PROWESS)
     gs._log("  Drake Hatcher: 2/1 vigilance prowess")
 
 
@@ -7778,7 +7779,7 @@ def _dreadmaws_ire_spell(gs, card):
     if not my_cr: return
     t = max(my_cr, key=lambda c: c.effective_power())
     t.counters = (t.counters or 0) + 2
-    t.tags.add(KWTag.TRAMPLE)
+    t.grant_keyword(KWTag.TRAMPLE, "eot")
     gs._log(f"  Dreadmaw's Ire: +2/+2 trample on {t.name}")
 
 
@@ -7794,7 +7795,7 @@ def _dream_beavers_etb(gs, card):
     because Map's eventual explore activation is stronger than
     a one-time scry 1."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs.life += 1
     opp = getattr(gs, "_match_opp", None)
     if opp is not None:
@@ -7836,7 +7837,7 @@ def _dress_down_etb(gs, card):
     'Flash. ETB: draw a card. Creatures lose all abilities. End
      step: sacrifice.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     gs.zones.draw(1)
     # Strip all creature abilities this turn (EOT)
     from data.card import Tag
@@ -7937,7 +7938,7 @@ def _earth_kings_lieutenant_etb(gs, card):
     'Trample. ETB: +1/+1 counter on each other Ally.
      Another Ally enters: +1/+1 on this.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     for c in gs.zones.battlefield:
         if c is card: continue
         if "Ally" in (c.type_line or ""):
@@ -8001,7 +8002,7 @@ def _earth_kingdom_protectors_etb(gs, card):
     """Earth Kingdom Protectors — {W} 1/1 Human Soldier Ally.
     'Vigilance. Sac: another Ally gains indestructible EOT.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.VIGILANCE)
     gs._log("  Earth Kingdom Protectors: 1/1 vigilance")
 
 
@@ -8081,8 +8082,8 @@ def _eirdu_etb(gs, card):
     """Eirdu, Carrier of Dawn — {3}{W}{W} 4/4 Legendary Elemental God.
     'Flying, lifelink. Creature spells have convoke.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.LIFELINK)
     gs._log("  Eirdu: 4/4 flying lifelink (convoke static)")
 
 
@@ -8091,9 +8092,9 @@ def _elder_gargaroth_etb(gs, card):
     'Vigilance, reach, trample.
      Attacks or blocks: create 3/3 Beast OR gain 3 life OR draw.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.VIGILANCE)
-    card.tags.add(KWTag.REACH)
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.REACH)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs._log("  Elder Gargaroth: 6/6 VRT (combat trigger not wired)")
 
 
@@ -8102,7 +8103,7 @@ def _eldrazi_linebreaker_etb(gs, card):
     'Devoid. Trample. Combat trigger: haste + X/+0 where X = colorless
      creatures.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs._log("  Eldrazi Linebreaker: 3/2 trample devoid")
 
 
@@ -8136,7 +8137,7 @@ def _elegy_acolyte_etb(gs, card):
     'Lifelink. Combat damage = draw + -1 life. Void — end step
      if nonland perm left this turn, create Zombie.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.LIFELINK)
     gs._log("  Elegy Acolyte: 3/3 lifelink")
 
 
@@ -8145,7 +8146,7 @@ def _elesh_norn_grand_cenobite_etb(gs, card):
     'Vigilance. Other creatures +2/+2. Opp creatures -2/-2.'"""
     from engine.keywords import KWTag
     from data.card import Tag
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.VIGILANCE)
     # Anthem friendlies
     for c in gs.zones.battlefield:
         if c is card: continue
@@ -8171,7 +8172,7 @@ def _elesh_norn_mother_etb(gs, card):
      Your ETB triggers trigger twice.
      Opp permanents entering don't trigger.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.VIGILANCE)
     gs._elesh_norn_mother_active = True
     gs._log("  Elesh Norn, Mother of Machines: 4/7 (ETB doubler / opp trigger suppress)")
 
@@ -8242,7 +8243,7 @@ def _emrakul_aeons_torn_etb(gs, card):
      Flying, protection from colored spells, annihilator 6.
      Graveyard trigger: shuffle back.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     # Emrakul's huge ETB: annihilator 6 proxy — opp sacs 6 creatures
     opp = getattr(gs, "_match_opp", None)
     if opp is not None:
@@ -8260,8 +8261,8 @@ def _emrakul_promised_etb(gs, card):
      Cast trigger: control opp during their next turn.
      Flying, trample, protection from instants.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs._log("  Emrakul, the Promised End: 13/13 flying trample (mind control)")
 
 
@@ -8334,8 +8335,8 @@ def _endurance_etb(gs, card):
      ETB: target player returns GY to library bottom.
      Evoke—exile a green card.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.REACH)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.REACH)
     opp = getattr(gs, "_match_opp", None)
     if opp is not None:
         # Shuffle opp GY into lib bottom
@@ -8363,7 +8364,7 @@ def _enigma_drake_etb(gs, card):
     'Flying. Power = # instants+sorceries in GY.'"""
     from data.card import Tag
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     p = sum(1 for c in gs.zones.graveyard
             if c.has(Tag.INSTANT) or c.has(Tag.SORCERY))
     card.power = str(p)
@@ -8412,7 +8413,7 @@ def _erayo_etb(gs, card):
     """Erayo, Soratami Ascendant — {1}{U} Flying Legendary Moonfolk.
     'Flying. 4th spell each turn → flip Erayo.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Erayo: 1/1 flying")
 
 
@@ -8622,7 +8623,7 @@ def _extraction_specialist_etb(gs, card):
      attack or block).'"""
     from data.card import Tag
     from engine.keywords import KWTag
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.LIFELINK)
     gy = [c for c in gs.zones.graveyard
           if c.has(Tag.CREATURE) and getattr(c, 'cmc', 99) <= 2]
     if gy:
@@ -8692,7 +8693,7 @@ def _faerie_dreamthief_etb(gs, card):
     'Flying. ETB: surveil 1.
      {2}{B}, Exile from GY: draw a card.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     # Surveil 1: mill 1 (approx as scry-to-GY)
     if gs.zones.library:
         top = gs.zones.library.pop(0)
@@ -8704,7 +8705,7 @@ def _faerie_macabre_etb(gs, card):
     """Faerie Macabre — {1}{B}{B} 2/2 Faerie Rogue.
     'Flying. Discard: exile up to 2 GY cards.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Faerie Macabre: 2/2 flying (discard GY-exile)")
 
 
@@ -8771,7 +8772,7 @@ def _fangkeepers_familiar_etb(gs, card):
 
     Pick life+surveil by default."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     gs.life += 3
     # Surveil 3 (proxy: mill 2, draw 1)
     for _ in range(2):
@@ -8821,7 +8822,7 @@ def _fecund_greenshell_etb(gs, card):
     'Reach. 10+ lands: creatures +2/+2.
      Toughness>power creature ETB: +1/+1 counter on Greenshell.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.REACH)
+    card.grant_keyword(KWTag.REACH)
     gs._log("  Fecund Greenshell: 4/7 reach")
 
 
@@ -9021,8 +9022,8 @@ def _flamewake_phoenix_etb(gs, card):
     'Flying, haste. Must attack. Ferocious — combat trigger: pay
      {R} to return from GY.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Flamewake Phoenix: 2/2 flying haste (must attack)")
 
 
@@ -9068,7 +9069,7 @@ def _fleeting_effigy_etb(gs, card):
     """Fleeting Effigy — {R} 2/1 Elemental.
     'Haste. EOT: return to hand. {2}{R}: +2/+0 EOT.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Fleeting Effigy: 2/1 haste (returns EOT)")
 
 
@@ -9077,7 +9078,7 @@ def _flickerwisp_etb(gs, card):
     'Flying. ETB: exile another target permanent, return at
      beginning of next end step.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     # Exile opp's best permanent (proxy for temporary removal)
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
@@ -9096,7 +9097,7 @@ def _flitterwing_nuisance_etb(gs, card):
     'Flying. Enters with -1/-1 counter.
      {2}{U}, remove a counter: Combat-damage trigger draws card.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Flitterwing Nuisance: 0/0 flying (enters with -1/-1)")
 
 
@@ -9279,8 +9280,8 @@ def _frenzied_baloth_etb(gs, card):
     'Uncounterable. Trample, haste. Creatures can't be countered.
      Combat damage can't be prevented.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Frenzied Baloth: 2/2 trample haste uncounterable")
 
 
@@ -9382,9 +9383,10 @@ def _galvanic_discharge_spell(gs, card):
                 and can_be_targeted_by(c, source=None, controller_is_opp=True)]
     if killable:
         t = max(killable, key=lambda c: safe_power(c))
-        gs.energy -= safe_toughness(t)
+        paid = safe_toughness(t)
+        gs.energy -= paid
         leave_battlefield(opp, t)
-        gs._log(f"    Galvanic Discharge: pay {safe_toughness(t)} energy, kills {t.name}")
+        gs._log(f"    Galvanic Discharge: pay {paid} energy, kills {t.name}")
     else:
         gs._log("    Galvanic Discharge: +3 energy, nothing worth paying for")
 
@@ -9417,7 +9419,7 @@ def _generous_ent_etb(gs, card):
     'Reach. ETB: create a Food token.
      Forestcycling {1}.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.REACH)
+    card.grant_keyword(KWTag.REACH)
     gs.life += 3  # Food proxy
     gs._log("  Generous Ent: 5/7 reach + Food (+3 life proxy)")
 
@@ -9466,7 +9468,7 @@ def _ghalta_etb(gs, card):
     'Trample. ETB: put any number of creatures from hand onto BF.'"""
     from data.card import Tag
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     creatures = [c for c in list(gs.zones.hand) if c.has(Tag.CREATURE)]
     for c in creatures:
         gs.zones.hand.remove(c)
@@ -9486,7 +9488,7 @@ def _gilded_goose_etb(gs, card):
     """Gilded Goose — {G} 0/2 Flying Bird.
     'Flying. ETB: Food token. {1}{G},T: Food. T,sac Food: any mana.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs.life += 3  # Food proxy
     gs._log("  Gilded Goose: 0/2 flying + Food (+3 life proxy)")
 
@@ -9497,8 +9499,8 @@ def _glamer_gifter_etb(gs, card):
 
     Pump our biggest to 4/4."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
     from data.card import Tag
     my_cr = [c for c in gs.zones.battlefield
              if not c.is_land() and c.has(Tag.CREATURE)
@@ -9539,8 +9541,8 @@ def _glen_elendra_guardian_etb(gs, card):
     'Flash. Flying. Enters with -1/-1. Remove counter: counter
      noncreature spell, its controller draws.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Glen Elendra Guardian: 1/1 flash flying (-1/-1 counter)")
 
 
@@ -9644,7 +9646,7 @@ def _goblin_guide_etb(gs, card):
     """Goblin Guide — {R} 2/2 Goblin Scout.
     'Haste. Attack trigger: defending player reveals top; land → hand.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Goblin Guide: 2/2 haste")
 
 
@@ -9726,7 +9728,7 @@ def _goryos_vengeance_spell(gs, card):
     target.turn_entered = gs.turn
     target.summoning_sickness = False
     from engine.keywords import KWTag
-    target.tags.add(KWTag.HASTE)
+    target.grant_keyword(KWTag.HASTE, "goryo")   # ends when it leaves (#191)
     from engine.card_effects import on_etb
     on_etb(gs, target)
     gs._log(f"  Goryo's Vengeance: reanimate {target.name} (exile EOT)")
@@ -9833,8 +9835,8 @@ def _griselbrand_etb(gs, card):
     """Griselbrand — {4}{B}{B}{B}{B} 7/7 Legendary Demon.
     'Flying, lifelink. Pay 7 life: draw 7.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.LIFELINK)
     # ETB activation: pay 7 life, draw 7
     if gs.life > 10:
         gs.life -= 7
@@ -9905,7 +9907,7 @@ def _halo_forager_etb(gs, card):
     'Flying. ETB: pay {X}. Cast target I/S card CMC X from a GY
      without paying. Exile it if it would go to GY.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     # X = 3 proxy: cast an I/S from our GY
     from data.card import Tag
     eligible = [c for c in gs.zones.graveyard
@@ -10048,8 +10050,8 @@ def _herald_of_eternal_dawn_etb(gs, card):
     """Herald of Eternal Dawn — {4}{W}{W}{W} 5/5 Flash Angel.
     'Flash. Flying. You can't lose, opps can't win.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
     gs._cant_lose_self = True
     gs._log("  Herald of Eternal Dawn: 5/5 flash flying (can't lose)")
 
@@ -10121,8 +10123,8 @@ def _hobgoblin_etb(gs, card):
     """Hobgoblin, Mantled Marauder — {1}{R} 2/2 Legendary.
     'Flying, haste. Discard trigger: +2/+0 EOT.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Hobgoblin: 2/2 flying haste")
 
 
@@ -10145,7 +10147,7 @@ def _hooting_mandrills_etb(gs, card):
     """Hooting Mandrills — {5}{G} 4/4 Ape.
     'Delve. Trample.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs._log("  Hooting Mandrills: 4/4 trample (delve cost)")
 
 
@@ -10154,7 +10156,7 @@ def _hope_of_ghirapur_etb(gs, card):
     'Flying. Sac after combat damage: player can't cast noncreature
      spells next turn.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Hope of Ghirapur: 1/1 flying artifact")
 
 
@@ -10167,7 +10169,7 @@ def _howlsquad_heavy_etb(gs, card):
     for c in gs.zones.battlefield:
         if c is card: continue
         if "Goblin" in (c.type_line or ""):
-            c.tags.add(KWTag.HASTE)
+            c.grant_keyword(KWTag.HASTE)
     gs._log("  Howlsquad Heavy: 3/3 (Goblin haste anthem)")
 
 
@@ -10220,8 +10222,8 @@ def _hushbringer_etb(gs, card):
     """Hushbringer — {1}{W} 1/2 Flying Faerie.
     'Flying, lifelink. Creatures entering or dying don't trigger.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.LIFELINK)
     gs._torpor_orb_active = True
     gs._log("  Hushbringer: 1/2 flying lifelink (torpor static)")
 
@@ -10237,7 +10239,7 @@ def _hydroelectric_specimen_etb(gs, card):
     """Hydroelectric Specimen — {2}{U} 3/3 Flash Weird.
     'Flash. ETB: may redirect target single-target I/S to this.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     gs._log("  Hydroelectric Specimen: 3/3 flash (redirect not wired)")
 
 
@@ -10246,8 +10248,8 @@ def _ice_fang_coatl_etb(gs, card):
     'Flash, flying. ETB: draw a card.
      Deathtouch if 3+ other snow.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
     gs.zones.draw(1)
     gs._log("  Ice-Fang Coatl: 1/1 flash flying, draw 1")
 
@@ -10264,7 +10266,7 @@ def _ilharg_etb(gs, card):
     'Trample. Attack: put creature from hand onto BF tapped+attacking.
      Return EOT.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs._log("  Ilharg: 6/6 trample (attack-cheat not wired)")
 
 
@@ -10312,8 +10314,8 @@ def _impolite_entrance_spell(gs, card):
              if not c.is_land() and c.has(Tag.CREATURE)]
     if my_cr:
         t = max(my_cr, key=lambda c: c.effective_power())
-        t.tags.add(KWTag.TRAMPLE)
-        t.tags.add(KWTag.HASTE)
+        t.grant_keyword(KWTag.TRAMPLE, "eot")
+        t.grant_keyword(KWTag.HASTE, "eot")
     gs.zones.draw(1)
     gs._log("  Impolite Entrance: trample+haste + draw 1")
 
@@ -10483,7 +10485,7 @@ def _invasion_reinforcements_etb(gs, card):
     """Invasion Reinforcements — {1}{W} Flash 2/2.
     'Flash. ETB: create a 1/1 white Ally token.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     gs._make_token("Ally", "1", "1", "Token Creature — Ally")
     gs._log("  Invasion Reinforcements: 2/2 flash + 1 Ally token")
 
@@ -10497,7 +10499,7 @@ def _iona_etb(gs, card):
     """Iona, Shield of Emeria — {6}{W}{W}{W} 7/7 Legendary Angel.
     'Flying. Choose a color. Opps can't cast that color.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._iona_color_lock = True
     gs._log("  Iona: 7/7 flying (color lock)")
 
@@ -10638,7 +10640,7 @@ def _kaheera_etb(gs, card):
         if c is card: continue
         if c.has(Tag.CREATURE) and any(t in (c.type_line or "") for t in TYPES):
             c.counters = (c.counters or 0) + 1
-            c.tags.add(KWTag.VIGILANCE)
+            c.grant_keyword(KWTag.VIGILANCE)
     gs._log("  Kaheera: tribal anthem")
 
 
@@ -10775,8 +10777,8 @@ def _ketramose_etb(gs, card):
      Can't attack/block unless 7+ cards in exile.
      Card exiled from GY: draw + each opp loses 1 life.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.MENACE)
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.MENACE)
+    card.grant_keyword(KWTag.LIFELINK)
     gs._log("  Ketramose: 3/5 menace lifelink indestructible")
 
 
@@ -10803,7 +10805,7 @@ def _kitesail_larcenist_etb(gs, card):
     'Flying, ward {1}. ETB: steal control of one art/creature per
      player for as long as this remains.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     from data.card import Tag
     from engine.match_state import safe_power
     opp = getattr(gs, "_match_opp", None)
@@ -10825,8 +10827,8 @@ def _kitsa_etb(gs, card):
     'Vigilance. Prowess.
      {T}: loot 1. {2}{T}: copy target I/S.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.VIGILANCE)
-    card.tags.add(KWTag.PROWESS)
+    card.grant_keyword(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.PROWESS)
     gs._log("  Kitsa: 1/3 vigilance prowess")
 
 
@@ -10934,7 +10936,7 @@ def _kraul_harpooner_etb(gs, card):
      where X = creatures in your GY. Fight.'"""
     from engine.keywords import KWTag
     from data.card import Tag
-    card.tags.add(KWTag.REACH)
+    card.grant_keyword(KWTag.REACH)
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
     creatures_in_gy = sum(1 for c in gs.zones.graveyard if c.has(Tag.CREATURE))
@@ -10977,7 +10979,7 @@ def _laelia_etb(gs, card):
     'Haste. Attack: exile top, may play this turn.
      Exile-from-lib trigger: +1/+1 counter.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Laelia: 3/2 haste")
 
 
@@ -11066,7 +11068,7 @@ def _legion_leadership_spell(gs, card):
     if not my_cr: return
     t = max(my_cr, key=lambda c: c.effective_power())
     t.counters = (t.counters or 0) + t.effective_power()
-    t.tags.add(KWTag.FIRST_STRIKE)
+    t.grant_keyword(KWTag.FIRST_STRIKE, "eot")
     gs._log(f"  Legion Leadership: double {t.name}'s power + FS")
 
 
@@ -11095,7 +11097,7 @@ def _leonardo_big_brother_etb(gs, card):
      creatures you control.'"""
     from engine.keywords import KWTag
     from data.card import Tag
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.VIGILANCE)
     gs._log("  Leonardo, Big Brother: 3/3 vigilance")
 
 
@@ -11104,7 +11106,7 @@ def _leonardo_cutting_edge_etb(gs, card):
     'Sneak {W}.
      First strike. Attack: untap target attacking creature.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FIRST_STRIKE)
+    card.grant_keyword(KWTag.FIRST_STRIKE)
     gs._log("  Leonardo, Cutting Edge: 2/3 first strike")
 
 
@@ -11194,7 +11196,7 @@ def _lightstall_inquisitor_etb(gs, card):
      ETB: each opp exiles a card from hand (may play while exiled;
      spell costs more).'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.VIGILANCE)
     opp = getattr(gs, "_match_opp", None)
     if opp is not None and opp.zones.hand:
         v = max(opp.zones.hand, key=lambda c: getattr(c, 'cmc', 0))
@@ -11379,7 +11381,7 @@ def _lost_in_the_maze_etb(gs, card):
     'ETB: tap X target creatures. Put stun counter on those you
      don't control.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     from data.card import Tag
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
@@ -11435,8 +11437,8 @@ def _lumra_etb(gs, card):
     'Vigilance, reach. P/T = # lands.
      ETB: mill 4, return all land cards from GY to BF.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.VIGILANCE)
-    card.tags.add(KWTag.REACH)
+    card.grant_keyword(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.REACH)
     # Mill 4
     for _ in range(4):
         if gs.zones.library:
@@ -11500,7 +11502,7 @@ def _magmatic_hellkite_etb(gs, card):
     """Magmatic Hellkite — {2}{R}{R} 4/3 Dragon.
     'Flying. ETB: destroy target nonbasic opp land.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
     nonbasics = [c for c in opp.zones.battlefield
@@ -11529,7 +11531,7 @@ def _mai_scornful_striker_etb(gs, card):
     """Mai, Scornful Striker — {1}{B} 2/1 Legendary Human Ally.
     'First strike. Noncreature cast trigger: -2 life to caster.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FIRST_STRIKE)
+    card.grant_keyword(KWTag.FIRST_STRIKE)
     gs._log("  Mai: 2/1 first strike (noncreature lifeloss)")
 
 
@@ -11538,8 +11540,8 @@ def _malcolm_etb(gs, card):
     'Flash. Flying. Combat damage: chorus counter + loot. 4+ chorus:
      bounce nonland perm.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Malcolm: 1/3 flash flying (chorus loot)")
 
 
@@ -11618,7 +11620,7 @@ def _marang_river_regent_etb(gs, card):
     from engine.keywords import KWTag
     from data.card import Tag
     from engine.match_state import safe_power
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
     pool = [c for c in opp.zones.battlefield if not c.is_land()]
@@ -11691,7 +11693,7 @@ def _masked_meower_etb(gs, card):
     """Masked Meower — {R} 2/1 Spider Cat Hero.
     'Haste. Discard+sac: draw a card.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Masked Meower: 2/1 haste")
 
 
@@ -11778,7 +11780,7 @@ def _merfolk_trickster_etb(gs, card):
     """Merfolk Trickster — {U}{U} 2/2 Flash Merfolk Wizard.
     'Flash. ETB: tap target opp creature, lose abilities EOT.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     from data.card import Tag
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
@@ -11972,7 +11974,7 @@ def _mischievous_sneakling_etb(gs, card):
     """Mischievous Sneakling — {1}{U/B} 2/2 Flash Shapeshifter.
     'Changeling. Flash.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     gs._log("  Mischievous Sneakling: 2/2 flash")
 
 
@@ -12034,7 +12036,7 @@ def _momo_friendly_flier_etb(gs, card):
     'Flying. First non-Lemur flying spell costs {1} less.
      Flying creature ETB: scry 1.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Momo: 1/1 flying (flyer-cost reduction)")
 
 
@@ -12042,8 +12044,8 @@ def _monastery_swiftspear_etb(gs, card):
     """Monastery Swiftspear — {R} 1/2 Human Monk.
     'Haste. Prowess.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.HASTE)
-    card.tags.add(KWTag.PROWESS)
+    card.grant_keyword(KWTag.HASTE)
+    card.grant_keyword(KWTag.PROWESS)
     gs._log("  Monastery Swiftspear: 1/2 haste prowess")
 
 
@@ -12098,7 +12100,7 @@ def _morlun_etb(gs, card):
     """Morlun, Devourer of Spiders — {X}{B}{B} Legendary Vampire.
     'Lifelink. Enters with X counters. ETB: deals X damage to opp.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.LIFELINK)
     x = 3
     card.counters = (card.counters or 0) + x
     opp = getattr(gs, "_match_opp", None)
@@ -12113,7 +12115,7 @@ def _mosswood_dreadknight_etb(gs, card):
     """Mosswood Dreadknight — {1}{G} 3/2 Human Knight.
     'Trample. Dies: may cast from GY as Adventure.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs._log("  Mosswood Dreadknight: 3/2 trample")
 
 
@@ -12200,7 +12202,7 @@ def _murktide_regent_etb(gs, card):
      Enters with +1/+1 counters = # I/S in exile.'"""
     from data.card import Tag
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     counters = sum(1 for c in gs.zones.exile
                     if c.has(Tag.INSTANT) or c.has(Tag.SORCERY))
     card.counters = (card.counters or 0) + counters
@@ -12212,7 +12214,7 @@ def _mutagen_man_etb(gs, card):
     'Trample. Artifact token activations cost {1} less.
      ETB: create X Mutagen tokens.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     x = 3
     card.counters = (card.counters or 0) + x
     for _ in range(x):
@@ -12463,7 +12465,7 @@ def _nulldrifter_etb(gs, card):
      Flying. Annihilator 1.
      Evoke {2}{U}.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs.zones.draw(2)
     # Annihilator 1
     opp = getattr(gs, "_match_opp", None)
@@ -12515,7 +12517,7 @@ def _obsidian_charmaw_etb(gs, card):
     'Cost reduction per opp {C}-producing land.
      Flying. ETB: destroy target opp nonbasic land.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
     nonbasics = [c for c in opp.zones.battlefield
@@ -12531,8 +12533,8 @@ def _ocelot_pride_etb(gs, card):
     'First strike, lifelink. Ascend.
      End step with city's blessing: create 1/1 Cat token.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FIRST_STRIKE)
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.FIRST_STRIKE)
+    card.grant_keyword(KWTag.LIFELINK)
     gs._log("  Ocelot Pride: 1/1 FS lifelink")
 
 
@@ -12541,7 +12543,7 @@ def _oildeep_gearhulk_etb(gs, card):
     'Lifelink, ward 1.
      ETB: opp reveals hand. Pick a card; opp discards then draws.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.LIFELINK)
     opp = getattr(gs, "_match_opp", None)
     if opp is not None and opp.zones.hand:
         v = max(opp.zones.hand, key=lambda c: getattr(c, 'cmc', 0))
@@ -12556,7 +12558,7 @@ def _oliphaunt_etb(gs, card):
     'Trample. Attack: +2/+0 + trample to another creature.
      Mountaincycling {1}.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     gs._log("  Oliphaunt: 5/5 trample")
 
 
@@ -12598,7 +12600,7 @@ def _orcish_bowmasters_etb(gs, card):
     'Flash. ETB: 1 dmg to any target.
      Opp extra draw trigger: 1 dmg.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     _damage_any_helper(gs, 1)
     gs._log("  Orcish Bowmasters: 1/1 flash + 1 ping")
 
@@ -12695,7 +12697,7 @@ def _overprotect_spell(gs, card):
     if not my_cr: return
     t = max(my_cr, key=lambda c: c.effective_power())
     t.counters = (t.counters or 0) + 3
-    t.tags.add(KWTag.TRAMPLE)
+    t.grant_keyword(KWTag.TRAMPLE, "eot")
     gs._log(f"  Overprotect: +3/+3 trample on {t.name}")
 
 
@@ -12854,7 +12856,7 @@ def _phelia_etb(gs, card):
     """Phelia, Exuberant Shepherd — {1}{W} 2/2 Flash Legendary Dog.
     'Flash. Attack: exile target nonland, return EOT.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     gs._log("  Phelia: 2/2 flash")
 
 
@@ -12873,7 +12875,7 @@ def _phoenix_fleet_airship_etb(gs, card):
      End step: if sacrificed permanent this turn, create copy.
      8+ cards exile: creature.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Phoenix Fleet Airship: vehicle")
 
 
@@ -12919,7 +12921,7 @@ def _phyrexian_crusader_etb(gs, card):
     """Phyrexian Crusader — {1}{B}{B} 2/2 Phyrexian Zombie Knight.
     'First strike, protection from R/W. Infect.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FIRST_STRIKE)
+    card.grant_keyword(KWTag.FIRST_STRIKE)
     gs._log("  Phyrexian Crusader: 2/2 FS pro-RW infect")
 
 
@@ -12964,8 +12966,8 @@ def _picklock_prankster_etb(gs, card):
     """Picklock Prankster — {1}{U} 2/2 Flying Faerie Rogue.
     'Flying, vigilance.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.VIGILANCE)
     gs._log("  Picklock Prankster: 2/2 flying vigilance")
 
 
@@ -13026,7 +13028,7 @@ def _pinnacle_monk_etb(gs, card):
     'Prowess. ETB: return target I/S from GY to hand.'"""
     from data.card import Tag
     from engine.keywords import KWTag
-    card.tags.add(KWTag.PROWESS)
+    card.grant_keyword(KWTag.PROWESS)
     gy = [c for c in gs.zones.graveyard
           if c.has(Tag.INSTANT) or c.has(Tag.SORCERY)]
     if gy:
@@ -13068,7 +13070,7 @@ def _plague_engineer_etb(gs, card):
     'Deathtouch.
      Choose creature type. Opp creatures of that type -1/-1.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.DEATHTOUCH)
+    card.grant_keyword(KWTag.DEATHTOUCH)
     gs._log("  Plague Engineer: 2/2 deathtouch (type-shrink)")
 
 
@@ -13121,7 +13123,7 @@ def _poison_dart_frog_etb(gs, card):
     """Poison Dart Frog — {1}{G} 1/1 Frog.
     'Reach. {T}: any color. {2}: deathtouch EOT.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.REACH)
+    card.grant_keyword(KWTag.REACH)
     gs._log("  Poison Dart Frog: 1/1 reach")
 
 
@@ -13259,7 +13261,7 @@ def _primeval_titan_etb(gs, card):
     """Primeval Titan — {4}{G}{G} 6/6 Giant.
     'Trample. ETB/attack: search 2 lands onto BF tapped.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.TRAMPLE)
     # "search your library for up to two land cards, put them onto the
     # battlefield tapped, then shuffle" -- real lands, not +2 mana (#231).
     n = gs.fetch_lands_to_battlefield(2)
@@ -13500,7 +13502,7 @@ def _rancor_etb(gs, card):
     if my_cr:
         t = max(my_cr, key=lambda c: c.effective_power())
         t.counters = (t.counters or 0) + 2
-        t.tags.add(KWTag.TRAMPLE)
+        t.grant_keyword(KWTag.TRAMPLE)
         gs._log(f"  Rancor: +2/+0 trample on {t.name}")
 
 
@@ -13530,8 +13532,8 @@ def _raph_mikey_etb(gs, card):
     'Trample, haste.
      Attack: reveal until creature, put it attacking.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.TRAMPLE)
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Raph & Mikey: 5/5 trample haste")
 
 
@@ -13552,7 +13554,7 @@ def _raven_eagle_etb(gs, card):
     """Raven Eagle — {2}{B} 3/2 Flying Bird Assassin.
     'ETB/attack: exile target GY card. Creature exiled: Clue token.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     opp = getattr(gs, "_match_opp", None)
     if opp is None or not opp.zones.graveyard:
         gs._log("  Raven Eagle: 3/2 flying")
@@ -14018,8 +14020,8 @@ def _sage_of_the_skies_etb(gs, card):
     'If you've cast another spell this turn, copy this spell.
      Flying, lifelink.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.LIFELINK)
     # Self-copy if 2nd spell
     if gs.spells_cast_this_turn >= 2:
         # Create a token copy of self
@@ -14119,7 +14121,7 @@ def _saved_by_the_shell_spell(gs, card):
     if my_cr:
         t = max(my_cr, key=lambda c: c.effective_power())
         t.counters = (t.counters or 0) + 1
-        t.tags.add(KWTag.TRAMPLE)
+        t.grant_keyword(KWTag.TRAMPLE, "eot")
         gs._log(f"  Saved by the Shell: +1/+1 + trample on {t.name}")
 
 
@@ -14210,7 +14212,7 @@ def _scavenger_regent_etb(gs, card):
     """Scavenger Regent — {3}{B} 3/3 Dragon.
     'Flying. Ward—discard.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Scavenger Regent: 3/3 flying ward")
 
 
@@ -14225,7 +14227,7 @@ def _scion_of_draco_etb(gs, card):
     'Domain cost reduction.
      Flying. Creatures get vigilance/hexproof/etc by color.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Scion of Draco: 4/4 flying (color-gift anthem)")
 
 
@@ -14266,7 +14268,7 @@ def _screaming_nemesis_etb(gs, card):
     'Haste. Damage-dealt-to-this: deals that much to target.
      Player damaged this way can't gain life.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Screaming Nemesis: 3/3 haste")
 
 
@@ -14470,7 +14472,7 @@ def _sewer_veillance_cam_etb(gs, card):
     'ETB/leaves: tap or untap target creature.
      {3}{U}, sac: draw 2.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     # Tap opp's biggest
     opp = getattr(gs, "_match_opp", None)
     if opp is not None:
@@ -14582,9 +14584,10 @@ def _shatterskull_smashing_spell(gs, card):
     killed = 0
     remaining = x
     for t in cr[:2]:
-        if remaining >= safe_toughness(t):
+        dmg = safe_toughness(t)  # read before leaving resets it
+        if remaining >= dmg:
             leave_battlefield(opp, t)
-            remaining -= safe_toughness(t)
+            remaining -= dmg
             killed += 1
     gs._log(f"  Shatterskull Smashing: X={x}, killed {killed}")
 
@@ -14627,7 +14630,7 @@ def _sheoldred_apocalypse_etb(gs, card):
      You draw → +2 life.
      Opp draws → -2 life.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.DEATHTOUCH)
+    card.grant_keyword(KWTag.DEATHTOUCH)
     gs._sheoldred_active = True
     gs._log("  Sheoldred, the Apocalypse: 4/5 deathtouch (life-swing)")
 
@@ -14637,7 +14640,7 @@ def _shipwreck_dowser_etb(gs, card):
     'Prowess. ETB: return I/S from GY to hand.'"""
     from data.card import Tag
     from engine.keywords import KWTag
-    card.tags.add(KWTag.PROWESS)
+    card.grant_keyword(KWTag.PROWESS)
     gy = [c for c in gs.zones.graveyard
           if c.has(Tag.INSTANT) or c.has(Tag.SORCERY)]
     if gy:
@@ -14651,7 +14654,7 @@ def _shock_brigade_etb(gs, card):
     """Shock Brigade — {1}{R} 2/2 Goblin Soldier.
     'Menace. Mobilize 1.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.MENACE)
+    card.grant_keyword(KWTag.MENACE)
     gs._log("  Shock Brigade: 2/2 menace mobilize")
 
 
@@ -14659,7 +14662,7 @@ def _shocking_sharpshooter_etb(gs, card):
     """Shocking Sharpshooter — {1}{R} 1/3 Human Archer.
     'Reach. Creature ETB: 1 dmg to opp.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.REACH)
+    card.grant_keyword(KWTag.REACH)
     gs._log("  Shocking Sharpshooter: 1/3 reach (ETB-ping)")
 
 
@@ -14810,7 +14813,7 @@ def _six_etb(gs, card):
     'Reach. Attack: mill 3, may put land from mill into hand.
      Your nonland GY perms have "may play from GY".'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.REACH)
+    card.grant_keyword(KWTag.REACH)
     gs._log("  Six: 3/4 reach")
 
 
@@ -14874,14 +14877,15 @@ def _skycoach_conductor_etb(gs, card):
     from engine.keywords import KWTag
     from data.card import Tag
     from engine.match_state import safe_power
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.VIGILANCE)
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.VIGILANCE)
+    card.grant_keyword(KWTag.FLASH)
     # Prepared: may cast a copy immediately (same stats, same ETB effects)
     # Proxy: if we can afford {2}{U}, put a copy token onto battlefield
     if gs.mana_pool.total() >= 3:
         from copy import copy as _copy
         token = _copy(card)
+        token.tags = set(card.tags)   # its own keywords: a grant to one is not on both (#191)
         token._is_prepared_copy = True
         token.summoning_sickness = True
         gs.zones.battlefield.append(token)
@@ -14925,7 +14929,7 @@ def _skysovereign_etb(gs, card):
      ETB/attack: 3 dmg to opp creature/PW.
      Crew 3.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     from data.card import Tag
     from engine.match_state import safe_power, safe_toughness
     opp = getattr(gs, "_match_opp", None)
@@ -15007,7 +15011,7 @@ def _snapcaster_mage_etb(gs, card):
     """Snapcaster Mage — {1}{U} 2/1 Flash Human Wizard.
     'Flash. ETB: target I/S in GY gains flashback EOT.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     gs._log("  Snapcaster Mage: 2/1 flash (flashback)")
 
 
@@ -15015,7 +15019,7 @@ def _snarling_gorehound_etb(gs, card):
     """Snarling Gorehound — {B} 2/2 Dog.
     'Menace. Small creature ETB: surveil 1.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.MENACE)
+    card.grant_keyword(KWTag.MENACE)
     gs._log("  Snarling Gorehound: 2/2 menace")
 
 
@@ -15059,8 +15063,8 @@ def _solitude_etb(gs, card):
     from engine.keywords import KWTag
     from data.card import Tag
     from engine.match_state import safe_power
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.LIFELINK)
     opp = getattr(gs, "_match_opp", None)
     if opp is None: return
     cr = [c for c in opp.zones.battlefield
@@ -15093,7 +15097,7 @@ def _song_of_totentanz_spell(gs, card):
     from data.card import Tag
     for c in gs.zones.battlefield:
         if c.has(Tag.CREATURE) and not c.is_land():
-            c.tags.add(KWTag.HASTE)
+            c.grant_keyword(KWTag.HASTE, "eot")
     gs._log(f"  Song of Totentanz: +{x} Rats + haste EOT")
 
 
@@ -15101,7 +15105,7 @@ def _songcrafter_mage_etb(gs, card):
     """Songcrafter Mage — {G}{U}{R} 2/3 Flash Human Bard.
     'Flash. ETB: target I/S in GY gains harmonize EOT.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     gs._log("  Songcrafter Mage: 2/3 flash (harmonize)")
 
 
@@ -15109,7 +15113,7 @@ def _sorin_house_markov_etb(gs, card):
     """Sorin of House Markov — {1}{B} 2/2 Legendary Human Noble.
     'Lifelink, extort.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.LIFELINK)
+    card.grant_keyword(KWTag.LIFELINK)
     gs._log("  Sorin of House Markov: 2/2 lifelink extort")
 
 
@@ -15180,7 +15184,7 @@ def _spectacular_spider_man_etb(gs, card):
      {1}: flying EOT.
      {1}, sac: creatures gain hexproof + indestructible EOT.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     gs._log("  Spectacular Spider-Man: 2/3 flash")
 
 
@@ -15223,8 +15227,8 @@ def _spell_queller_etb(gs, card):
 
     Reactive — on our turn no target."""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Spell Queller: 2/3 flash flying")
 
 
@@ -15256,7 +15260,7 @@ def _sphinx_final_word_etb(gs, card):
     'Uncounterable, flying, hexproof.
      Your I/S can't be countered + hexproof.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Sphinx of the Final Word: 5/5 flying hexproof")
 
 
@@ -15274,7 +15278,7 @@ def _spider_punk_etb(gs, card):
     'Riot. Other Spiders have riot.
      Spells can't be countered, damage can't be prevented.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.HASTE)  # Riot choice
+    card.grant_keyword(KWTag.HASTE)  # Riot choice
     gs._log("  Spider-Punk: 2/2 riot haste")
 
 
@@ -15315,7 +15319,7 @@ def _spider_woman_etb(gs, card):
     'Flying.
      Venom Blast — opp artifacts/creatures enter tapped.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Spider-Woman: 2/3 flying (opp-tap static)")
 
 
@@ -15386,7 +15390,7 @@ def _spring_loaded_sawblades_etb(gs, card):
     'Flash. ETB: 5 damage to target tapped opp creature.
      Craft w/ artifact.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLASH)
     from data.card import Tag
     from engine.match_state import safe_power, safe_toughness
     opp = getattr(gs, "_match_opp", None)
@@ -15476,8 +15480,8 @@ def _stingerback_terror_etb(gs, card):
     """Stingerback Terror — {2}{R}{R} 7/6 Scorpion Dragon.
     'Flying, trample. -1/-1 per card in hand. Plot {2}{R}.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
-    card.tags.add(KWTag.TRAMPLE)
+    card.grant_keyword(KWTag.FLYING)
+    card.grant_keyword(KWTag.TRAMPLE)
     # Shrink by card count
     hand_size = len(gs.zones.hand)
     card.counters = (card.counters or 0) - hand_size
@@ -15489,7 +15493,7 @@ def _stinkweed_imp_etb(gs, card):
     'Combat damage to creature → destroy it.
      Dredge 5.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Stinkweed Imp: 1/2 flying (dredge 5)")
 
 
@@ -15506,8 +15510,8 @@ def _stoic_sphinx_etb(gs, card):
     """Stoic Sphinx — {2}{U}{U} 3/4 Flash Sphinx.
     'Flash, flying. Hexproof unless you've cast a spell this turn.'"""
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLASH)
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLASH)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Stoic Sphinx: 3/4 flash flying (conditional hexproof)")
 
 
@@ -16224,7 +16228,7 @@ def _xenagos_god_revels_etb(gs, card):
         t = max(attackers, key=lambda c: safe_power(c))
         x = safe_power(t)
         _pump_eot(t, x)   # +X/+X until end of turn
-        t.tags.add(KWTag.HASTE)
+        t.grant_keyword(KWTag.HASTE, "eot")
         gs._log(f"  Xenagos: +{x}/+{x} haste to {t.name}")
 
 
@@ -16661,7 +16665,7 @@ def _utopia_sprawl_etb(gs, card):
 def _mantis_rider_etb(gs, card):
     """Mantis Rider — {U}{R}{W} 3/3 Human Monk.
     'Flying, vigilance, haste.'"""
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Mantis Rider: 3/3 flying vig haste")
 
 
@@ -16753,7 +16757,7 @@ def _kinetic_hellion_etb(gs, card):
     """Kinetic Hellion — red aggressive body.
     'ETB with +1/+1 counters. Haste, trample.'"""
     card.counters = (card.counters or 0) + 2
-    card.tags.add(KWTag.HASTE)
+    card.grant_keyword(KWTag.HASTE)
     gs._log("  Kinetic Hellion: 2 counters + haste")
 
 
@@ -26022,7 +26026,7 @@ def _crashing_footfalls_spell(gs, card):
     for _ in range(2):
         tok = gs._make_token("Rhino", "4", "4",
                              "Token Creature — Rhino")
-        tok.tags.add(KWTag.TRAMPLE)
+        tok.grant_keyword(KWTag.TRAMPLE)
     gs._log("  Crashing Footfalls: +2 4/4 Rhino tokens with trample")
 
 
@@ -26897,7 +26901,7 @@ def _harvester_of_misery_etb(gs, card):
      until end of turn. {1}{B}, Discard: target creature -2/-2 EOT.'"""
     from data.card import Tag
     from engine.keywords import KWTag
-    card.tags.add(KWTag.MENACE)
+    card.grant_keyword(KWTag.MENACE)
 
     opp = getattr(gs, "_match_opp", None)
     sides = [gs.zones.battlefield]
@@ -27194,7 +27198,7 @@ def _starfield_shepherd_etb(gs, card):
     same ETB via the warp cast pipeline."""
     from data.card import Tag
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
 
     lib = gs.zones.library
     # Prefer a creature card with mana value 1 or less — highest-power
@@ -27263,7 +27267,7 @@ def _jeskai_revelation_spell(gs, card):
     # 3) Two 1/1 white Monk tokens with prowess.
     for _ in range(2):
         tok = gs._make_token("Monk", "1", "1", "Token Creature — Monk")
-        tok.tags.add(KWTag.PROWESS)
+        tok.grant_keyword(KWTag.PROWESS)
 
     # 4) Draw two.
     gs.zones.draw(2)
@@ -27330,7 +27334,7 @@ def _bringer_of_the_last_gift_etb(gs, card):
     with summoning sickness. Legendary check not required."""
     from data.card import Tag
     from engine.keywords import KWTag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
 
     def _sac_others(g, exclude=None):
         victims = [c for c in list(g.zones.battlefield)
@@ -27840,7 +27844,7 @@ def _molten_core_maestro_etb(gs, card):
     See IMPERFECTIONS maestro-opus-trigger-apl-deferred.
     """
     from engine.keywords import KWTag
-    card.tags.add(KWTag.MENACE)
+    card.grant_keyword(KWTag.MENACE)
     try:
         card.power = str(int(getattr(card, 'power', 2)))
         card.toughness = str(int(getattr(card, 'toughness', 2)))
@@ -28927,7 +28931,7 @@ def _lavaleaper_etb(gs, card):
     from data.card import Tag as _Tag
     for c in gs.zones.battlefield:
         if not c.is_land() and c.has(_Tag.CREATURE):
-            c.tags.add(KWTag.HASTE)
+            c.grant_keyword(KWTag.HASTE)
     gs._log("  Lavaleaper ETB: all creatures get haste + +1 mana proxy")
 
 
@@ -29395,7 +29399,7 @@ def _tannuk_etb(gs, card):
     for c in gs.zones.battlefield:
         if not c.is_land() and c.has(_Tag.CREATURE) and c is not card:
             c.counters = (c.counters or 0) + 1
-            c.tags.add(KWTag.HASTE)
+            c.grant_keyword(KWTag.HASTE)
     gs._log("  Tannuk ETB: haste + +1/+1 to all other creatures")
 
 
@@ -29783,7 +29787,7 @@ def _gruff_triplets_etb(gs, card):
                    cmc=0, type_line="Creature — Sheep", oracle_text="Trample",
                    power="3", toughness="3", colors=["G"])
         tok.tags.add(Tag.CREATURE)
-        tok.tags.add(KWTag.TRAMPLE)
+        tok.grant_keyword(KWTag.TRAMPLE)
         gs.zones.battlefield.append(tok)
     gs._log("  Gruff Triplets ETB: create 2 token copies (3x 3/3 trample board)")
 
@@ -31035,7 +31039,7 @@ def _eternal_student_spell(gs, card):
                    type_line="Creature — Inkling", oracle_text="Flying",
                    power="1", toughness="1", colors=["W","B"])
         tok.tags.add(Tag.CREATURE)
-        tok.tags.add(KWTag.FLYING)
+        tok.grant_keyword(KWTag.FLYING)
         gs.zones.battlefield.append(tok)
     gs._log("  Eternal Student: create 2 Inkling 1/1 flying tokens")
 
@@ -31275,8 +31279,8 @@ def _horrid_vigor_spell(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(KWTag.DEATHTOUCH)
-        best.tags.add(KWTag.INDESTRUCTIBLE)
+        best.grant_keyword(KWTag.DEATHTOUCH, "eot")
+        best.grant_keyword(KWTag.INDESTRUCTIBLE, "eot")
         gs._log(f"  Horrid Vigor: {best.name} gets deathtouch + indestructible until EOT")
 
 def _cryptid_inspector_etb(gs, card):
@@ -31606,7 +31610,7 @@ def _malamet_scythe_etb(gs, card):
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
         best.counters = (best.counters or 0) + 1
-        best.tags.add(KWTag.DEATHTOUCH)
+        best.grant_keyword(KWTag.DEATHTOUCH)
     gs._log("  Malamet Scythe ETB: attach deathtouch+pump to best creature")
 
 def _the_belligerent_etb(gs, card):
@@ -32572,7 +32576,7 @@ def _pain_101_spell(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(KWTag.DEATHTOUCH)
+        best.grant_keyword(KWTag.DEATHTOUCH, "eot")
         gs._log(f"  Pain 101: {best.name} gets deathtouch + death-recursion until EOT")
 
 def _raphael_attitude_etb(gs, card):
@@ -32663,7 +32667,7 @@ def _water_wings_spell(gs, card):
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
         best.power = "4"; best.toughness = "4"
-        best.tags.add(KWTag.FLYING)
+        best.grant_keyword(KWTag.FLYING, "eot")
         gs._log(f"  Water Wings: {best.name} becomes 4/4 flying indestructible until EOT")
 
 def _ash_party_crasher_etb(gs, card):
@@ -32927,7 +32931,7 @@ def _knight_of_doves_etb(gs, card):
     from data.card import Card, Tag
     tok = Card(name="Bird", mana_cost="", cmc=0, type_line="Creature — Bird", oracle_text="Flying", power="1", toughness="1", colors=["W"])
     tok.tags.add(Tag.CREATURE)
-    tok.tags.add(KWTag.FLYING)
+    tok.grant_keyword(KWTag.FLYING)
     gs.zones.battlefield.append(tok)
     gs._log("  Knight of Doves ETB: enchantment-GY Bird (1/1 fly proxy on ETB)")
 
@@ -33196,7 +33200,7 @@ def _vraska_joins_up_etb(gs, card):
     from data.card import Tag as _Tag
     for c in gs.zones.battlefield:
         if not c.is_land() and c.has(_Tag.CREATURE):
-            c.tags.add(KWTag.DEATHTOUCH)
+            c.grant_keyword(KWTag.DEATHTOUCH)
     gs._log("  Vraska Joins Up ETB: deathtouch to all our creatures + kill-draw trigger active")
 
 def _jace_reawakened_etb(gs, card):
@@ -33726,7 +33730,7 @@ def _mischievous_mystic_etb(gs, card):
     from data.card import Card, Tag
     tok = Card(name="Faerie", mana_cost="", cmc=0, type_line="Creature — Faerie", oracle_text="Flying", power="1", toughness="1", colors=["U"])
     tok.tags.add(Tag.CREATURE)
-    tok.tags.add(KWTag.FLYING)
+    tok.grant_keyword(KWTag.FLYING)
     gs.zones.battlefield.append(tok)
     gs._log("  Mischievous Mystic ETB: flying + 2nd-draw Faerie token (draw 1 proxy)")
 
@@ -33945,8 +33949,8 @@ def _barbed_bloodletter_etb(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(KWTag.DEATHTOUCH)
-        best.tags.add(KWTag.LIFELINK)
+        best.grant_keyword(KWTag.DEATHTOUCH)
+        best.grant_keyword(KWTag.LIFELINK)
     gs._log("  Barbed Bloodletter ETB: flash equip deathtouch+lifelink proxy")
 
 def _reluctant_dounguard_etb(gs, card):
@@ -34039,7 +34043,7 @@ def _gilt_leafs_embrace_etb(gs, card):
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
         best.counters = (best.counters or 0) + 2
-        best.tags.add(KWTag.TRAMPLE)
+        best.grant_keyword(KWTag.TRAMPLE, "eot")
     gs._log("  Gilt-Leaf's Embrace ETB: flash aura +2 trample indestructible proxy")
 
 def _temporal_cleansing_spell(gs, card):
@@ -34219,7 +34223,7 @@ def _protective_response_spell(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(KWTag.INDESTRUCTIBLE)
+        best.grant_keyword(KWTag.INDESTRUCTIBLE, "eot")
         gs._log(f"  Protective Response: {best.name} gets damage prevention (indestructible proxy)")
 
 def _blight_rot_spell(gs, card):
@@ -34338,8 +34342,8 @@ def _lotusguard_disciple_etb(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE) and c is not card]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(KWTag.LIFELINK)
-        best.tags.add(KWTag.INDESTRUCTIBLE)
+        best.grant_keyword(KWTag.LIFELINK, "eot")
+        best.grant_keyword(KWTag.INDESTRUCTIBLE, "eot")
     gs._log("  Lotusguard Disciple ETB: flying + lifelink+indestructible grant proxy")
 
 def _lightwheel_enhancements_etb(gs, card):
@@ -34408,7 +34412,7 @@ def _kolodin_etb(gs, card):
     from data.card import Tag as _Tag
     for c in gs.zones.battlefield:
         if not c.is_land() and c.has(_Tag.CREATURE):
-            c.tags.add(KWTag.HASTE)
+            c.grant_keyword(KWTag.HASTE)
     gs.mana_pool.flex += 2
     gs._log("  Kolodin ETB: haste to all + Mount-enter saddled (+2 mana proxy)")
 
@@ -34428,7 +34432,7 @@ def _rangers_aetherhive_etb(gs, card):
     from data.card import Card, Tag
     tok = Card(name="Thopter", mana_cost="", cmc=0, type_line="Artifact Creature — Thopter", oracle_text="Flying", power="1", toughness="1", colors=[])
     tok.tags.add(Tag.CREATURE)
-    tok.tags.add(KWTag.FLYING)
+    tok.grant_keyword(KWTag.FLYING)
     gs.zones.battlefield.append(tok)
     gs._log("  Rangers' Aetherhive ETB: vigilance + exhaust-Thopter (1/1 fly proxy)")
 
@@ -34491,7 +34495,7 @@ def _thopter_fabricator_etb(gs, card):
     from data.card import Card, Tag
     tok = Card(name="Thopter", mana_cost="", cmc=0, type_line="Artifact Creature — Thopter", oracle_text="Flying", power="1", toughness="1", colors=[])
     tok.tags.add(Tag.CREATURE)
-    tok.tags.add(KWTag.FLYING)
+    tok.grant_keyword(KWTag.FLYING)
     gs.zones.battlefield.append(tok)
     gs._log("  Thopter Fabricator ETB: flying + 2nd-draw Thopter 1/1 proxy")
 
@@ -34623,7 +34627,7 @@ def _basri_dft_etb(gs, card):
     from data.card import Card, Tag
     tok = Card(name="Cat", mana_cost="", cmc=0, type_line="Creature — Cat", oracle_text="Lifelink", power="1", toughness="1", colors=["W"])
     tok.tags.add(Tag.CREATURE)
-    tok.tags.add(KWTag.LIFELINK)
+    tok.grant_keyword(KWTag.LIFELINK)
     gs.zones.battlefield.append(tok)
     gs._log("  Basri DFT ETB: exert {T} Cat lifelink token proxy")
 
@@ -35014,8 +35018,8 @@ def _alethas_legacy_spell(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(KWTag.DEATHTOUCH)
-        best.tags.add(KWTag.INDESTRUCTIBLE)
+        best.grant_keyword(KWTag.DEATHTOUCH, "eot")
+        best.grant_keyword(KWTag.INDESTRUCTIBLE, "eot")
         gs._log(f"  Alesha's Legacy: {best.name} gets deathtouch + indestructible until EOT")
 
 def _descendant_of_storms_etb(gs, card):
@@ -35064,7 +35068,7 @@ def _all_out_assault_etb(gs, card):
     for c in gs.zones.battlefield:
         if not c.is_land() and c.has(_Tag.CREATURE):
             c.counters = (c.counters or 0) + 1
-            c.tags.add(KWTag.DEATHTOUCH)
+            c.grant_keyword(KWTag.DEATHTOUCH)
     gs._log("  All-Out Assault ETB: +1/+1 + deathtouch to all our creatures")
 
 def _flamehold_grappler_etb(gs, card):
@@ -35201,7 +35205,7 @@ def _convenient_target_etb(gs, card):
         threats = [c for c in opp.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
         if threats:
             target = max(threats, key=lambda c: c.effective_power())
-            target.tags.add(KWTag.MENACE)
+            target.grant_keyword(KWTag.MENACE)
             gs._log(f"  Convenient Target ETB: suspect {target.name} (menace proxy)")
 
 def _candlestick_etb(gs, card):
@@ -35219,7 +35223,7 @@ def _yarus_etb(gs, card):
     from data.card import Tag as _Tag
     for c in gs.zones.battlefield:
         if not c.is_land() and c.has(_Tag.CREATURE):
-            c.tags.add(KWTag.HASTE)
+            c.grant_keyword(KWTag.HASTE)
             c.counters = (c.counters or 0) + 2
     gs._log("  Yarus ETB: haste + Disguise-flip pump +2 to all creatures")
 
@@ -35357,7 +35361,7 @@ def _marketwatch_phantom_etb(gs, card):
     """'When another power<=2 enters, this gains flying until EOT.'
     ETB proxy: +1 (flying trigger proxy)."""
     from data.card import Tag as _Tag
-    card.tags.add(KWTag.FLYING)
+    card.grant_keyword(KWTag.FLYING)
     gs._log("  Marketwatch Phantom ETB: power<=2-enter flying-gain (flying proxy)")
 
 def _sumala_sentry_etb(gs, card):
@@ -35415,7 +35419,7 @@ def _krovod_haunch_etb(gs, card):
 def _rune_brand_juggler_etb(gs, card):
     """'ETB: suspect up to one creature you control (gains menace, can't block).'
     ETB proxy: self-suspect for menace."""
-    card.tags.add(KWTag.MENACE) if hasattr(card, 'tags') else None
+    card.grant_keyword(KWTag.MENACE) if hasattr(card, 'tags') else None
     gs._log("  Rune-Brand Juggler ETB: suspect creature trigger active")
 
 def _magnetic_snuffler_etb(gs, card):
@@ -35543,7 +35547,7 @@ def _curious_cadaver_etb(gs, card):
 def _frantic_scapegoat_etb(gs, card):
     """Haste. 'ETB: suspect it. Whenever another creature dies: unsuspect.'
     ETB proxy: haste + menace (suspect self)."""
-    card.tags.add(KWTag.MENACE) if hasattr(card, 'tags') else None
+    card.grant_keyword(KWTag.MENACE) if hasattr(card, 'tags') else None
     gs._log("  Frantic Scapegoat ETB: haste + self-suspect menace proxy")
 
 def _voja_etb(gs, card):
@@ -35673,7 +35677,7 @@ def _rufus_shinra_etb(gs, card):
     from data.card import Card, Tag
     tok = Card(name="Darkstar", mana_cost="", cmc=0, type_line="Creature — Nightmare", oracle_text="Flying", power="3", toughness="3", colors=["B"])
     tok.tags.add(Tag.CREATURE)
-    tok.tags.add(KWTag.FLYING)
+    tok.grant_keyword(KWTag.FLYING)
     gs.zones.battlefield.append(tok)
     gs._log("  Rufus Shinra ETB: attack-create Darkstar 3/3 flying proxy")
 
@@ -35684,7 +35688,7 @@ def _magitek_scythe_etb(gs, card):
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
         best.counters = (best.counters or 0) + 2
-        best.tags.add(KWTag.DEATHTOUCH)
+        best.grant_keyword(KWTag.DEATHTOUCH)
     gs._log("  Magitek Scythe ETB: +2/+0 deathtouch equip proxy")
 
 def _ultima_weapon_etb(gs, card):
@@ -35824,8 +35828,8 @@ def _vincents_limit_break_spell(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(KWTag.DEATHTOUCH)
-        best.tags.add(KWTag.TRAMPLE)
+        best.grant_keyword(KWTag.DEATHTOUCH, "eot")
+        best.grant_keyword(KWTag.TRAMPLE, "eot")
         gs._log(f"  Vincent's Limit Break: {best.name} gets deathtouch + trample until EOT")
 
 def _quistis_etb(gs, card):
@@ -35999,7 +36003,7 @@ def _firion_etb(gs, card):
     from data.card import Tag as _Tag
     for c in gs.zones.battlefield:
         if not c.is_land() and c.has(_Tag.CREATURE):
-            c.tags.add(KWTag.HASTE)
+            c.grant_keyword(KWTag.HASTE)
     if gs.zones.library: gs.zones.hand.append(gs.zones.library.pop(0))
     gs._log("  Firion ETB: equipped-haste + Equipment-enter draw 1")
 
@@ -36189,10 +36193,10 @@ def _enter_avatar_state_spell(gs, card):
     friends = [c for c in gs.zones.battlefield if not c.is_land() and c.has(_Tag.CREATURE)]
     if friends:
         best = max(friends, key=lambda c: c.effective_power())
-        best.tags.add(KWTag.FLYING)
-        best.tags.add(KWTag.TRAMPLE)
-        best.tags.add(KWTag.HASTE)
-        best.tags.add(KWTag.INDESTRUCTIBLE)
+        best.grant_keyword(KWTag.FLYING, "eot")
+        best.grant_keyword(KWTag.TRAMPLE, "eot")
+        best.grant_keyword(KWTag.HASTE, "eot")
+        best.grant_keyword(KWTag.INDESTRUCTIBLE, "eot")
         gs._log(f"  Enter the Avatar State: {best.name} gains flying+trample+haste+indestructible")
 
 def _sun_warriors_etb(gs, card):
@@ -36897,7 +36901,7 @@ def _practiced_offense_spell(gs, card):
     # is handled by general lifelink-temporary cleanup; if not, the
     # +1/+1 counter is permanent regardless)
     best = max(creatures, key=safe_power)
-    best.tags.add(KWTag.LIFELINK)
+    best.grant_keyword(KWTag.LIFELINK, "eot")
     best._lifelink_eot = True
     gs._log(f"  Practiced Offense: +1/+1 counter on {len(creatures)} creatures, "
             f"lifelink on {best.name} until EOT")

@@ -20,8 +20,12 @@ def is_token(card) -> bool:
 def move_off(battlefield: list, card, dest: list, at: int | None = None) -> None:
     """Take a permanent off a battlefield list and put it in `dest` (at index
     `at`, default the end). A token ceases to exist instead (rule 111.7): it
-    is not added anywhere."""
+    is not added anywhere. Whatever bonuses and ending keyword grants it had
+    come off first (Card.left_battlefield)."""
     battlefield.remove(card)
+    reset = getattr(card, "left_battlefield", None)
+    if reset:
+        reset()
     if not is_token(card):
         dest.append(card) if at is None else dest.insert(at, card)
 

@@ -441,7 +441,7 @@ class GameState:
                     card.power     = "3"
                     card.toughness = "2"
                     card.type_line = "Creature — Human Insect"
-                    card.tags.add(KWTag.FLYING)
+                    card.grant_keyword(KWTag.FLYING)
                     self._log("  Delver flips → 3/2 flying")
 
         self._check_continuous()
@@ -465,33 +465,6 @@ class GameState:
             return self._opp_life          # set by the match loop at combat
         opp = getattr(self, "_match_opp", None)
         return opp.life if opp is not None else 20 - self.damage_dealt
-
-    @staticmethod
-    def _set_bonus(card, flag, on, power, toughness, tags):
-        """Switch a conditional +P/+T and keywords on or off, once per change.
-
-        Only keywords this switched on are taken away again: one the card
-        already had from something else stays. The flag and the bonus travel
-        with the card, so a card that left the battlefield with the bonus on
-        is put right by the next check: taken off in the graveyard, and
-        matched to the condition again once it is back.
-        ponytail: tags are a plain set, so a keyword another effect grants
-        AFTER this switched the same one on is lost when this switches off.
-        Needs per-source keyword tracking engine-wide to fix."""
-        if on == getattr(card, flag, False):
-            return False
-        setattr(card, flag, on)
-        sign = 1 if on else -1
-        if power or toughness:
-            card.power = str(int(card.power or 0) + sign * power)
-            card.toughness = str(int(card.toughness or 0) + sign * toughness)
-        if on:
-            added = {t for t in tags if t not in card.tags}
-            card.tags |= added
-            setattr(card, flag + "_tags", added)
-        else:
-            card.tags -= getattr(card, flag + "_tags", set())
-        return True
 
     def _tokens_cease(self):
         """Rule 111.7: a token that left the battlefield ceases to exist.
@@ -525,8 +498,10 @@ class GameState:
         # power is what anything looking at the graveyard sees.
         for card in self.zones.graveyard:
             if card.name in bonus:
-                self._set_bonus(card, bonus[card.name][0], False, *bonus[card.name][1:])
-        cards = [c for c in self.zones.battlefield if c.name in bonus]
+                card.set_bonus(bonus[card.name][0], False, *bonus[card.name][1:])
+        # A card that lost all abilities (Azure Beastbinder) has no bonus.
+        cards = [c for c in self.zones.battlefield if c.name in bonus
+                 and not getattr(c, "_abilities_stripped", False)]
         if not cards:
             return                      # nothing to check: skip the card-type scan
         delirium = None
@@ -543,7 +518,7 @@ class GameState:
                 if delirium is None:
                     delirium = self.card_types_in_graveyard() >= 4
                 on = delirium
-            if self._set_bonus(card, flag, on, power, toughness, tags) and "Channeler" in card.name:
+            if card.set_bonus(flag, on, power, toughness, tags) and "Channeler" in card.name:
                 self._log("  DRC delirium → 3/3 flying" if on else "  DRC loses delirium → 1/1")
 
     def _draw(self):
@@ -640,7 +615,7 @@ class GameState:
             kytheon.power      = "4"
             kytheon.toughness  = "4"
             kytheon.type_line  = "Legendary Planeswalker — Gideon"
-            kytheon.tags.add(KWTag.INDESTRUCTIBLE)
+            kytheon.grant_keyword(KWTag.INDESTRUCTIBLE)
             self._log("  Kytheon flips → Gideon, Battle-Forged (4/4 indestructible)")
 
         # Already-flipped Gideon attacks as 4/4 indestructible
@@ -680,11 +655,7 @@ class GameState:
                           and not c.has(Tag.CREATURE)), None)
         if mutavault and self.mana_pool.total() >= 1:
             self.mana_pool.pay("", 1)
-            mutavault.power     = "2"
-            mutavault.toughness = "2"
-            mutavault.type_line = "Land Creature"
-            mutavault.tags.add(Tag.CREATURE)
-            mutavault._revert_at_eot = True   # revert to land at end of turn
+            mutavault.animate(2, 2)           # reverts to land at end of turn
             mutavault.summoning_sickness = False
             attackers.append(mutavault)
             self._log("  Mutavault: activated → 2/2, attacks (reverts to land at EOT)")
@@ -873,27 +844,12 @@ class GameState:
                 card.counters -= bonus
                 card._pump_until_eot = 0
 
-        # "Can't be blocked this turn" (Escape Tunnel) ends
+        # "Until end of turn" keywords (Escape Tunnel, pump spells) end, and
+        # Mutavault / Restless lands revert to lands
         for card in self.zones.battlefield:
-            if getattr(card, "_unblockable_until_eot", False):
-                card.tags.discard(KWTag.UNBLOCKABLE)
-                card._unblockable_until_eot = False
-
-        # Revert Mutavault / Restless lands back to non-creature lands
-        for card in self.zones.battlefield:
-            if not getattr(card, "_revert_at_eot", False):
-                continue
-            card.power      = None
-            card.toughness  = None
-            # Strip the appended " Creature" from type_line
-            card.type_line  = card.type_line.replace(" Creature", "")
-            card.tags.discard(Tag.CREATURE)
-            card.tags.discard(KWTag.DEATHTOUCH)
-            card.tags.discard(KWTag.FLYING)
-            card.tags.discard(KWTag.MENACE)
-            card.tags.discard(KWTag.TRAMPLE)
-            card._revert_at_eot = False
-            self._log(f"  EOT: {card.name} reverts to land")
+            card.revoke_source("eot")
+            if card.end_animation():
+                self._log(f"  EOT: {card.name} reverts to land")
 
 
     def _update_ml_trackers(self):
@@ -1205,12 +1161,6 @@ class GameState:
             if self.mana_pool.total() < cost:
                 continue
             self.mana_pool.pay("", cost)
-            land.power = str(p)
-            land.toughness = str(t)
-            if " Creature" not in land.type_line:
-                land.type_line = land.type_line + " Creature"
-            land.tags.add(Tag.CREATURE)
-            land._revert_at_eot = True
             land.summoning_sickness = False
             # Normalize keyword field: None | str | tuple/list -> tuple of
             # KWTag values. Registry strings are already KWTag values
@@ -1221,8 +1171,7 @@ class GameState:
                 kws = (kw,)
             else:
                 kws = tuple(kw)
-            for k in kws:
-                land.tags.add(k)
+            land.animate(p, t, kws)
             activated.append(land)
             self._log(f"  {land.name}: activated -> {p}/{t} "
                       f"{' '.join(kws)} (reverts at EOT)")
@@ -1720,9 +1669,7 @@ class GameState:
                 or creature not in self.escape_tunnel_targets()):
             return False
         leave_battlefield(self, tunnel)
-        if KWTag.UNBLOCKABLE not in creature.tags:
-            creature.tags.add(KWTag.UNBLOCKABLE)
-            creature._unblockable_until_eot = True      # _cleanup_step takes it off
+        creature.grant_keyword(KWTag.UNBLOCKABLE, "eot")   # _cleanup_step ends it
         self._log(f"  Escape Tunnel: {creature.name} can't be blocked this turn")
         return True
 

@@ -12229,7 +12229,7 @@ def _mutagenic_growth_spell(gs, card):
              if not c.is_land() and c.has(Tag.CREATURE)]
     if not my_cr: return
     t = max(my_cr, key=lambda c: c.effective_power())
-    t.counters = (t.counters or 0) + 2
+    _pump_eot(t, 2)   # +2/+2 until end of turn (wears off in _cleanup_step)
     gs._log(f"  Mutagenic Growth: +2/+2 on {t.name}")
 
 

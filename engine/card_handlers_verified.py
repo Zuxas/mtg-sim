@@ -1285,7 +1285,7 @@ def _full_bore_spell(gs, card):
         return
     target = max(my_cr, key=lambda c: safe_power(c))
     # +3/+2 EOT → approximate as +2 counter (permanent)
-    target.counters = (target.counters or 0) + 2
+    _pump_eot(target, 2)   # +3/+2 EOT (approx +2), wears off in _cleanup_step
     gs._log(f"  Full Bore on {target.name}: +3/+2 (approx +2 counters)")
 
 
@@ -2472,7 +2472,7 @@ def _might_of_the_meek_spell(gs, card):
                          for c in gs.zones.battlefield
                          if c.has(Tag.CREATURE))
         if has_mouse:
-            t.counters = (t.counters or 0) + 1
+            _pump_eot(t, 1)   # +1/+0 EOT, wears off in _cleanup_step
     gs.zones.draw(1)
     gs._log("  Might of the Meek: trample + draw")
 
@@ -4142,7 +4142,7 @@ def _turn_inside_out_spell(gs, card):
     if not my_cr:
         return
     t = max(my_cr, key=lambda c: c.effective_power())
-    t.counters = (t.counters or 0) + 2  # +3/+0 approx as +2 counter
+    _pump_eot(t, 2)  # +3/+0 EOT (approx +2), wears off
     gs._log(f"  Turn Inside Out: +3/+0 on {t.name}")
 
 
@@ -4405,7 +4405,7 @@ def _wild_ride_spell(gs, card):
     if not my_cr:
         return
     t = max(my_cr, key=lambda c: c.effective_power())
-    t.counters = (t.counters or 0) + 2  # +3/+0 approx
+    _pump_eot(t, 2)  # +3/+0 EOT (approx +2), wears off
     t.tags.add(KWTag.HASTE)
     gs._log(f"  Wild Ride: +3/+0 haste on {t.name}")
 
@@ -6139,7 +6139,7 @@ def _bridgeworks_battle_spell(gs, card):
              if not c.is_land() and c.has(Tag.CREATURE)]
     if not my_cr: return
     attacker = max(my_cr, key=lambda c: safe_power(c))
-    attacker.counters = (attacker.counters or 0) + 2
+    _pump_eot(attacker, 2)   # +2/+2 EOT, wears off in _cleanup_step
     opp = getattr(gs, "_match_opp", None)
     if opp is not None:
         opp_cr = [c for c in opp.zones.battlefield
@@ -7777,7 +7777,7 @@ def _dreadmaws_ire_spell(gs, card):
              if not c.is_land() and c.has(Tag.CREATURE)]
     if not my_cr: return
     t = max(my_cr, key=lambda c: c.effective_power())
-    t.counters = (t.counters or 0) + 2
+    _pump_eot(t, 2)   # +2/+2 EOT, wears off in _cleanup_step
     t.tags.add(KWTag.TRAMPLE)
     gs._log(f"  Dreadmaw's Ire: +2/+2 trample on {t.name}")
 
@@ -11850,7 +11850,7 @@ def _might_of_old_krosa_spell(gs, card):
              if not c.is_land() and c.has(Tag.CREATURE)]
     if not my_cr: return
     t = max(my_cr, key=lambda c: c.effective_power())
-    t.counters = (t.counters or 0) + 4  # main-phase bonus assumed
+    _pump_eot(t, 4)  # +4/+4 EOT (main-phase bonus assumed), wears off
     gs._log(f"  Might of Old Krosa: +4/+4 on {t.name}")
 
 
@@ -12694,7 +12694,7 @@ def _overprotect_spell(gs, card):
              if not c.is_land() and c.has(Tag.CREATURE)]
     if not my_cr: return
     t = max(my_cr, key=lambda c: c.effective_power())
-    t.counters = (t.counters or 0) + 3
+    _pump_eot(t, 3)   # +3/+3 EOT, wears off in _cleanup_step
     t.tags.add(KWTag.TRAMPLE)
     gs._log(f"  Overprotect: +3/+3 trample on {t.name}")
 
@@ -26398,7 +26398,7 @@ def _battlefield_improvisation_spell(gs, card):
         gs._log("  Battlefield Improvisation: no legal target")
         return
     t = max(my_cr, key=lambda c: safe_power(c))
-    t.counters = (t.counters or 0) + 2
+    _pump_eot(t, 2)   # +2/+2 EOT, wears off in _cleanup_step
     gs._log(f"  Battlefield Improvisation: +2/+2 on {t.name}")
 
 

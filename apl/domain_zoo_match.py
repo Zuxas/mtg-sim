@@ -67,6 +67,14 @@ class DomainZooMatchAPL(MatchAPL):
                     if t in tl: types.add(t)
             self._domain_count = len(types)
 
+        # Territorial Kavu's power/toughness are characteristic-defining
+        # (= number of basic land types), so re-sync every Kavu in play each
+        # time domain is recomputed, not just at cast.
+        for c in gs.zones.battlefield:
+            if c.name == KAVU:
+                c.power = str(max(1, self._domain_count))
+                c.toughness = str(max(1, self._domain_count))
+
     def _scion_cost(self):
         """Scion costs {12} - {2} per domain count."""
         return max(2, 12 - self._domain_count * 2)

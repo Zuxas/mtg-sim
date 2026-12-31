@@ -62,6 +62,7 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
     def __init__(self):
         self._artifact_count = 0
         self._kappa_counters = 0
+        self._opal_used = False
         self._artifacts_cast_this_turn = 0   # for Pinnacle Emissary Drone creation
         self._munitions_pending = 0          # Weapons Manufacturing Munitions tokens
 
@@ -81,6 +82,7 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
         if artifacts >= 2 and threats >= 1: return True
         if has_opal and threats >= 1 and lands >= 1: return True
         if threats >= 2 and lands >= 1: return True
+        if 2 <= lands <= 4 and (threats >= 1 or artifacts >= 2): return True
         return mulligans >= 2
 
     def bottom(self, hand, n):
@@ -96,6 +98,12 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
         gs.tap_lands()
         self._artifact_count = self._count_artifacts(gs)
         self._artifacts_cast_this_turn = 0
+        self._opal_used = False
+        from engine.keywords import KWTag as _KW
+        for k in gs.zones.battlefield:              # last turn's "can't be blocked" has ended
+            if getattr(k, "_kappa_evasive", False):
+                k.tags.discard(_KW.FLYING)
+                k._kappa_evasive = False
         avail = gs.mana_pool.total()
 
         # R4: recast a warp-exiled Pinnacle from exile for FULL value on a LATER
@@ -117,7 +125,10 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
         def _on_artifact_enter(is_nontoken=True):
             """Fire ETB triggers when an artifact enters the battlefield."""
             self._artifact_count += 1
-            self._kappa_counters += 1  # Kappa gets +1/+1 per artifact ETB
+            for k in gs.zones.battlefield:
+                if k.name == KAPPA:
+                    k.counters = (k.counters or 0) + 1
+                    self._make_evasive(k)
             if weapons_on_board and is_nontoken:
                 self._munitions_pending += 1  # Munitions token created
 
@@ -131,8 +142,7 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn
                 _on_artifact_enter(is_nontoken=True)
-                if self._artifact_count >= 3:
-                    avail += 1
+                _on_artifact_cast()
                 gs._log(f"  Mox Opal (artifacts: {self._artifact_count}, metalcraft: {self._artifact_count >= 3})")
                 break
 
@@ -144,6 +154,22 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
                 _on_artifact_enter(is_nontoken=True)
                 _on_artifact_cast()
                 gs._log(f"  Deploy {c.name} (artifact #{self._artifact_count})")
+
+        # 1b. One-mana artifacts (Pithing Needle, Shadowspear, Skateboard): they were never
+        # cast, because only zero-cost artifacts were deployed.
+        for c in list(gs.zones.hand):
+            if c.name in ARTIFACTS and getattr(c, 'cmc', 0) == 1 and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                gs.cast_spell(c)
+                if c in gs.zones.battlefield:
+                    _on_artifact_enter(is_nontoken=True)
+                    _on_artifact_cast()
+
+        # 1c. Mox Opal's mana, once the cheap artifacts are down.
+        if (self._count_artifacts(gs) >= 3 and not self._opal_used
+                and any(c.name == MOX_OPAL for c in gs.zones.battlefield)):
+            gs.mana_pool.flex += 1
+            self._opal_used = True
+        avail = gs.mana_pool.total()
 
         # 2. Weapons Manufacturing ({2}) — creates Munitions tokens on each artifact entering
         # Oracle: "Whenever a nontoken artifact you control enters, create a Munitions token
@@ -174,10 +200,14 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
         for c in list(gs.zones.hand):
             if c.name == KAPPA:
                 if gs.can_cast(c):          # the engine applies the discount
-                    gs.cast_spell(c)
-                    _on_artifact_enter()
-                    c.power = str(4 + self._kappa_counters)
-                    c.toughness = str(4 + self._kappa_counters)
+                    gs.cast_spell(c)        # the handler puts on its own enters counter
+                    if c in gs.zones.battlefield:
+                        self._artifact_count += 1
+                        self._make_evasive(c)
+                        for k in gs.zones.battlefield:
+                            if k.name == KAPPA and k is not c:
+                                k.counters = (k.counters or 0) + 1
+                                self._make_evasive(k)
                     gs._log(f"  Kappa: {safe_power(c)}/{safe_toughness(c)} (improvise, ward 4)")
                 avail = gs.mana_pool.total()
                 break
@@ -236,10 +266,25 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
         # Oracle: "When this token leaves the battlefield, it deals 2 damage to any target."
         # Sacrifice all Munitions tokens at end of main for damage (aggressive line).
         if self._munitions_pending > 0:
-            dmg = self._munitions_pending * 2
-            gs.damage_dealt += dmg
-            gs._log(f"  Weapons Mfg Munitions: sac {self._munitions_pending} tokens → {dmg} face")
-            self._munitions_pending = 0
+            names = {c.name for c in gs.zones.battlefield}
+            if RAVAGER in names:                    # "Sacrifice an artifact": free
+                n = self._munitions_pending
+            elif "Claws of Gix" in names:           # "{1}, Sacrifice a permanent"
+                n = min(self._munitions_pending, gs.mana_pool.total())
+                if n:
+                    gs.mana_pool.pay("{%d}" % n, n)
+            else:
+                n = 0                               # no outlet: the tokens wait
+            if n:
+                gs.damage_dealt += 2 * n
+                self._munitions_pending -= n
+                gs._log(f"  Weapons Mfg Munitions: sacrifice {n} token(s), {2 * n} damage")
+
+        # 6c. Thoughtcast ({4}{U}, affinity for artifacts): draw two. It was never cast.
+        for c in list(gs.zones.hand):
+            if c.name == "Thoughtcast" and gs.can_cast(c):
+                gs.cast_spell(c)
+                break
 
         # 7. Removal with Metallic Rebuke (handled in respond_to_spell)
 
@@ -247,6 +292,16 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
         for c in list(gs.zones.hand):
             if c.has(Tag.CREATURE) and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                 gs.cast_spell(c)
+
+    def _make_evasive(self, kappa):
+        """Kappa Cannoneer can't be blocked this turn.
+        ponytail: the combat code has no "can't be blocked", so flying stands in for it until
+        our next main phase; a flier or a reach creature can still block. Add the keyword to
+        combat if that shows up in a matchup."""
+        from engine.keywords import KWTag
+        if KWTag.FLYING not in kappa.tags:
+            kappa.tags.add(KWTag.FLYING)
+            kappa._kappa_evasive = True
 
     def declare_attackers(self, gs, opponent):
         return [c for c in gs.zones.battlefield

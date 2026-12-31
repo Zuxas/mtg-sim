@@ -280,6 +280,15 @@ def safe_power(card: Card) -> int:
         return 0
 
 
+def has_ward(card) -> bool:
+    """True if the card has ward. Nothing in the engine charges the ward cost, so a pilot
+    that resolves its own removal should leave a warded permanent alone."""
+    # ponytail: every ward is treated as too dear to pay (Kappa Cannoneer's is {4}).
+    # Return the cost and compare with spare mana if cheap wards start to matter.
+    import re
+    return bool(re.search(r"(?m)^ward\b", (getattr(card, "oracle_text", "") or "").lower()))
+
+
 def safe_toughness(card: Card) -> int:
     try:
         et = getattr(card, 'effective_toughness', None)

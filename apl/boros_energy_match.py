@@ -19,7 +19,7 @@ from typing import Optional
 from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
-from engine.match_state import safe_power, safe_toughness, has_keyword
+from engine.match_state import safe_power, safe_toughness, has_keyword, has_ward
 from engine.stack import classify_card, InteractionType, get_burn_damage
 
 # Card names
@@ -127,7 +127,7 @@ class BorosEnergyMatchAPL(MatchAPL):
         4. Thraben Charm — deals 2× our creature count to a target creature
         """
         opp_creatures = [c for c in opponent.zones.battlefield
-                         if not c.is_land() and c.has(Tag.CREATURE)]
+                         if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
         if not opp_creatures:
             return
 
@@ -372,7 +372,7 @@ class BorosEnergyMatchAPL(MatchAPL):
                 # ETB: 3 damage + 3 life
                 if opponent:
                     opp_creatures = [c for c in opponent.zones.battlefield
-                                     if not c.is_land() and c.has(Tag.CREATURE)]
+                                     if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
                     if opp_creatures:
                         target = max(opp_creatures, key=lambda c: safe_power(c))
                         if safe_toughness(target) <= 3 and target in opponent.zones.battlefield:
@@ -396,7 +396,7 @@ class BorosEnergyMatchAPL(MatchAPL):
                 # ETB: 3 damage + 3 life
                 if opponent:
                     opp_creatures = [c2 for c2 in opponent.zones.battlefield
-                                     if not c2.is_land() and c2.has(Tag.CREATURE)]
+                                     if not c2.is_land() and c2.has(Tag.CREATURE) and not has_ward(c2)]
                     if opp_creatures:
                         target = max(opp_creatures, key=lambda c2: safe_power(c2))
                         if safe_toughness(target) <= 3 and target in opponent.zones.battlefield:
@@ -631,7 +631,7 @@ class BorosEnergyMatchAPL(MatchAPL):
                 # 3 damage to best opponent creature or face
                 if opponent:
                     opp_creatures = [c for c in opponent.zones.battlefield
-                                     if not c.is_land() and c.has(Tag.CREATURE)]
+                                     if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
                     killable = [c for c in opp_creatures if safe_toughness(c) <= 3]
                     if killable:
                         kill = max(killable, key=lambda c: safe_power(c))

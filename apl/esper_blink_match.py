@@ -13,7 +13,7 @@ Key match mechanics:
 from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
-from engine.match_state import safe_power, safe_toughness
+from engine.match_state import safe_power, safe_toughness, has_ward
 
 SOLITUDE   = "Solitude"
 FATAL_PUSH = "Fatal Push"
@@ -196,7 +196,7 @@ class EsperBlinkMatchAPL(MatchAPL):
 
     def _try_solitude_pitch(self, gs, opponent):
         opp_creatures = [c for c in opponent.zones.battlefield
-                         if not c.is_land() and c.has(Tag.CREATURE)]
+                         if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
         if not opp_creatures: return
         target = max(opp_creatures, key=lambda c: safe_power(c))
         if not _worth_removing(target): return
@@ -238,7 +238,7 @@ class EsperBlinkMatchAPL(MatchAPL):
     def _solitude_exile(self, gs, opponent, why):
         """Solitude's enters trigger: exile their best creature, they gain its power."""
         theirs = [c for c in opponent.zones.battlefield
-                  if not c.is_land() and c.has(Tag.CREATURE)]
+                  if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
         if not theirs:
             return
         t = max(theirs, key=lambda c: (safe_power(c), getattr(c, 'cmc', 0)))
@@ -260,7 +260,7 @@ class EsperBlinkMatchAPL(MatchAPL):
         mv_cap = 4 if self._revolt_active else 2
         opp_creatures = [c for c in opponent.zones.battlefield
                          if not c.is_land() and c.has(Tag.CREATURE)
-                         and getattr(c, 'cmc', 0) <= mv_cap]
+                         and getattr(c, 'cmc', 0) <= mv_cap and not has_ward(c)]
         if not opp_creatures: return
         target = max(opp_creatures, key=lambda c: safe_power(c))
         if not _worth_removing(target): return
@@ -307,7 +307,8 @@ class EsperBlinkMatchAPL(MatchAPL):
         phelia = next((c for c in attackers if c.name == PHELIA), None)
         if phelia and opponent:
             opp_cr = [c for c in opponent.zones.battlefield
-                      if c.has(Tag.CREATURE) and not c.is_land() and safe_power(c) >= 2]
+                      if c.has(Tag.CREATURE) and not c.is_land() and safe_power(c) >= 2
+                      and not has_ward(c)]
             if opp_cr:
                 target = max(opp_cr, key=lambda x: safe_power(x))
                 opponent.zones.battlefield.remove(target)
@@ -365,7 +366,8 @@ class EsperBlinkMatchAPL(MatchAPL):
         Targets opponent's highest-power permanent to disrupt combat/effects.
         """
         if not opponent: return
-        opp_perms = [c for c in opponent.zones.battlefield if not c.is_land()]
+        opp_perms = [c for c in opponent.zones.battlefield
+                     if not c.is_land() and not has_ward(c)]
         if not opp_perms:
             opp_perms = list(opponent.zones.battlefield)
         if not opp_perms: return

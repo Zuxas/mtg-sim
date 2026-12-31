@@ -21,7 +21,7 @@ from typing import Optional
 from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
-from engine.match_state import safe_power, safe_toughness, has_keyword
+from engine.match_state import safe_power, safe_toughness, has_keyword, has_ward
 from engine.stack import classify_card, InteractionType, get_burn_damage
 
 # Card names
@@ -513,7 +513,7 @@ class IzzetProwessMatchAPL(MatchAPL):
         Use Lava Dart and Unholy Heat for creature removal (lower opportunity cost).
         """
         opp_creatures = [c for c in opponent.zones.battlefield
-                         if not c.is_land() and c.has(Tag.CREATURE)]
+                         if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
         if not opp_creatures:
             return
 

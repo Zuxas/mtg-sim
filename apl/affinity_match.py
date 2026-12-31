@@ -342,27 +342,38 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
             kappa._kappa_evasive = True
 
     def declare_attackers(self, gs, opponent):
-        return [c for c in gs.zones.battlefield
-                if not c.is_land() and c.has(Tag.CREATURE)
-                and not getattr(c, 'summoning_sickness', False)
-                and not getattr(c, 'tapped', False)]
+        ready = [c for c in gs.zones.battlefield
+                 if not c.is_land() and c.has(Tag.CREATURE)
+                 and not getattr(c, 'summoning_sickness', False)
+                 and not getattr(c, 'tapped', False)]
+        # It attacked with everything every turn and so never had an untapped blocker.
+        # Kappa Cannoneer attacks regardless: it is unblockable the turn an artifact enters.
+        return self.safe_attackers(gs, opponent, ready, always=(KAPPA,))
 
     def declare_blockers(self, gs, opp, attackers):
-        """Block with largest creatures. Kappa (ward 4) and Ravager soak hits."""
-        if not attackers:
-            return {}
-        blockers = [c for c in gs.zones.battlefield
-                    if c.has(Tag.CREATURE) and not c.is_land()
-                    and not getattr(c, 'tapped', False)
-                    and not getattr(c, 'summoning_sickness', False)]
-        if not blockers:
-            return {}
-        assignments = {}
-        blockers_sorted = sorted(blockers, key=lambda c: -safe_toughness(c))
-        attackers_sorted = sorted(attackers, key=lambda c: -safe_power(c))
-        for atk, blk in zip(attackers_sorted, blockers_sorted):
-            assignments[id(atk)] = [blk]
-        return assignments
+        """The MatchAPL default, minus Drone tokens blocking ground creatures (oracle:
+        'This token can block only creatures with flying').
+
+        The old version only blocked with creatures that were not summoning sick (a
+        creature can block the turn it arrives) and put the biggest blocker in front of
+        the biggest attacker whatever the trade."""
+        from engine.keywords import KWTag
+        from engine.match_runner import _can_block, _can_fight
+        from engine.match_state import optimal_blocking
+        mine = [c for c in gs.zones.battlefield
+                if not c.is_land() and _can_block(c) and not getattr(c, 'tapped', False)]
+        their_power = sum(safe_power(c) for c in opp.zones.battlefield
+                          if not c.is_land() and _can_fight(c)
+                          and not getattr(c, 'summoning_sickness', False))
+        clock = max(1, -(-gs.life // their_power)) if their_power > 0 else 99
+        drones = [c for c in mine if c.name == "Drone Token"]
+        blocks = optimal_blocking([c for c in mine if c.name != "Drone Token"],
+                                  attackers, gs.life, clock) or {}
+        flyers = [x for x in attackers
+                  if id(x) not in blocks and KWTag.FLYING in getattr(x, 'tags', ())]
+        if drones and flyers:
+            blocks.update(optimal_blocking(drones, flyers, gs.life, clock) or {})
+        return blocks
 
     # ---- Stage B: keep the AwareMatchAPL re-base blast radius minimal ----------
     # The inherited combat-instant hooks would newly fire on defense (tapping our

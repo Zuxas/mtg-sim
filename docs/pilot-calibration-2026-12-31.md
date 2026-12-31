@@ -27,6 +27,7 @@ Mean gap as the fixes in this branch went in:
 | Esper Blink: evoked Solitude kept with Ephemerate (was pitching the Ephemerate), no second Phelia, full-cost creatures before warp; engine: a shock land enters tapped at 4 life or less | 13.4 |
 | Ward: Blink, Boros Energy and Prowess removal no longer targets a warded creature (Kappa Cannoneer, ward {4}) | 12.5 |
 | Ward for the other pilots that resolve their own removal (Tron, Dimir, Goryo's, the MatchAPL and AwareMatchAPL defaults); the rule is right and the average went up 0.3 (Tron now loses more to Affinity than recorded) | 12.8 |
+| Izzet Affinity: blocks with creatures that arrived this turn, Drone tokens block only flyers, stops attacking with everything | 12.2 |
 
 Now:
 
@@ -39,20 +40,20 @@ Now:
 | 20.3 | Amulet Titan vs Izzet Prowess | 41.6 | 61.9 (155) |
 | 18.2 | Esper Blink vs Mono Green Broodscale | 65.8 | 47.6 (227) |
 | 15.6 | Izzet Prowess vs Mono Green Broodscale | 61.8 | 46.2 (353) |
-| 15.1 | Izzet Affinity vs Izzet Prowess | 43.8 | 58.9 (341) |
-| 14.1 | Esper Blink vs Izzet Affinity | 56.0 | 41.9 (186) |
+| 14.1 | Eldrazi Tron vs Izzet Affinity | 41.8 | 55.9 (220) |
 | 13.3 | Eldrazi Tron vs Izzet Prowess | 49.9 | 63.2 (337) |
+| 11.0 | Esper Blink vs Izzet Affinity | 52.9 | 41.9 (186) |
 | 10.1 | Eldrazi Tron vs Esper Blink | 57.9 | 47.8 (159) |
-| 9.9 | Boros Energy vs Izzet Affinity | 58.6 | 48.7 (230) |
 | 9.7 | Domain Zoo vs Izzet Prowess | 45.9 | 55.6 (180) |
-| 9.6 | Eldrazi Tron vs Izzet Affinity | 46.3 | 55.9 (220) |
+| 7.1 | Izzet Affinity vs Izzet Prowess | 51.8 | 58.9 (341) |
+| 5.7 | Izzet Affinity vs Mono Green Broodscale | 44.6 | 38.9 (198) |
 | 4.1 | Boros Energy vs Eldrazi Tron | 51.0 | 55.1 (198) |
-| 3.5 | Izzet Affinity vs Mono Green Broodscale | 42.4 | 38.9 (198) |
 | 2.7 | Dimir Midrange vs Izzet Prowess | 44.2 | 46.9 (160) |
 | 2.7 | Boros Energy vs Izzet Prowess | 45.2 | 47.9 (282) |
 | 2.6 | Esper Blink vs Izzet Prowess | 48.3 | 50.9 (336) |
+| 2.3 | Boros Energy vs Izzet Affinity | 51.0 | 48.7 (230) |
 
-**Mean Gap 12.8 Over 19 Pairs.** A recorded match is best of three with sideboards and the sim number is game one,
+**Mean Gap 12.2 Over 19 Pairs.** A recorded match is best of three with sideboards and the sim number is game one,
 so a few points of gap are expected; twenty are not.
 
 Reading at the start: Izzet Prowess won 75-93% against everything, though its own kill turns were

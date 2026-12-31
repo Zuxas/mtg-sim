@@ -31,6 +31,7 @@ Mean gap as the fixes in this branch went in:
 | Removal aims at a creature card before a token (Dimir killed the Cat token and left Ajani and Guide of Souls); same rule in Blink and Goryo's | 11.9 |
 | Engine: a fetch land finds a colour the deck is missing before a basic. The average went UP: Izzet Prowess used to fetch Mountains and sit on blue cards, which hid how slow the decks racing it are (Amulet Titan, Eldrazi Tron, Broodscale, Goryo's) | 14.3 |
 | Engine: Chalice of the Void counters spells (it was a log line and arrived on two for free); Tron casts it for X = 1; Goryo's Frog grows before blocks | 13.7 |
+| Eldrazi Tron: big spells cost their full mana (the cost came out of the Tron bonus only), no second Ugin or Karn, Devourer before Ugin | 13.4 |
 
 Now:
 

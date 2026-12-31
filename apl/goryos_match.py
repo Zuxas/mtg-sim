@@ -26,6 +26,7 @@ EPHEMERATE = "Ephemerate"
 THOUGHTSEIZE = "Thoughtseize"
 PRISMATIC = "Prismatic Ending"
 FATAL     = "Fatal Push"
+FAITHFUL  = "Faithful Mending"
 
 REANIMATE_TARGETS = {ATRAXA, GRISELBRAND, ULAMOG_D}
 REMOVAL = {SOLITUDE, PRISMATIC, FATAL}
@@ -49,6 +50,7 @@ class GoryosMatchAPL(MatchAPL):
         has_target = any(c.name in REANIMATE_TARGETS for c in hand)
         has_eph = any(c.name == EPHEMERATE for c in hand)
         has_frog = any(c.name == PSYCHIC for c in hand)
+        has_mending = any(c.name == FAITHFUL for c in hand)
         has_solitude = any(c.name == SOLITUDE for c in hand)
         threats = sum(1 for c in hand if c.name in (PSYCHIC, QUANTUM, SOLITUDE))
 
@@ -56,7 +58,10 @@ class GoryosMatchAPL(MatchAPL):
         if has_goryos and has_target and lands >= 2: return True  # combo hand
         if has_goryos and has_target and has_eph: return True  # full combo
         if has_frog and has_target and lands >= 2: return True  # discard Atraxa, play Frog
+        if has_mending and has_target and lands >= 2: return True  # Mending bins the target
+        if has_goryos and (has_mending or has_frog) and lands >= 2: return True  # enabler + spell, dig for a target
         if threats >= 2 and lands >= 2: return True  # fair game
+        if 2 <= lands <= 4 and (has_frog or has_mending or threats >= 1): return True  # a normal hand
         if has_solitude and has_eph and lands >= 2: return True  # Solitude combo
         return mulligans >= 2
 
@@ -132,6 +137,10 @@ class GoryosMatchAPL(MatchAPL):
                             else:
                                 gs.zones.graveyard.append(c)
                             break
+
+        # 2b. Faithful Mending / Psychic Frog: put a reanimation target in the graveyard
+        self._faithful_mending(gs)
+        self._frog_discard(gs)
 
         # 3. THE COMBO: Goryo's Vengeance ({1}{B}) — reanimate from GY
         gy_targets = [c for c in gs.zones.graveyard if c.name in REANIMATE_TARGETS]
@@ -224,6 +233,75 @@ class GoryosMatchAPL(MatchAPL):
                 if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                     gs.cast_spell(c)
 
+    def _faithful_mending(self, gs):
+        """Faithful Mending ({W}{U}): gain 2, draw two, discard two. Flashback {1}{W}{U}.
+
+        From hand it goes through cast_spell (so it can be countered) with the engine handler
+        switched off: the handler discards lands first, and this deck must discard its
+        reanimation targets first.
+        """
+        for c in list(gs.zones.hand):
+            if c.name == FAITHFUL and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                keep = gs.resolved_by_pilot
+                gs.resolved_by_pilot = frozenset(keep) | {FAITHFUL}
+                try:
+                    cast = gs.cast_spell(c)
+                finally:
+                    gs.resolved_by_pilot = keep
+                if cast and not getattr(gs, "last_cast_countered", False):
+                    self._resolve_mending(gs)
+                return
+        # ponytail: the flashback is paid and resolved by hand (no flashback path through the
+        # stack here), so it cannot be countered. Route it through the stack when one exists.
+        for c in list(gs.zones.graveyard):
+            if c.name == FAITHFUL and gs.mana_pool.can_pay("{1}{W}{U}", 3):
+                gs.mana_pool.pay("{1}{W}{U}", 3)
+                gs.zones.graveyard.remove(c)
+                gs.zones.exile.append(c)
+                gs.noncreature_spells_this_turn += 1
+                self._resolve_mending(gs)
+                return
+
+    def _resolve_mending(self, gs):
+        gs.life += 2
+        self._draw(gs, 2)
+        for _ in range(2):
+            victim = self._discard_choice(gs)
+            if victim is None:
+                break
+            gs.zones.hand.remove(victim)
+            gs.zones.graveyard.append(victim)
+            gs._log(f"  Faithful Mending: discard {victim.name}")
+
+    def _discard_choice(self, gs):
+        """What to discard: a reanimation target, then a land beyond the fourth, then the
+        most expensive card that is not part of the combo."""
+        hand = gs.zones.hand
+        if not hand:
+            return None
+        targets = [c for c in hand if c.name in REANIMATE_TARGETS]
+        if targets:
+            return max(targets, key=lambda c: getattr(c, "cmc", 0))
+        lands_in_play = sum(1 for c in gs.zones.battlefield if c.is_land())
+        lands = [c for c in hand if c.is_land()]
+        if lands and lands_in_play + len(lands) > 4:
+            return lands[-1]
+        spare = [c for c in hand if not c.is_land() and c.name not in (GORYOS, EPHEMERATE)]
+        pool = spare or list(hand)
+        return max(pool, key=lambda c: getattr(c, "cmc", 0))
+
+    def _frog_discard(self, gs):
+        """Psychic Frog: 'Discard a card: put a +1/+1 counter on this creature.' Used to bin
+        a reanimation target; it was only done at the moment the Frog was cast."""
+        frog = next((c for c in gs.zones.battlefield if c.name == PSYCHIC), None)
+        if frog is None:
+            return
+        for t in [c for c in gs.zones.hand if c.name in REANIMATE_TARGETS]:
+            gs.zones.hand.remove(t)
+            gs.zones.graveyard.append(t)
+            frog.counters += 1
+            gs._log(f"  Psychic Frog: discard {t.name} (+1/+1 counter)")
+
     def _draw(self, gs, n):
         """Draw with Quantum Riddler static.
         Oracle: 'As long as you have one or fewer cards in hand, if you would draw
@@ -261,10 +339,6 @@ class GoryosMatchAPL(MatchAPL):
                 and not getattr(c, 'summoning_sickness', False)
                 and not getattr(c, 'tapped', False)]
 
-    def declare_blockers(self, gs, opp, attackers):
-        return {}
-
-    def respond_to_spell(self, gs, opponent, spell): return None
     def end_step_actions(self, gs, opponent): pass
 
     def own_end_step(self, gs, opponent):

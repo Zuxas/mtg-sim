@@ -129,16 +129,16 @@ class DimirMidrangeModernMatchAPL(AwareMatchAPL):
             # Tap only what the proactive cards need; the rest stays up for the opponent's turn.
             # Keep two lands up for a Counterspell in hand once we have four lands.
             hold = 2 if (lands >= 4 and hand & {COUNTERSPELL, DROWN}) else 0
-            spend, budget = 0, lands - hold
-            for name in PROACTIVE:
-                for c in gs.zones.hand:
-                    if c.name != name:
-                        continue
-                    cost = 2 if name == RIDDLER and lands < 5 else int(getattr(c, "cmc", 0) or 0)   # warp {1}{U}
-                    if name == KAITO and not want_kaito:
-                        continue
-                    if spend + cost <= budget:
-                        spend += cost
+            budget = lands - hold
+            # If any proactive card fits the budget, tap the whole budget. Adding costs up
+            # card by card in list order left a Psychic Frog in hand for five turns: the
+            # one-mana Thoughtseize was counted first, then one land of the wrong colour
+            # was tapped and neither was cast.
+            def cost(c):
+                return 2 if c.name == RIDDLER and lands < 5 else int(getattr(c, "cmc", 0) or 0)   # warp {1}{U}
+            playable = [c for c in gs.zones.hand if c.name in PROACTIVE
+                        and (c.name != KAITO or want_kaito) and cost(c) <= budget]
+            spend = budget if playable else 0
             gs.mana_reserve = max(0, lands - spend)
         gs.tap_lands()
 

@@ -674,6 +674,16 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
                               if id(a) not in blocker_assignments and safe_power(a) > 0)
                     gs.zones.draw(hit * sum(c.name == "Enduring Curiosity"
                                             for c in gs.zones.battlefield))
+                    # Psychic Frog: "Whenever this creature deals combat damage to a
+                    # player or planeswalker, draw a card." The card was a plain 1/2
+                    # everywhere but in the Domain Zoo pilot, which drew by hand.
+                    # ponytail: match_engine only; match_runner does not do this.
+                    frogs = sum(1 for a in attackers
+                                if a.name == "Psychic Frog"
+                                and id(a) not in blocker_assignments and safe_power(a) > 0)
+                    if frogs:
+                        gs.zones.draw(frogs)
+                        gs._log(f"  Psychic Frog: combat damage, draw {frogs}")
 
                 # Apply lifelink
                 if combat_result.life_gained_attacker > 0:

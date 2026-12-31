@@ -366,11 +366,8 @@ class DomainZooMatchAPL(MatchAPL):
         # Oracle: "Whenever this creature deals combat damage to a player or
         # planeswalker, draw a card."
         # Approximate: each unblocked Frog = 1 draw.
-        frogs_attacking = [a for a in attackers if a.name == PSYCHIC]
-        if frogs_attacking and opponent:
-            # Assume Frog gets through (Scion gives it flying, deathtouch — hard to block)
-            gs.zones.draw(len(frogs_attacking))
-            gs._log(f"  Psychic Frog combat draw: {len(frogs_attacking)} card(s)")
+        # (The engine draws for a Frog that connects; drawing here as well drew twice,
+        # and drew for a Frog that was blocked.)
         
         # Scion keyword grants: lifelink calculated on DAMAGE dealt (not attack power)
         # The combat engine handles actual damage; we add lifelink proportionally

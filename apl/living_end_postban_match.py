@@ -12,8 +12,8 @@ Plan: fill the graveyard on turns 1-2, cast Shardless Agent on turn 3 (cascade a
 finds Living End: it is the only nonland card in the list that costs less than three),
 attack with what comes back.
 
-Known gaps (ponytail): Living End is resolved here, not through the stack, so it cannot be
-countered; returned creatures' enters triggers are not run; Superior Spider-Man, Disciple
+Known gaps (ponytail): Living End is resolved here, not through the stack (the opponent's
+counterspells and Chalice are asked first); returned creatures' enters triggers are not run; Superior Spider-Man, Disciple
 of Freyalise, the channel abilities and Sink into Stupor are not played; Wistfulness is
 always evoked with blue (draw two, discard one); hybrid mana is paid as generic.
 """
@@ -120,7 +120,8 @@ class LivingEndPostbanMatchAPL(MatchAPL):
                 if agent_in_play:
                     gs.zones.battlefield.remove(c)    # not in play yet when Living End resolves
                 gs.zones.library.remove(copy)
-                self._living_end(gs, opponent)
+                if not self._countered(gs, opponent, copy):
+                    self._living_end(gs, opponent)
                 gs.zones.graveyard.append(copy)
                 if agent_in_play:
                     gs.zones.battlefield.append(c)
@@ -146,8 +147,21 @@ class LivingEndPostbanMatchAPL(MatchAPL):
                     return True
                 gs.zones.graveyard.remove(copy)
                 gs.zones.exile.append(copy)
-                self._living_end(gs, opponent, keep=c)
+                if not self._countered(gs, opponent, copy):
+                    self._living_end(gs, opponent, keep=c)
                 return True
+        return False
+
+    def _countered(self, gs, opponent, copy):
+        """Living End is cast (by cascade or by Halo Forager): the opponent gets the
+        usual chance to counter it -- Counterspell, Force of Negation, a Chalice on zero."""
+        opp_apl = getattr(gs, "_match_opp_apl", None)
+        if opponent is None or opp_apl is None:
+            return False
+        from engine.counter_resolver import try_counter_spell
+        if try_counter_spell(opp_apl, opponent, gs, copy):
+            gs._log("  [COUNTERED] Living End")
+            return True
         return False
 
     def _living_end(self, gs, opponent, keep=None):

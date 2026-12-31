@@ -135,6 +135,7 @@ COUNTER_VALIDITY = {
 # it's NOT in this set, we only counter if the value calculation says
 # so (tempo trade -- counter cost < spell cost).
 _PRIORITY_COUNTER_TARGETS = {
+    "Living End",
     # Engines / payoffs
     "Monument to Endurance", "Stormchaser's Talent", "Artist's Talent",
     "Sapling Nursery", "Earthbender Ascension", "Resonating Lute",

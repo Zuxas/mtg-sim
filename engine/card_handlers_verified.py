@@ -6537,8 +6537,10 @@ def _celestial_reunion_spell(gs, card):
 def _chalice_of_the_void_etb(gs, card):
     """Chalice of the Void — {X}{X} Artifact.
     'Enters with X charge counters. Counter spells of MV = counters.'"""
-    card.counters = (card.counters or 0) + 2  # assume X=2 typical
-    gs._log("  Chalice of the Void: 2 charge counters (cost-2 lock)")
+    # X is what the pilot paid for: it sets card._chalice_x and pays {X}{X} itself. Cast
+    # with nothing paid it is X = 0 (it used to arrive with two counters for free).
+    card.counters = int(getattr(card, "_chalice_x", 0) or 0)
+    gs._log(f"  Chalice of the Void: {card.counters} charge counter(s)")
 
 
 def _chancellor_of_annex_etb(gs, card):

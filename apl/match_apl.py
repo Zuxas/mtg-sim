@@ -324,13 +324,15 @@ class MatchAPL(BaseAPL):
                 if survives(a) and (not pressured or flies(a) or a.name in always)]
 
     def main_phase2(self, gs: GameState):
-        """After combat: cast what is left in hand, except counterspells. A counterspell
+        """After combat: cast what is left in hand, except counterspells and X spells (they
+        would be cast for X = 0: a free Chalice of the Void on zero). A counterspell
         needs a spell on the stack; the inherited default cast it into an empty stack on
         the pilot's own turn and the card was gone."""
         from engine.stack import classify_card, InteractionType
         while True:
             cards = [c for c in gs.hand() if not c.is_land()
                      and gs.mana_pool.can_cast(c.mana_cost, c.cmc)
+                     and "{X}" not in (c.mana_cost or "")       # X = 0 does nothing
                      and classify_card(c) != InteractionType.COUNTER]
             if not cards or not gs.cast_spell(min(cards, key=lambda c: c.cmc)):
                 break

@@ -192,6 +192,16 @@ def try_counter_spell(opp_apl, opp_gs, my_gs, spell) -> bool:
     that's value-positive vs the spell, casts it (paying mana), and
     returns True. Returns False if no counter fired.
     """
+    # Chalice of the Void: "Whenever a player casts a spell with mana value equal to the
+    # number of charge counters on this artifact, counter that spell." A trigger, so no
+    # card or mana is needed. The card was a log line only until now.
+    # ponytail: only the opponent's Chalice is checked, not the caster's own.
+    mv = int(getattr(spell, "cmc", 0) or 0)
+    for c in opp_gs.zones.battlefield:
+        if c.name == "Chalice of the Void" and int(getattr(c, "counters", 0) or 0) == mv:
+            opp_gs._log(f"  Chalice of the Void ({mv}): counter {spell.name}")
+            return True
+
     # Voice of Victory blocks opp from casting on our turn
     if any(c.name == "Voice of Victory" for c in my_gs.zones.battlefield):
         return False

@@ -143,6 +143,18 @@ class EldraziTronMatchAPL(MatchAPL):
         gs.mana_pool.flex += self._tron_mana_bonus(gs)
         avail = gs.mana_pool.total()
 
+        # 0. Chalice of the Void for X = 1 ({X}{X} = 2 mana): the cheap decks' one-drops.
+        # ponytail: always X = 1; our own Expedition Map is then dead too (a real cost).
+        # Pick X from the opponent's deck if another number starts to matter.
+        if not any(c.name == CHALICE for c in gs.zones.battlefield):
+            for c in list(gs.zones.hand):
+                if c.name == CHALICE and gs.mana_pool.can_pay("{2}", 2):
+                    gs.mana_pool.pay("{2}", 2)
+                    c._chalice_x = 1
+                    gs.cast_spell(c)
+                    avail = gs.mana_pool.total()
+                    break
+
         # 1. Expedition Map — sacrifice to find Tron piece ({1}, {T}, sac)
         if self._count_tron_pieces(gs) < 3:
             for c in list(gs.zones.hand):

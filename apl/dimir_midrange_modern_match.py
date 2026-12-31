@@ -1,0 +1,232 @@
+"""
+apl/dimir_midrange_modern_match.py -- Dimir Midrange (Modern) match pilot
+
+Deck: decks/dimir_midrange_modern.txt -- a flash / draw-go list: Counterspell, Spell Snare,
+Force of Negation, Subtlety, Fatal Push, Sheoldred's Edict, Orcish Bowmasters, Snapcaster
+Mage, Wan Shi Tong, Librarian, Consult the Star Charts, Kaito, Bane of Nightmares.
+
+Why this file exists: the registry pointed `dimirmidrange` at MurktideMatchAPL "as a proxy".
+That pilot's keep() wants Ragavan, Dragon's Rage Channeler or Murktide Regent, none of which
+this deck plays, so it mulliganed to four cards every game (2.1 mulligans a game, 2% wins
+against Boros Energy in scripts/pilot_audit.py) and knew none of the deck's cards.
+
+Game plan (how the deck is played):
+  1. Own turn: land, then pass with mana up. Only sorcery-speed cards are cast here
+     (Kaito, Pest Control), and creature removal when a creature is already hitting us.
+  2. Opponent's turn: counter what matters (inherited on-stack counter logic), kill the
+     best attacker before combat (Fatal Push, Sheoldred's Edict).
+  3. Opponent's end step: spend what is left on flash cards -- Consult the Star Charts,
+     Orcish Bowmasters, Wan Shi Tong, Snapcaster Mage, Subtlety, Sphinx's Revelation.
+"""
+from __future__ import annotations
+from data.card import Tag
+from engine.game_state import GameState
+from engine.match_state import safe_power, safe_toughness
+from apl.aware_match_apl import AwareMatchAPL
+
+COUNTERSPELL = "Counterspell"
+SPELL_SNARE  = "Spell Snare"
+FORCE_NEG    = "Force of Negation"
+SUBTLETY     = "Subtlety"
+PUSH         = "Fatal Push"
+EDICT        = "Sheoldred's Edict"
+PEST_CONTROL = "Pest Control"
+BOWMASTERS   = "Orcish Bowmasters"
+SNAPCASTER   = "Snapcaster Mage"
+WAN_SHI_TONG = "Wan Shi Tong, Librarian"
+CONSULT      = "Consult the Star Charts"
+KAITO        = "Kaito, Bane of Nightmares"
+CLING        = "Cling to Dust"
+REVELATION   = "Sphinx's Revelation"
+
+COUNTERS = {COUNTERSPELL, SPELL_SNARE, FORCE_NEG, SUBTLETY}
+REMOVAL  = {PUSH, EDICT}
+FLASH_PLAYS = (CONSULT, BOWMASTERS, SNAPCASTER, CLING)      # cheap end-step plays, in order
+
+
+def _creatures(gs):
+    return [c for c in gs.zones.battlefield if not c.is_land() and c.has(Tag.CREATURE)]
+
+
+class DimirMidrangeModernMatchAPL(AwareMatchAPL):
+    name = "Dimir Midrange"
+    ARCHETYPE = "control"
+
+    win_condition_damage = 20
+    max_turns = 25
+
+    WANTS_PRIORITY_STACK = True          # counter on the stack, like UW Control
+    COUNTER_COST  = 2
+    COUNTER_CARDS = COUNTERS
+
+    # Read by AwareMatchAPL._kill_with_removal for cards it dispatches itself. Fatal Push
+    # and Sheoldred's Edict have conditions that table cannot express, so they are cast by
+    # _remove() below and the table stays empty.
+    MATCH_REMOVAL = {}
+    MATCH_EXILE  = set()
+    MATCH_BOUNCE = set()
+    MATCH_WIPES  = {PEST_CONTROL}
+
+    # ---- Mulligan ----------------------------------------------------------
+    def keep(self, hand, mulligans, on_play):
+        if len(hand) <= 5:
+            return True
+        lands = sum(1 for c in hand if c.is_land())
+        if lands < 2 or lands > 5:
+            return False
+        spells = len(hand) - lands
+        return spells >= 2 or mulligans >= 1
+
+    def bottom(self, hand, n):
+        lands = sorted((c for c in hand if c.is_land()), key=lambda c: c.name)
+        spells = sorted((c for c in hand if not c.is_land()), key=lambda c: -getattr(c, "cmc", 0))
+        return (lands[4:] + spells)[:n]         # keep up to four lands, bottom the top end
+
+    # ---- Mana --------------------------------------------------------------
+    def reserve_mana(self, gs: GameState, opponent: GameState):
+        """Pass with everything up: this deck plays on the opponent's turn."""
+        gs.mana_reserve = sum(1 for c in gs.zones.battlefield if c.is_land())
+
+    # ---- Own turn ----------------------------------------------------------
+    def main_phase_match(self, gs: GameState, opponent: GameState):
+        self._opp_gs = opponent
+        self._play_land_if_able(gs)
+        lands = sum(1 for c in gs.zones.battlefield if c.is_land())
+        hand = {c.name for c in gs.zones.hand}
+        opp_creatures = _creatures(opponent) if opponent is not None else []
+
+        # Sorcery-speed plays are the only reason to tap on our own turn.
+        small = [c for c in opp_creatures if getattr(c, "cmc", 0) <= 1]
+        want_pest = PEST_CONTROL in hand and len(small) >= 2
+        want_kaito = KAITO in hand and lands >= 4 and not any(safe_power(c) >= 3 for c in opp_creatures)
+        under_attack = any(not getattr(c, "summoning_sickness", False) for c in opp_creatures)
+        if want_pest or want_kaito or (under_attack and hand & REMOVAL):
+            gs.mana_reserve = 0
+        gs.tap_lands()
+
+        if want_pest:
+            self._pest_control(gs, opponent)
+        if under_attack and opponent is not None:
+            self._remove_best(gs, opponent)
+        if want_kaito:
+            self._cast_by_name(gs, KAITO)
+
+    def main_phase(self, gs: GameState):
+        self.main_phase_match(gs, None)
+
+    # ---- Opponent's turn ---------------------------------------------------
+    def pre_combat_instant(self, gs: GameState, opponent: GameState):
+        """Kill the best creature that can attack this turn."""
+        self._remove_best(gs, opponent)
+
+    def end_step_actions(self, gs: GameState, opponent: GameState):
+        """Spend the mana we held up on flash cards."""
+        # Wan Shi Tong for as much as we can afford (X >= 2 so he draws a card).
+        for c in list(gs.zones.hand):
+            if c.name == WAN_SHI_TONG and gs.mana_pool.total() >= 4:
+                gs.cast_spell(c)
+                break
+        for c in list(gs.zones.hand):
+            if c.name == REVELATION and gs.mana_pool.total() >= 6:
+                gs.cast_spell(c)
+                break
+        for name in FLASH_PLAYS:
+            while self._cast_by_name(gs, name):
+                pass
+        # Subtlety as a 3/3 flash flier once the cheap plays are done. Its trigger targets a
+        # creature or planeswalker SPELL; at the end step there is none, so nothing happens.
+        # (The engine handler tucks a creature that is already on the battlefield, which the
+        # card cannot do, so it is switched off for this cast.)
+        if gs.mana_pool.total() >= 4:
+            keep = gs.resolved_by_pilot
+            gs.resolved_by_pilot = frozenset(keep) | {SUBTLETY}
+            try:
+                self._cast_by_name(gs, SUBTLETY)
+            finally:
+                gs.resolved_by_pilot = keep
+
+    # ---- Removal -----------------------------------------------------------
+    def _remove_best(self, gs: GameState, opponent: GameState) -> bool:
+        targets = _creatures(opponent)
+        if not targets:
+            return False
+        best = max(targets, key=lambda c: (safe_power(c), getattr(c, "cmc", 0)))
+        if safe_power(best) < 2 and len(targets) == 1:
+            return False                         # do not spend a card on a lone 1-power body
+        return self._remove(gs, opponent, best)
+
+    def _remove(self, gs: GameState, opponent: GameState, target) -> bool:
+        """Fatal Push if it can hit `target`, else Sheoldred's Edict."""
+        for c in list(gs.zones.hand):
+            if c.name == PUSH and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                # ponytail: revolt (mana value 4 or less) is not tracked; Push is treated as
+                # mana value 2 or less only. Track "a permanent left this turn" to add it.
+                if getattr(target, "cmc", 0) <= 2:
+                    return self._resolve_kill(gs, opponent, c, target)
+        for c in list(gs.zones.hand):
+            if c.name == EDICT and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                # The opponent chooses: they give up their cheapest nontoken creature.
+                nontoken = [t for t in _creatures(opponent) if "Token" not in t.name]
+                if not nontoken:
+                    return False
+                victim = min(nontoken, key=lambda t: (getattr(t, "cmc", 0), safe_power(t)))
+                return self._resolve_kill(gs, opponent, c, victim)
+        return False
+
+    def _resolve_kill(self, gs, opponent, spell, victim) -> bool:
+        gs.mana_pool.pay(spell.mana_cost, spell.cmc)
+        gs.zones.hand.remove(spell)
+        gs.zones.graveyard.append(spell)
+        gs.noncreature_spells_this_turn += 1
+        if victim in opponent.zones.battlefield:
+            opponent.zones.battlefield.remove(victim)
+            opponent.zones.graveyard.append(victim)
+        gs._log("  %s -> kills %s" % (spell.name, victim.name))
+        return True
+
+    def _pest_control(self, gs: GameState, opponent: GameState):
+        for c in list(gs.zones.hand):
+            if c.name == PEST_CONTROL and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                gs.mana_pool.pay(c.mana_cost, c.cmc)
+                gs.zones.hand.remove(c)
+                gs.zones.graveyard.append(c)
+                gs.noncreature_spells_this_turn += 1
+                n = 0
+                for side in (opponent, gs):
+                    for p in list(side.zones.battlefield):
+                        if not p.is_land() and getattr(p, "cmc", 0) <= 1:
+                            side.zones.battlefield.remove(p)
+                            side.zones.graveyard.append(p)
+                            n += 1
+                gs._log("  Pest Control: destroyed %d permanents" % n)
+                return
+
+    # ---- Helpers -----------------------------------------------------------
+    def _cast_by_name(self, gs: GameState, name: str) -> bool:
+        for c in list(gs.zones.hand):
+            if c.name == name and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                return bool(gs.cast_spell(c)) or c not in gs.zones.hand
+        return False
+
+    def _play_land_if_able(self, gs: GameState):
+        lands = [c for c in gs.zones.hand if c.is_land()]
+        if not lands or gs.land_played:
+            return
+
+        first_turn = sum(1 for c in gs.zones.battlefield if c.is_land()) == 0
+
+        def score(c):
+            n = c.name.lower()
+            tapped = "archive" in n or "sewers" in n          # surveil lands enter tapped
+            fetch = "delta" in n or "strand" in n             # the engine fetches a tapped surveil land
+            if first_turn:                                     # nothing to cast on turn 1: take the tapped land now
+                return 0 if (tapped or fetch) else 2
+            if "field of ruin" in n:
+                return 4
+            if tapped:
+                return 3
+            if fetch:
+                return 2
+            return 0                                           # untapped land: mana up this turn
+
+        gs.play_land(min(lands, key=score))

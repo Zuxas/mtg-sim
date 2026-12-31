@@ -95,9 +95,9 @@
   "match": 7.65
  },
  "dimir": {
-  "gap": 0.03,
+  "gap": -1.77,
   "goldfish": 10.12,
-  "match": 10.15
+  "match": 8.35
  },
  "dimiragggrostandard": {
   "gap": 0.24,

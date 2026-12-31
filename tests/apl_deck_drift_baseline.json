@@ -86,18 +86,6 @@
    "Sakura-Tribe Elder"
   ]
  },
- "dimir": {
-  "apl": "apl.murktide_match",
-  "deck": "decks/dimir_midrange_modern.txt",
-  "missing": [
-   "Consult the Star Charts",
-   "Fatal Push",
-   "Orcish Bowmasters",
-   "Sheoldred's Edict",
-   "Subtlety",
-   "Wan Shi Tong, Librarian"
-  ]
- },
  "dimiragggrostandard": {
   "apl": "apl.esper_raffine_standard_match",
   "deck": "decks/dimir_aggro_standard.txt",
@@ -126,18 +114,6 @@
    "Duress",
    "Superior Spider-Man",
    "Winternight Stories"
-  ]
- },
- "dimirmidrange": {
-  "apl": "apl.murktide_match",
-  "deck": "decks/dimir_midrange_modern.txt",
-  "missing": [
-   "Consult the Star Charts",
-   "Fatal Push",
-   "Orcish Bowmasters",
-   "Sheoldred's Edict",
-   "Subtlety",
-   "Wan Shi Tong, Librarian"
   ]
  },
  "dimirmurktide": {

@@ -1344,6 +1344,10 @@ class GameState:
     # by hand AND the handlers ran: Arboreal Grazer put in two lands).
     resolved_by_pilot = frozenset()
 
+    # True when the spell most recently passed to cast_spell() was countered. A pilot
+    # that carries out a spell's effect itself reads this to know not to.
+    last_cast_countered = False
+
     def can_pay_mana(self, mana_cost: str, cmc: float) -> bool:
         """Can this player pay the cost right now? Unlike mana_pool.can_cast,
         this knows the life total, so a Phyrexian pip cannot be paid with life
@@ -1964,6 +1968,7 @@ class GameState:
             return False
         self._with_own_discount(card, self.pay_mana)
         self.spells_cast_this_turn += 1
+        self.last_cast_countered = False
         # Cosmogrand Zenith — 'Whenever you cast your second spell
         # each turn, create two 1/1 white Human Soldier tokens OR
         # put a +1/+1 counter on each creature you control.' Fires
@@ -1983,6 +1988,7 @@ class GameState:
             from engine.priority_stack import run_priority_stack
             result = run_priority_stack(self, card)      # 'countered' | 'resolved'
             if result == 'countered':
+                self.last_cast_countered = True
                 # graveyard move + SBA already done inside run_priority_stack.
                 return True
             _skip_legacy_window = True                    # opp already had the window
@@ -2003,6 +2009,7 @@ class GameState:
                 finally:
                     self._in_counter_window = False
                 if countered:
+                    self.last_cast_countered = True
                     # Spell cost was paid but the spell does nothing.
                     # Move to graveyard, skip resolution. It has to leave the
                     # hand too: it used to stay there as well, so a countered

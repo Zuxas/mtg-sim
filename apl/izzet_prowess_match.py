@@ -54,6 +54,10 @@ NONCREATURE_SPELLS = {BOLT, LAVA_DART, ITERATION, PREORDAIN, BAUBLE,
 # Free spells (0 mana or alternate cost)
 FREE_SPELLS = {BAUBLE, MUTAGENIC}  # Mutagenic = 2 life
 
+# Burn the pilot resolves itself (damage straight to the opponent). Listed so the engine
+# handler does not deal the damage a second time when the spell goes through cast_spell.
+PILOT_RESOLVED = frozenset({BOLT, LAVA_DART})
+
 
 class IzzetProwessMatchAPL(MatchAPL):
     name = "Izzet Prowess"
@@ -310,6 +314,25 @@ class IzzetProwessMatchAPL(MatchAPL):
                 return True
         return False
 
+    def _cast_burn(self, gs: GameState, card, damage: int) -> bool:
+        """Cast a burn spell at the opponent's face through the stack.
+
+        Prowess triggers on the cast whether or not the spell resolves; the damage happens
+        only if it was not countered. Returns False when it could not be cast.
+        """
+        gs.resolved_by_pilot = PILOT_RESOLVED
+        if not gs.cast_spell(card):
+            return False
+        self._trigger_prowess(gs, card.name)
+        self._spells_this_turn += 1
+        self._check_flurry(gs)
+        if getattr(gs, "last_cast_countered", False):
+            gs._log(f"  {card.name}: countered (prowess still triggered)")
+            return True
+        gs.damage_dealt += damage
+        gs._log(f"  {card.name} face: {damage} dmg ({gs.damage_dealt} total) + prowess")
+        return True
+
     def _check_flurry(self, gs: GameState):
         """Flurry: if this is the 2nd spell this turn, create a Monk token."""
         if self._spells_this_turn == 2 and self._cori_on_battlefield:
@@ -466,8 +489,7 @@ class IzzetProwessMatchAPL(MatchAPL):
         for c in list(gs.zones.hand):
             if c.name in (PREORDAIN, ITERATION):
                 if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                    gs.cast_spell(c)
-                    gs.zones.draw(1)
+                    gs.cast_spell(c)     # the engine handler draws; drawing here too gave two cards
                     self._trigger_prowess(gs, c.name)
                     self._spells_this_turn += 1
                     self._check_flurry(gs)
@@ -659,16 +681,7 @@ class IzzetProwessMatchAPL(MatchAPL):
         # Lava Dart from hand — cast ALL
         for c in list(gs.zones.hand):
             if c.name == LAVA_DART:
-                if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                    gs.mana_pool.pay(c.mana_cost, c.cmc)
-                    gs.zones.hand.remove(c)
-                    gs.zones.graveyard.append(c)
-                    gs.damage_dealt += 1
-                    self._trigger_prowess(gs, LAVA_DART)
-                    self._spells_this_turn += 1
-                    gs.noncreature_spells_this_turn += 1
-                    self._check_flurry(gs)
-                    gs._log(f"  Lava Dart face: 1 dmg ({gs.damage_dealt} total) + prowess")
+                self._cast_burn(gs, c, 1)
 
         # Lava Dart flashback from GY
         dart_in_gy = next((c for c in gs.zones.graveyard if c.name == LAVA_DART), None)
@@ -689,23 +702,14 @@ class IzzetProwessMatchAPL(MatchAPL):
 
         # Lightning Bolt face — ALL of them, big prowess triggers + damage
         for c in list(gs.zones.hand):
-            if c.name == BOLT and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                gs.mana_pool.pay(c.mana_cost, c.cmc)
-                gs.zones.hand.remove(c)
-                gs.zones.graveyard.append(c)
-                gs.damage_dealt += 3
-                self._trigger_prowess(gs, BOLT)
-                self._spells_this_turn += 1
-                gs.noncreature_spells_this_turn += 1
-                self._check_flurry(gs)
-                gs._log(f"  Bolt face: 3 dmg ({gs.damage_dealt} total) + prowess")
+            if c.name == BOLT:
+                self._cast_burn(gs, c, 3)
 
         # Cantrips for extra prowess triggers
         for c in list(gs.zones.hand):
             if c.name in (PREORDAIN, ITERATION):
                 if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                    gs.cast_spell(c)
-                    gs.zones.draw(1)
+                    gs.cast_spell(c)     # the engine handler draws; drawing here too gave two cards
                     self._trigger_prowess(gs, c.name)
                     self._spells_this_turn += 1
                     self._check_flurry(gs)

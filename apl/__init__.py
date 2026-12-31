@@ -286,8 +286,8 @@ MATCH_APL_REGISTRY = {
     "yawgmoth":        ("apl.yawgmoth_match",        "YawgmothMatchAPL"),
     "golariyawgmoth":  ("apl.yawgmoth_match",        "YawgmothMatchAPL"),
     "uwcontrol":       ("apl.uw_control_modern_match","UWControlModernMatchAPL"),  # R1 priority-stack opt-in (real control APL)
-    "dimirmidrange":   ("apl.murktide_match",         "MurktideMatchAPL"),   # proxy: both Dimir tempo/control
-    "dimir":           ("apl.murktide_match",         "MurktideMatchAPL"),
+    "dimirmidrange":   ("apl.dimir_midrange_modern_match", "DimirMidrangeModernMatchAPL"),   # was the Murktide pilot as a proxy
+    "dimir":           ("apl.dimir_midrange_modern_match", "DimirMidrangeModernMatchAPL"),
     # New 2026-04-29: real-meta gap decks
     "belcher":         ("apl.belcher_match",         "BelcherMatchAPL"),
     "goblincharbelcher":("apl.belcher_match",        "BelcherMatchAPL"),

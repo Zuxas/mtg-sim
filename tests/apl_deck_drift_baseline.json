@@ -74,18 +74,6 @@
    "Sarkhan, Dragon Ascendant"
   ]
  },
- "broodscale": {
-  "apl": "apl.gruul_broodscale_match",
-  "deck": "decks/gruul_broodscale_modern.txt",
-  "missing": [
-   "Burst Lightning",
-   "Genesis Hydra",
-   "Grumgully, the Generous",
-   "Kozilek's Command",
-   "Lightning Bolt",
-   "Sakura-Tribe Elder"
-  ]
- },
  "dimiragggrostandard": {
   "apl": "apl.esper_raffine_standard_match",
   "deck": "decks/dimir_aggro_standard.txt",

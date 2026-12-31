@@ -77,7 +77,10 @@ APL_REGISTRY = {
     # Gruul Broodscale Combo (Modern) -- Low Curve gauntlet opponent (2026-06-29).
     # SYNTHETIC: APL plays it as an aggressive creature deck; not primer-validated.
     "gruulbroodscale": ("apl.gruul_broodscale_match", "GruulBroodscaleMatchAPL", "decks/gruul_broodscale_modern.txt"),
-    "broodscale":      ("apl.gruul_broodscale_match", "GruulBroodscaleMatchAPL", "decks/gruul_broodscale_modern.txt"),
+    # Broodscale Combo: the real list and a pilot that runs the Blade of the Bloodchief loop.
+    # `gruulbroodscale` above stays the invented dork list (synthetic; see its docstring).
+    "broodscale":      ("apl.broodscale_combo_match", "BroodscaleComboMatchAPL", "decks/broodscale_combo_modern.txt"),
+    "broodscalecombo": ("apl.broodscale_combo_match", "BroodscaleComboMatchAPL", "decks/broodscale_combo_modern.txt"),
     "burn":            ("apl.burn",             "BurnAPL",           None),
     "izzetcauldron":   ("apl.izzet_cauldron_standard_match", "IzzetCauldronMatchAPL", "decks/izzet_cauldron_standard.txt"),
     "monored":         ("apl.mono_red_aggro",   "MonoRedAggroAPL",   "decks/mono_red_aggro_modern.txt"),
@@ -295,7 +298,8 @@ MATCH_APL_REGISTRY = {
     "grixisreanimator":("apl.grixis_reanimator_match","GrixisReanimatorMatchAPL"),
     # Gruul Broodscale Combo (Modern) -- Low Curve gauntlet opponent (2026-06-29). SYNTHETIC stub number.
     "gruulbroodscale": ("apl.gruul_broodscale_match", "GruulBroodscaleMatchAPL"),
-    "broodscale":      ("apl.gruul_broodscale_match", "GruulBroodscaleMatchAPL"),
+    "broodscale":      ("apl.broodscale_combo_match", "BroodscaleComboMatchAPL"),
+    "broodscalecombo": ("apl.broodscale_combo_match", "BroodscaleComboMatchAPL"),
     "jeskaicontrol":   ("apl.jeskai_control_standard_match", "JeskaiControlStandardMatchAPL"),
     "jeskailute":      ("apl.jeskai_lute_standard_match", "JeskaiLuteMatchAPL"),
     "jeskaienergycontrol": ("apl.jeskai_control_standard_match", "JeskaiControlStandardMatchAPL"),

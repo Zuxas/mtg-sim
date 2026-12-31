@@ -115,7 +115,9 @@ class GoryosMatchAPL(MatchAPL):
                         white_cards = [x for x in gs.zones.hand if x != c and not x.is_land()
                                       and 'W' in (getattr(x, 'colors', []) or [])]
                         if white_cards:
-                            pitch = white_cards[0]
+                            # Keep Ephemerate to save the Solitude (it was pitched first).
+                            pitch = next((x for x in white_cards if x.name != EPHEMERATE),
+                                         white_cards[0])
                             gs.zones.hand.remove(pitch); gs.zones.exile.append(pitch)
                             gs.zones.hand.remove(c)
                             target = max(opp_threats, key=lambda x: safe_power(x))

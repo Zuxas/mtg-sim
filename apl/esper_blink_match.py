@@ -53,6 +53,7 @@ class EsperBlinkMatchAPL(MatchAPL):
         if lands > 5: return False
         if threats >= 1 and interaction >= 1 and lands >= 2: return True
         if any(c.name == THOUGHTSEIZE for c in hand) and lands >= 2: return True
+        if 2 <= lands <= 4 and (threats >= 1 or interaction >= 1): return True
         return mulligans >= 2
 
     def bottom(self, hand, n):
@@ -65,6 +66,9 @@ class EsperBlinkMatchAPL(MatchAPL):
         self.main_phase_match(gs, None)
 
     def main_phase_match(self, gs, opponent):
+        # Flickerwisp is resolved here (exile, return at the next end step); the engine
+        # handler exiles for good.
+        gs.resolved_by_pilot = frozenset({FLICKERWISP})
         self._play_land_if_able(gs)
         gs.tap_lands()
         # Revolt is active if any permanent left our battlefield this turn.
@@ -104,13 +108,20 @@ class EsperBlinkMatchAPL(MatchAPL):
         # 4. Deploy threats with ETB triggers
         for name in (PHELIA, QUANTUM, OVERLORD, FLICKERWISP, WITCH, EMPEROR):
             for c in list(gs.zones.hand):
-                if c.name == name and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                if c.name != name:
+                    continue
+                if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                     gs.cast_spell(c)
-                    if name == OVERLORD:
-                        self._overlord_etb(gs, opponent)
-                    elif name == FLICKERWISP and opponent:
+                    # Overlord's and Quantum Riddler's triggers are the engine handlers'
+                    # job; running Overlord's here as well milled eight and returned two.
+                    if name == FLICKERWISP and opponent and c in gs.zones.battlefield:
                         self._flickerwisp_etb(gs, opponent)
-                    # Quantum Riddler's draw is the engine handler's job.
+                    break
+                # The cheap modes, which is how these cards are usually cast early:
+                # Overlord for its impending cost {1}{B}, Riddler for warp {1}{U}.
+                if name == OVERLORD and gs.cast_spell_impending(c):
+                    break
+                if name == QUANTUM and gs.cast_spell_warp(c):
                     break
 
         # 5. Teferi bounce + draw
@@ -157,7 +168,7 @@ class EsperBlinkMatchAPL(MatchAPL):
                          if not c.is_land() and c.has(Tag.CREATURE)]
         if not opp_creatures: return
         target = max(opp_creatures, key=lambda c: safe_power(c))
-        if safe_power(target) < 3: return
+        if safe_power(target) < 2: return
         solitude = next((c for c in gs.zones.hand if c.name == SOLITUDE), None)
         if not solitude: return
         white_cards = [c for c in gs.zones.hand
@@ -167,9 +178,7 @@ class EsperBlinkMatchAPL(MatchAPL):
         gs.zones.hand.remove(solitude)
         gs.zones.hand.remove(pitch)
         gs.zones.exile.append(pitch)
-        gs.zones.battlefield.append(solitude)
-        solitude.turn_entered = gs.turn
-        solitude.summoning_sickness = True
+        gs.zones.graveyard.append(solitude)      # evoked: sacrificed when it enters
         if target in opponent.zones.battlefield:
             opponent.zones.battlefield.remove(target)
             opponent.zones.exile.append(target)
@@ -269,17 +278,6 @@ class EsperBlinkMatchAPL(MatchAPL):
                 gs._log(f"  Emperor Adapt: reanimate {exile_target.name} with haste+finality")
 
         return attackers
-
-    def declare_blockers(self, gs, opp, attackers):
-        assignments = {}
-        if not attackers: return assignments
-        solitudes = [c for c in gs.zones.battlefield
-                     if c.name == SOLITUDE and not getattr(c, 'tapped', False)]
-        if solitudes:
-            biggest = max(attackers, key=lambda c: safe_power(c))
-            if safe_power(biggest) >= 3:
-                assignments[id(biggest)] = [solitudes[0]]
-        return assignments
 
     def _flickerwisp_etb(self, gs, opponent):
         """Exile another target permanent, return at beginning of next end step.

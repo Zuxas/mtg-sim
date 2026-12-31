@@ -120,7 +120,7 @@ class GoryosMatchAPL(MatchAPL):
                                          white_cards[0])
                             gs.zones.hand.remove(pitch); gs.zones.exile.append(pitch)
                             gs.zones.hand.remove(c)
-                            target = max(opp_threats, key=lambda x: safe_power(x))
+                            target = max(opp_threats, key=lambda c: (getattr(c, 'cmc', 0) >= 1, safe_power(c), getattr(c, 'cmc', 0)))   # a card before a token
                             if target in opponent.zones.battlefield:
                                 opponent.zones.battlefield.remove(target)
                                 opponent.zones.exile.append(target)
@@ -281,7 +281,7 @@ class GoryosMatchAPL(MatchAPL):
                        and gs.mana_pool.can_pay("{W}" if cost(x) == 1 else "{%d}{W}" % (cost(x) - 1), cost(x))]
                 if not hit:
                     continue
-                t = max(hit, key=lambda x: (safe_power(x), getattr(x, 'cmc', 0)))
+                t = max(hit, key=lambda c: (getattr(c, 'cmc', 0) >= 1, safe_power(c), getattr(c, 'cmc', 0)))
                 n = cost(t)
                 gs.mana_pool.pay("{W}" if n == 1 else "{%d}{W}" % (n - 1), n)
                 opponent.zones.battlefield.remove(t)

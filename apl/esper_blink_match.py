@@ -198,7 +198,7 @@ class EsperBlinkMatchAPL(MatchAPL):
         opp_creatures = [c for c in opponent.zones.battlefield
                          if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
         if not opp_creatures: return
-        target = max(opp_creatures, key=lambda c: safe_power(c))
+        target = max(opp_creatures, key=lambda c: (getattr(c, 'cmc', 0) >= 1, safe_power(c), getattr(c, 'cmc', 0)))   # a card before a token
         if not _worth_removing(target): return
         solitude = next((c for c in gs.zones.hand if c.name == SOLITUDE), None)
         if not solitude: return
@@ -241,7 +241,7 @@ class EsperBlinkMatchAPL(MatchAPL):
                   if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
         if not theirs:
             return
-        t = max(theirs, key=lambda c: (safe_power(c), getattr(c, 'cmc', 0)))
+        t = max(theirs, key=lambda c: (getattr(c, 'cmc', 0) >= 1, safe_power(c), getattr(c, 'cmc', 0)))
         opponent.zones.battlefield.remove(t)
         opponent.zones.exile.append(t)
         opponent.life += safe_power(t)
@@ -262,7 +262,7 @@ class EsperBlinkMatchAPL(MatchAPL):
                          if not c.is_land() and c.has(Tag.CREATURE)
                          and getattr(c, 'cmc', 0) <= mv_cap and not has_ward(c)]
         if not opp_creatures: return
-        target = max(opp_creatures, key=lambda c: safe_power(c))
+        target = max(opp_creatures, key=lambda c: (getattr(c, 'cmc', 0) >= 1, safe_power(c), getattr(c, 'cmc', 0)))   # a card before a token
         if not _worth_removing(target): return
         for c in list(gs.zones.hand):
             if c.name == FATAL_PUSH and gs.mana_pool.can_cast(c.mana_cost, c.cmc):

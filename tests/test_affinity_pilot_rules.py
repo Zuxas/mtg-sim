@@ -9,6 +9,7 @@
 3. Munitions tokens deal their damage when they leave the battlefield: they need a sacrifice
    outlet. Each token was 2 free damage the moment it was made.
 4. One-mana artifacts and Thoughtcast were never cast.
+5. Urza's Saga (four copies) did nothing: no Constructs, no chapter III fetch.
 """
 import contextlib
 import io
@@ -53,6 +54,7 @@ def test_behaviour_over_games():
     text = "\n".join(lines)
     assert "Thoughtcast" in text, "Thoughtcast is never cast"
     assert "Munitions: sacrifice" in text
+    assert "Urza's Saga: Construct" in text and "Urza's Saga III: fetch" in text
     # no free Munitions damage: every Munitions line names a sacrifice
     assert "Munitions: sac " not in text
 

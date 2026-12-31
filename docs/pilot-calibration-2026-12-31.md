@@ -15,33 +15,35 @@ Mean gap as the fixes in this branch went in:
 | Izzet Prowess: Dragon's Rage Channeler has no prowess, Violent Urge does not draw | 29.7 |
 | Dimir Midrange gets its own pilot; Prowess burn goes on the stack; its cantrips draw once | 27.3 |
 | Goryo's pilot casts Faithful Mending, uses the Frog's discard, blocks and responds | 25.7 |
-| Broodscale Combo: the real list and a pilot that runs the Blade of the Bloodchief loop | 22.5 |
+| Broodscale Combo: the real list (pre-ban) and a pilot that runs the Blade of the Bloodchief loop | 22.5 |
+| Esper Blink: evoked Solitude is sacrificed, default blocks, impending and warp, one Overlord trigger | 21.9 |
+| Izzet Affinity: Mox Opal mana, Kappa grows, Munitions need an outlet, Urza's Saga works | 18.6 |
 
 Now:
 
 | Gap | Pairing (win % of the first deck) | Sim | Recorded (matches) |
 |---|---|---|---|
-| 41.6 | Esper Blink vs Izzet Affinity | 83.5 | 41.9 (186) |
-| 41.0 | Boros Energy vs Esper Blink | 89.9 | 48.9 (178) |
 | 38.9 | Amulet Titan vs Izzet Prowess | 23.0 | 61.9 (155) |
-| 35.9 | Izzet Affinity vs Izzet Prowess | 23.0 | 58.9 (341) |
 | 34.5 | Izzet Prowess vs W-U-B-G Goryo's | 75.8 | 41.3 (167) |
+| 33.7 | Boros Energy vs Esper Blink | 82.6 | 48.9 (178) |
 | 31.2 | Goryo's Vengeance vs Izzet Prowess | 24.4 | 55.6 (196) |
-| 29.7 | Boros Energy vs Izzet Affinity | 78.4 | 48.7 (230) |
 | 23.8 | Dimir Midrange vs Izzet Prowess | 23.1 | 46.9 (160) |
 | 23.3 | Eldrazi Tron vs Izzet Prowess | 39.9 | 63.2 (337) |
 | 21.7 | Boros Energy vs Eldrazi Tron | 76.8 | 55.1 (198) |
 | 21.0 | Broodscale Combo vs Izzet Prowess | 38.8 | 59.8 (174) |
-| 20.9 | Esper Blink vs Izzet Prowess | 30.0 | 50.9 (336) |
-| 17.8 | Esper Blink vs Mono Green Broodscale | 65.4 | 47.6 (227) |
+| 20.7 | Esper Blink vs Izzet Prowess | 30.2 | 50.9 (336) |
+| 16.9 | Esper Blink vs Mono Green Broodscale | 64.5 | 47.6 (227) |
+| 15.7 | Esper Blink vs Izzet Affinity | 57.6 | 41.9 (186) |
 | 15.4 | Izzet Prowess vs Mono Green Broodscale | 61.6 | 46.2 (353) |
+| 15.2 | Izzet Affinity vs Izzet Prowess | 43.7 | 58.9 (341) |
+| 12.4 | Eldrazi Tron vs Izzet Affinity | 43.5 | 55.9 (220) |
+| 11.1 | Boros Energy vs Izzet Affinity | 59.8 | 48.7 (230) |
 | 10.1 | Domain Zoo vs Izzet Prowess | 45.5 | 55.6 (180) |
-| 8.4 | Izzet Affinity vs Mono Green Broodscale | 30.5 | 38.9 (198) |
-| 7.2 | Eldrazi Tron vs Izzet Affinity | 63.1 | 55.9 (220) |
+| 3.4 | Izzet Affinity vs Mono Green Broodscale | 42.3 | 38.9 (198) |
 | 2.7 | Boros Energy vs Izzet Prowess | 45.2 | 47.9 (282) |
-| 2.2 | Eldrazi Tron vs Esper Blink | 50.0 | 47.8 (159) |
+| 1.5 | Eldrazi Tron vs Esper Blink | 46.3 | 47.8 (159) |
 
-**Mean Gap 22.5 Over 19 Pairs.** A recorded match is best of three with sideboards and the sim number is game one,
+**Mean Gap 18.6 Over 19 Pairs.** A recorded match is best of three with sideboards and the sim number is game one,
 so a few points of gap are expected; twenty are not.
 
 Reading at the start: Izzet Prowess won 75-93% against everything, though its own kill turns were
@@ -63,7 +65,6 @@ in hand at the end, `dead` = cards held at the end at least 80% of the times the
 | dimir | DimirMidrangeModernMatchAPL | 0.14 | 33% | 7% | 1x Sphinx's Revelation |
 | orzhovblink | UWBlinkMatchAPL | 0.43 | 34% | 9% | 4x Overlord of the Balemurk; 4x Solitude; 4x Quantum Riddler |
 | gruulbroodscale | GruulBroodscaleMatchAPL | 0.08 | 24% | 10% | 4x Glaring Fleshraker; 4x Kozilek's Command |
-| affinity | IzzetAffinityMatchAPL | 0.33 | 22% | 15% | - |
 | dimirmurktide | MurktideMatchAPL | 1.65 | 12% | 15% | - |
 | espervengance | GoryosMatchAPL | 0.36 | 22% | 15% | - |
 | yawgmoth | YawgmothMatchAPL | 1.39 | 14% | 17% | - |
@@ -74,6 +75,7 @@ in hand at the end, `dead` = cards held at the end at least 80% of the times the
 | amulettitan | AmuletTitanMatchAPL | 0.21 | 25% | 27% | - |
 | livingend | LivingEndMatchAPL | 0.83 | 27% | 30% | 1x Commandeer; 1x Wistfulness; 4x Subtlety |
 | broodscale | BroodscaleComboMatchAPL | 0.25 | 24% | 37% | - |
+| affinity | IzzetAffinityMatchAPL | 0.17 | 18% | 42% | - |
 | grixismidrange | GrixisMidrangeMatchAPL | 0.16 | 12% | 49% | - |
 | eldraziramp | EldraziRampMatchAPL | 0.29 | 9% | 49% | - |
 | borosenergylowcurve | BorosEnergyMatchAPL | 0.21 | 14% | 51% | - |
@@ -101,5 +103,12 @@ in hand at the end, `dead` = cards held at the end at least 80% of the times the
 
 ## 5. Order of work
 
-Esper Blink (Boros Energy beats it 90% in the sim, 49% recorded), Izzet Affinity, Amulet Titan, Eldrazi Tron,
-then Goryo's and Dimir again. Each fix is measured with section 1 before and after.
+Goryo's (the two worst pairings), Amulet Titan, Esper Blink against Boros Energy, Eldrazi Tron, Dimir again.
+Each fix is measured with section 1 before and after.
+
+## 6. The lists are pre-ban
+
+`gen/ban_list.py`: Basking Broodscale and Malevolent Rumble were banned in Modern on 2026-11-30. The Modern
+deck files here are from April 2026 and `tests/deck_legality_baseline.json` lists many that hold banned cards
+(Boros Energy: Phlage). The recorded results used above are from all of 2026, so this calibration is of the
+pilots against the old format. Lists for the current format have to be pulled from the meta database.

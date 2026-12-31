@@ -63,6 +63,7 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
         self._artifact_count = 0
         self._kappa_counters = 0
         self._opal_used = False
+        self._saga_lore = {}                 # id(Urza's Saga) -> lore counters
         self._artifacts_cast_this_turn = 0   # for Pinnacle Emissary Drone creation
         self._munitions_pending = 0          # Weapons Manufacturing Munitions tokens
 
@@ -169,6 +170,10 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
                 and any(c.name == MOX_OPAL for c in gs.zones.battlefield)):
             gs.mana_pool.flex += 1
             self._opal_used = True
+        avail = gs.mana_pool.total()
+
+        # 1d. Urza's Saga: Constructs on II and III, then fetch an artifact that costs 0 or 1.
+        self._urzas_saga(gs, _on_artifact_enter)
         avail = gs.mana_pool.total()
 
         # 2. Weapons Manufacturing ({2}) — creates Munitions tokens on each artifact entering
@@ -292,6 +297,39 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
         for c in list(gs.zones.hand):
             if c.has(Tag.CREATURE) and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                 gs.cast_spell(c)
+
+    def _urzas_saga(self, gs, on_artifact_enter):
+        """One lore counter a turn. II and III: {2}, {T}: create a 0/0 Construct that gets
+        +1/+1 for each artifact you control (made in response to chapter III as well, which
+        is the usual play). III: search for an artifact card with mana cost {0} or {1}, put
+        it onto the battlefield; the Saga is then sacrificed."""
+        artifacts = self._count_artifacts(gs)
+        for c in gs.zones.battlefield:                      # Constructs follow the artifact count
+            if getattr(c, "_saga_construct", False):
+                c.power = c.toughness = str(artifacts)
+        for saga in [c for c in gs.zones.battlefield if c.name == SAGA]:
+            lore = self._saga_lore.get(id(saga), 0) + 1
+            self._saga_lore[id(saga)] = lore
+            if lore >= 2 and gs.mana_pool.total() >= 2:
+                gs.mana_pool.pay("{2}", 2)
+                tok = gs._make_token("Construct Token", "0", "0", "Token Artifact Creature - Construct")
+                tok._saga_construct = True
+                on_artifact_enter(is_nontoken=False)
+                n = self._count_artifacts(gs)
+                tok.power = tok.toughness = str(n)
+                gs._log("  Urza's Saga: Construct %d/%d" % (n, n))
+            if lore >= 3:
+                cheap = [c for c in gs.zones.library
+                         if "Artifact" in (c.type_line or "") and getattr(c, "cmc", 9) <= 1 and not c.is_land()]
+                pick = next((c for c in cheap if c.name == SHADOWSPEAR), None) or (cheap[0] if cheap else None)
+                if pick is not None:
+                    gs.zones.library.remove(pick)
+                    gs.zones.battlefield.append(pick)
+                    pick.turn_entered = gs.turn
+                    on_artifact_enter(is_nontoken=True)
+                gs.zones.battlefield.remove(saga)
+                gs.zones.graveyard.append(saga)
+                gs._log("  Urza's Saga III: fetch %s" % (pick.name if pick else "nothing"))
 
     def _make_evasive(self, kappa):
         """Kappa Cannoneer can't be blocked this turn.

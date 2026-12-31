@@ -235,8 +235,9 @@ class MatchAPL(BaseAPL):
         calls main_phase2 and dumps leftovers at opp's face."""
         if opponent is None:
             return
+        from engine.match_state import has_ward
         opp_creatures = [c for c in opponent.zones.battlefield
-                         if not c.is_land() and c.has(Tag.CREATURE)]
+                         if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
         if not opp_creatures:
             return
         # Sort biggest first — we want to answer the real threat
@@ -748,8 +749,9 @@ class GenericMatchAPL(MatchAPL):
 
     def _try_removal(self, gs: GameState, opponent: GameState):
         """Use removal on opponent's biggest creature."""
+        from engine.match_state import has_ward
         opp_creatures = [c for c in opponent.zones.battlefield
-                         if not c.is_land() and c.has(Tag.CREATURE)]
+                         if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
         if not opp_creatures: return
         from engine.match_state import safe_power, safe_toughness
         from engine.stack import classify_card, InteractionType, get_burn_damage

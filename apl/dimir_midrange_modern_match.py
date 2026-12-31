@@ -21,7 +21,7 @@ Game plan (how the deck is played):
 from __future__ import annotations
 from data.card import Tag
 from engine.game_state import GameState
-from engine.match_state import safe_power, safe_toughness
+from engine.match_state import safe_power, safe_toughness, has_ward
 from apl.aware_match_apl import AwareMatchAPL
 
 COUNTERSPELL = "Counterspell"
@@ -204,7 +204,7 @@ class DimirMidrangeModernMatchAPL(AwareMatchAPL):
 
     # ---- Removal -----------------------------------------------------------
     def _remove_best(self, gs: GameState, opponent: GameState) -> bool:
-        targets = _creatures(opponent)
+        targets = [c for c in _creatures(opponent) if not has_ward(c)]
         if not targets:
             return False
         best = max(targets, key=lambda c: (safe_power(c), getattr(c, "cmc", 0)))

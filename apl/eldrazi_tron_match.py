@@ -20,7 +20,7 @@ from typing import Optional
 from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
-from engine.match_state import safe_power, safe_toughness
+from engine.match_state import safe_power, safe_toughness, has_ward
 
 KARN       = "Karn, the Great Creator"
 UGIN       = "Ugin, Eye of the Storms"
@@ -176,7 +176,8 @@ class EldraziTronMatchAPL(MatchAPL):
         # 3. Removal — Dismember (pay 4 life for free) or Kozilek's Command
         if opponent:
             opp_cr = [c for c in opponent.zones.battlefield
-                     if not c.is_land() and c.has(Tag.CREATURE) and safe_power(c) >= 2]
+                     if not c.is_land() and c.has(Tag.CREATURE) and safe_power(c) >= 2
+                     and not has_ward(c)]
             if opp_cr:
                 target = max(opp_cr, key=lambda x: safe_power(x))
                 # Dismember: {1}{B/P}{B/P} = 1 mana + 4 life, deals -5/-5
@@ -277,7 +278,8 @@ class EldraziTronMatchAPL(MatchAPL):
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn
                 if opponent:
-                    targets = [x for x in opponent.zones.battlefield if not x.is_land()]
+                    targets = [x for x in opponent.zones.battlefield
+                               if not x.is_land() and not has_ward(x)]
                     if targets:
                         t = max(targets, key=lambda x: safe_power(x))
                         opponent.zones.battlefield.remove(t)
@@ -293,7 +295,8 @@ class EldraziTronMatchAPL(MatchAPL):
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn; c.summoning_sickness = True
                 if opponent:
-                    targets = [x for x in opponent.zones.battlefield if not x.is_land()]
+                    targets = [x for x in opponent.zones.battlefield
+                               if not x.is_land() and not has_ward(x)]
                     if targets:
                         t = max(targets, key=lambda x: safe_power(x))
                         opponent.zones.battlefield.remove(t)
@@ -330,7 +333,7 @@ class EldraziTronMatchAPL(MatchAPL):
                     # Mode: exile creature MV <= X
                     opp_cr = [x for x in opponent.zones.battlefield
                              if x.has(Tag.CREATURE) and not x.is_land()
-                             and getattr(x, 'cmc', 0) <= x_val]
+                             and getattr(x, 'cmc', 0) <= x_val and not has_ward(x)]
                     if opp_cr:
                         t = max(opp_cr, key=lambda x: safe_power(x))
                         opponent.zones.battlefield.remove(t)

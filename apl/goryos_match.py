@@ -13,7 +13,7 @@ from typing import Optional
 from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
-from engine.match_state import safe_power, safe_toughness
+from engine.match_state import safe_power, safe_toughness, has_ward
 
 ATRAXA    = "Atraxa, Grand Unifier"
 GRISELBRAND = "Griselbrand"
@@ -107,7 +107,8 @@ class GoryosMatchAPL(MatchAPL):
         # 2. Solitude EVOKE — free creature exile (pitch white card)
         if opponent:
             opp_threats = [c for c in opponent.zones.battlefield
-                          if not c.is_land() and c.has(Tag.CREATURE) and _is_threat(c)]
+                          if not c.is_land() and c.has(Tag.CREATURE) and _is_threat(c)
+                          and not has_ward(c)]
             if opp_threats:
                 for c in list(gs.zones.hand):
                     if c.name == SOLITUDE:
@@ -273,6 +274,7 @@ class GoryosMatchAPL(MatchAPL):
                         else getattr(x, 'cmc', 0) + 1
                 hit = [x for x in opponent.zones.battlefield
                        if x.has(Tag.CREATURE) and not x.is_land() and _is_threat(x)
+                       and not has_ward(x)
                        and cost(x) <= total
                        and gs.mana_pool.can_pay("{W}" if cost(x) == 1 else "{%d}{W}" % (cost(x) - 1), cost(x))]
                 if not hit:

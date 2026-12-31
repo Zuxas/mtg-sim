@@ -253,8 +253,9 @@ class AwareMatchAPL(MatchAPL):
           - Kill a permanent before it can be blinked in response to removal
           - Use exile removal on BLINK_BAIT before opponent can Into the Flood Maw
         """
+        from engine.match_state import has_ward
         opp_creatures = [c for c in opponent.zones.battlefield
-                         if not c.is_land() and c.has(Tag.CREATURE)]
+                         if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
         if not opp_creatures:
             return
 

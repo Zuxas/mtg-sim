@@ -26,6 +26,7 @@ Mean gap as the fixes in this branch went in:
 | Esper Blink: stops attacking into boards that eat the attacker, keeps blockers under pressure, removes one-power engine creatures | 13.8 |
 | Esper Blink: evoked Solitude kept with Ephemerate (was pitching the Ephemerate), no second Phelia, full-cost creatures before warp; engine: a shock land enters tapped at 4 life or less | 13.4 |
 | Ward: Blink, Boros Energy and Prowess removal no longer targets a warded creature (Kappa Cannoneer, ward {4}) | 12.5 |
+| Ward for the other pilots that resolve their own removal (Tron, Dimir, Goryo's, the MatchAPL and AwareMatchAPL defaults); the rule is right and the average went up 0.3 (Tron now loses more to Affinity than recorded) | 12.8 |
 
 Now:
 
@@ -44,14 +45,14 @@ Now:
 | 10.1 | Eldrazi Tron vs Esper Blink | 57.9 | 47.8 (159) |
 | 9.9 | Boros Energy vs Izzet Affinity | 58.6 | 48.7 (230) |
 | 9.7 | Domain Zoo vs Izzet Prowess | 45.9 | 55.6 (180) |
-| 4.7 | Eldrazi Tron vs Izzet Affinity | 51.2 | 55.9 (220) |
+| 9.6 | Eldrazi Tron vs Izzet Affinity | 46.3 | 55.9 (220) |
 | 4.1 | Boros Energy vs Eldrazi Tron | 51.0 | 55.1 (198) |
 | 3.5 | Izzet Affinity vs Mono Green Broodscale | 42.4 | 38.9 (198) |
 | 2.7 | Dimir Midrange vs Izzet Prowess | 44.2 | 46.9 (160) |
 | 2.7 | Boros Energy vs Izzet Prowess | 45.2 | 47.9 (282) |
 | 2.6 | Esper Blink vs Izzet Prowess | 48.3 | 50.9 (336) |
 
-**Mean Gap 12.5 Over 19 Pairs.** A recorded match is best of three with sideboards and the sim number is game one,
+**Mean Gap 12.8 Over 19 Pairs.** A recorded match is best of three with sideboards and the sim number is game one,
 so a few points of gap are expected; twenty are not.
 
 Reading at the start: Izzet Prowess won 75-93% against everything, though its own kill turns were

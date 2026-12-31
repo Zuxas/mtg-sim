@@ -390,10 +390,13 @@ class GoryosMatchAPL(MatchAPL):
                 return
 
     def declare_attackers(self, gs, opponent):
-        return [c for c in gs.zones.battlefield
-                if not c.is_land() and c.has(Tag.CREATURE)
-                and not getattr(c, 'summoning_sickness', False)
-                and not getattr(c, 'tapped', False)]
+        ready = [c for c in gs.zones.battlefield
+                 if not c.is_land() and c.has(Tag.CREATURE)
+                 and not getattr(c, 'summoning_sickness', False)
+                 and not getattr(c, 'tapped', False)]
+        # A creature Goryo's Vengeance brought back is exiled at end of turn: it attacks.
+        hasty = self._goryo_exile.name if self._goryo_exile is not None else None
+        return self.safe_attackers(gs, opponent, ready, always=(hasty,) if hasty else ())
 
     def respond_to_spell(self, gs, opponent, spell):
         """Default responses, minus the combo pieces: the default reads Ephemerate's

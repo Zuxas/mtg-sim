@@ -297,6 +297,31 @@ class MatchAPL(BaseAPL):
                 # spells (they'll go face per SPELL_EFFECTS).
                 return
 
+    def safe_attackers(self, gs: GameState, opponent: GameState, attackers,
+                       gone=None, always=()):
+        """Attackers worth sending, for pilots that used to attack with everything:
+        all of them when it is lethal or the other side has no creature; otherwise only
+        those no blocker can kill, and none on the ground while their board would kill
+        us in two turns. `gone` is a creature of theirs to leave out (removed before
+        blocks); names in `always` attack under pressure too."""
+        from engine.keywords import KWTag
+        from engine.match_state import safe_power, safe_toughness
+        if not opponent or not attackers:
+            return attackers
+        theirs = [c for c in opponent.zones.battlefield
+                  if c.has(Tag.CREATURE) and not c.is_land() and c is not gone]
+        if not theirs or sum(safe_power(c) for c in attackers) >= opponent.life:
+            return attackers
+        def flies(c):
+            return KWTag.FLYING in getattr(c, 'tags', ())
+        pressured = 2 * sum(safe_power(c) for c in theirs) >= gs.life
+        def survives(a):
+            blockers = [b for b in theirs if not flies(a) or flies(b)]
+            return not any(safe_power(b) >= safe_toughness(a) for b in blockers)
+        # ponytail: reach is not checked, and a pump after blocks is not foreseen.
+        return [a for a in attackers
+                if survives(a) and (not pressured or flies(a) or a.name in always)]
+
     def main_phase2(self, gs: GameState):
         """After combat: cast what is left in hand, except counterspells. A counterspell
         needs a spell on the stack; the inherited default cast it into an empty stack on

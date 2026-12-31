@@ -14,7 +14,6 @@ from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
 from engine.match_state import safe_power, safe_toughness
-from engine.keywords import KWTag
 
 SOLITUDE   = "Solitude"
 FATAL_PUSH = "Fatal Push"
@@ -38,10 +37,6 @@ def _worth_removing(c):
     """Two power, or any creature card (mana value 1+): the one-power creatures in the
     aggressive decks are their engines. A 0-cost 1/1 token is not worth a card."""
     return safe_power(c) >= 2 or getattr(c, 'cmc', 0) >= 1
-
-
-def _can_fly(c):
-    return KWTag.FLYING in getattr(c, 'tags', ())
 
 
 class EsperBlinkMatchAPL(MatchAPL):
@@ -353,23 +348,14 @@ class EsperBlinkMatchAPL(MatchAPL):
         ground while their board would kill us in two turns; otherwise only attackers
         that no blocker can kill (Phelia counts their best creature as gone: her attack
         trigger exiles it until end of turn)."""
-        if not opponent or not attackers:
-            return attackers
-        theirs = [c for c in opponent.zones.battlefield
-                  if c.has(Tag.CREATURE) and not c.is_land()]
-        if not theirs or sum(safe_power(c) for c in attackers) >= opponent.life:
-            return attackers
-        if any(c.name == PHELIA for c in attackers):
-            best = max(theirs, key=lambda x: safe_power(x))
-            if safe_power(best) >= 2:
-                theirs = [c for c in theirs if c is not best]
-        pressured = 2 * sum(safe_power(c) for c in theirs) >= gs.life
-        def survives(a):
-            blockers = [b for b in theirs if not _can_fly(a) or _can_fly(b)]
-            return not any(safe_power(b) >= safe_toughness(a) for b in blockers)
-        # ponytail: reach is not checked, and a pump after blocks is not foreseen.
-        return [a for a in attackers
-                if survives(a) and (not pressured or _can_fly(a) or a.name == PHELIA)]
+        gone = None
+        if opponent and any(c.name == PHELIA for c in attackers):
+            theirs = [c for c in opponent.zones.battlefield
+                      if c.has(Tag.CREATURE) and not c.is_land()]
+            best = max(theirs, key=lambda x: safe_power(x), default=None)
+            if best is not None and safe_power(best) >= 2:
+                gone = best
+        return self.safe_attackers(gs, opponent, attackers, gone=gone, always=(PHELIA,))
 
     def _flickerwisp_etb(self, gs, opponent):
         """Exile another target permanent, return at beginning of next end step.

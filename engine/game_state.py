@@ -1346,6 +1346,9 @@ class GameState:
 
     # True when the spell most recently passed to cast_spell() was countered. A pilot
     # that carries out a spell's effect itself reads this to know not to.
+    # ponytail: a shock land is taken tapped at this life or below, whatever the hand
+    # holds. A real pilot weighs the spell it enables; make it a pilot hook if that matters.
+    SHOCK_LIFE_FLOOR = 4
     last_cast_countered = False
 
     def can_pay_mana(self, mana_cost: str, cmc: float) -> bool:
@@ -1805,7 +1808,7 @@ class GameState:
 
         # Shock land: pay 2 life for untapped
         if best.name.lower() in self.SHOCK_LANDS:
-            if need_mana_now:
+            if need_mana_now and self.life > self.SHOCK_LIFE_FLOOR:
                 self.life -= 2
                 self._log(f"  Shock: {best.name} (pay 2 life, life={self.life})")
             else:
@@ -1916,6 +1919,11 @@ class GameState:
 
         # Shock lands: pay 2 life in goldfish (perfect player wants speed)
         if card.name.lower() in self.SHOCK_LANDS:
+            if self.life <= self.SHOCK_LIFE_FLOOR:
+                # At low life the land enters tapped: a pilot was paying 2 life at 3.
+                card.tapped = True
+                self._log(f"  Land: {card.name} (enters tapped, life {self.life})")
+                return True
             self.life -= 2
             self._log(f"  Shock: {card.name} (pay 2 life, life={self.life})")
 

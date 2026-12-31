@@ -50,6 +50,7 @@ class EsperBlinkMatchAPL(MatchAPL):
     max_turns = 14
 
     def __init__(self):
+        self._eph_rebound = False   # Ephemerate is cast again next upkeep (rebound)
         self._phelia_exile_returns = []  # (card, owner) tuples, returned at end step
         self._revolt_active = False      # True if a permanent left our battlefield this turn
         self._flickerwisp_exiles = []    # (card, owner) to return next end step
@@ -96,6 +97,12 @@ class EsperBlinkMatchAPL(MatchAPL):
             c.name in (FLICKERWISP, EPHEMERATE) for c in gs.zones.graveyard
         )
 
+        # Ephemerate rebound: blink Solitude again, exile their best creature.
+        if self._eph_rebound:
+            self._eph_rebound = False
+            if opponent and any(c.name == SOLITUDE for c in gs.zones.battlefield):
+                self._solitude_exile(gs, opponent, "Ephemerate rebound")
+
         # 1. Thoughtseize T1 — rip their best card
         if opponent and gs.turn <= 2:
             for c in list(gs.zones.hand):
@@ -122,7 +129,18 @@ class EsperBlinkMatchAPL(MatchAPL):
             self._use_fatal_push(gs, opponent)
 
         # 4. Deploy threats with ETB triggers
-        for name in (PHELIA, QUANTUM, OVERLORD, FLICKERWISP, WITCH, EMPEROR):
+        # Full-cost casts first; the cheap modes (below) only with what is left. Warping
+        # Riddler first used the mana a Flickerwisp or Witch Enchanter needed.
+        for name in (PHELIA, FLICKERWISP, WITCH, EMPEROR, QUANTUM, OVERLORD):
+            for c in list(gs.zones.hand):
+                if name == PHELIA and any(x.name == PHELIA for x in gs.zones.battlefield):
+                    break          # legendary: a second one is sacrificed on arrival
+                if c.name == name and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                    gs.cast_spell(c)
+                    if name == FLICKERWISP and opponent and c in gs.zones.battlefield:
+                        self._flickerwisp_etb(gs, opponent)
+                    break
+        for name in (OVERLORD, QUANTUM):
             for c in list(gs.zones.hand):
                 if c.name != name:
                     continue
@@ -172,8 +190,10 @@ class EsperBlinkMatchAPL(MatchAPL):
         attempts = 0
         while changed and attempts < 15:
             changed = False; attempts += 1
+            on_board = {x.name for x in gs.zones.battlefield}
             castable = [c for c in gs.zones.hand
-                        if c.has(Tag.CREATURE) and gs.mana_pool.can_cast(c.mana_cost, c.cmc)]
+                        if c.has(Tag.CREATURE) and gs.mana_pool.can_cast(c.mana_cost, c.cmc)
+                        and not (c.name == PHELIA and PHELIA in on_board)]
             if castable:
                 spell = min(castable, key=lambda c: getattr(c, 'cmc', 0))
                 if gs.cast_spell(spell): changed = True
@@ -188,18 +208,49 @@ class EsperBlinkMatchAPL(MatchAPL):
         solitude = next((c for c in gs.zones.hand if c.name == SOLITUDE), None)
         if not solitude: return
         white_cards = [c for c in gs.zones.hand
-                       if c != solitude and 'W' in (getattr(c, 'mana_cost', '') or '')]
+                       if c is not solitude and 'W' in (getattr(c, 'mana_cost', '') or '')]
         if not white_cards: return
-        pitch = min(white_cards, key=lambda c: safe_power(c) if c.has(Tag.CREATURE) else 0)
+        # Keep one Ephemerate back: evoke, then Ephemerate with the sacrifice on the stack
+        # keeps Solitude and exiles a second creature (and a third on the rebound). The
+        # pilot used to pitch the Ephemerate itself.
+        eph = next((c for c in white_cards if c.name == EPHEMERATE), None)
+        others = [c for c in white_cards if c is not eph]
+        pitch = min(others, key=lambda c: safe_power(c) if c.has(Tag.CREATURE) else 0) if others else eph
+        if pitch is eph:
+            eph = None
         gs.zones.hand.remove(solitude)
         gs.zones.hand.remove(pitch)
         gs.zones.exile.append(pitch)
-        gs.zones.graveyard.append(solitude)      # evoked: sacrificed when it enters
         if target in opponent.zones.battlefield:
             opponent.zones.battlefield.remove(target)
             opponent.zones.exile.append(target)
         opponent.life += safe_power(target)
         gs._log(f"  Solitude (pitch {pitch.name}) → exile {target.name}")
+        # ponytail: Ephemerate is paid and resolved by hand here (no blink path through the
+        # stack), so it cannot be countered.
+        if eph is not None and gs.mana_pool.can_pay("{W}", 1):
+            gs.mana_pool.pay("{W}", 1)
+            gs.zones.hand.remove(eph)
+            gs.zones.exile.append(eph)                # rebound: cast again next upkeep
+            self._eph_rebound = True
+            gs.zones.battlefield.append(solitude)     # returned at end step; it stays
+            solitude.turn_entered = gs.turn
+            solitude.summoning_sickness = True
+            self._solitude_exile(gs, opponent, "Ephemerate on Solitude")
+        else:
+            gs.zones.graveyard.append(solitude)       # evoked: sacrificed when it enters
+
+    def _solitude_exile(self, gs, opponent, why):
+        """Solitude's enters trigger: exile their best creature, they gain its power."""
+        theirs = [c for c in opponent.zones.battlefield
+                  if not c.is_land() and c.has(Tag.CREATURE)]
+        if not theirs:
+            return
+        t = max(theirs, key=lambda c: (safe_power(c), getattr(c, 'cmc', 0)))
+        opponent.zones.battlefield.remove(t)
+        opponent.zones.exile.append(t)
+        opponent.life += safe_power(t)
+        gs._log(f"  {why}: exile {t.name}")
 
     def _use_fatal_push(self, gs, opponent):
         """Fatal Push with revolt awareness.

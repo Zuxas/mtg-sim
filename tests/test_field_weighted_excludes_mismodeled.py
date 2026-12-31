@@ -60,9 +60,10 @@ assert lookup("Izzet Spellementals")["direction"] != "UNUSABLE"
 print("lessons flagged: OK")
 
 # #139: a deck run by another archetype's APL is flagged on its exact name only.
-for name in ("Dimir Midrange", "Boros Dragons", "Four-Color Elemental", "orzhovblink"):
+for name in ("Boros Dragons", "Four-Color Elemental", "orzhovblink"):
     assert lookup(name) and lookup(name)["direction"] == "BORROWED APL", name
-for name in ("dimirmidrangejermey", "dimirmidrangestd", "Azorius Blink", "blink", "golgari", "Golgari Midrange",
+# "Dimir Midrange" got its own pilot (apl/dimir_midrange_modern_match.py) and lost the flag.
+for name in ("Dimir Midrange", "dimirmidrangejermey", "dimirmidrangestd", "Azorius Blink", "blink", "golgari", "Golgari Midrange",
              "Azorius Omniscience"):
     assert lookup(name) is None, name
 # Selesnya Landfall runs its own APL: flagged as a Landfall deck, not as borrowed

@@ -44,6 +44,11 @@ class EsperBlinkMatchAPL(MatchAPL):
         self._flickerwisp_exiles = []    # (card, owner) to return next end step
         self._finality_creatures = []    # creatures with finality counter, sacrificed at end step
 
+    def main_phase2(self, gs):
+        """Nothing: the main phase casts what this deck wants on its own turn. The
+        inherited default emptied the hand after combat (removal and blink spells with
+        no target)."""
+
     def keep(self, hand, mulligans, on_play):
         if len(hand) <= 4: return True
         lands = sum(1 for c in hand if c.is_land())

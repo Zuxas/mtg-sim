@@ -297,6 +297,18 @@ class MatchAPL(BaseAPL):
                 # spells (they'll go face per SPELL_EFFECTS).
                 return
 
+    def main_phase2(self, gs: GameState):
+        """After combat: cast what is left in hand, except counterspells. A counterspell
+        needs a spell on the stack; the inherited default cast it into an empty stack on
+        the pilot's own turn and the card was gone."""
+        from engine.stack import classify_card, InteractionType
+        while True:
+            cards = [c for c in gs.hand() if not c.is_land()
+                     and gs.mana_pool.can_cast(c.mana_cost, c.cmc)
+                     and classify_card(c) != InteractionType.COUNTER]
+            if not cards or not gs.cast_spell(min(cards, key=lambda c: c.cmc)):
+                break
+
     def main_phase_match(self, gs: GameState, opponent: GameState):
         """
         Main phase with opponent awareness.

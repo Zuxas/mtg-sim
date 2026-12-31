@@ -27,9 +27,16 @@ THOUGHTSEIZE = "Thoughtseize"
 PRISMATIC = "Prismatic Ending"
 FATAL     = "Fatal Push"
 FAITHFUL  = "Faithful Mending"
+PEST      = "Pest Control"
+MARCH     = "March of Otherworldly Light"
 
 REANIMATE_TARGETS = {ATRAXA, GRISELBRAND, ULAMOG_D}
 REMOVAL = {SOLITUDE, PRISMATIC, FATAL}
+
+
+def _is_threat(c):
+    """Worth a removal spell: two power, or any creature card (not a 0-cost token)."""
+    return safe_power(c) >= 2 or getattr(c, 'cmc', 0) >= 1
 
 
 class GoryosMatchAPL(MatchAPL):
@@ -100,7 +107,7 @@ class GoryosMatchAPL(MatchAPL):
         # 2. Solitude EVOKE — free creature exile (pitch white card)
         if opponent:
             opp_threats = [c for c in opponent.zones.battlefield
-                          if not c.is_land() and c.has(Tag.CREATURE) and safe_power(c) >= 2]
+                          if not c.is_land() and c.has(Tag.CREATURE) and _is_threat(c)]
             if opp_threats:
                 for c in list(gs.zones.hand):
                     if c.name == SOLITUDE:
@@ -193,6 +200,8 @@ class GoryosMatchAPL(MatchAPL):
             # No targets in GY — try to discard one via Psychic Frog
             pass
 
+        self._cheap_removal(gs, opponent)
+
         # 4. Psychic Frog ({U}{B}) — discard outlet + flying clock
         for c in list(gs.zones.hand):
             if c.name == PSYCHIC and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
@@ -211,6 +220,9 @@ class GoryosMatchAPL(MatchAPL):
             if c.name == QUANTUM and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                 gs.cast_spell(c)      # the engine handler draws the card; once
                 gs._log(f"  Quantum Riddler: 4/6 flying, draw 1")
+                break
+            if c.name == QUANTUM and gs.cast_spell_warp(c):   # Warp {1}{U}
+                gs._log(f"  Quantum Riddler: warp")
                 break
 
         # 6. Removal
@@ -232,6 +244,50 @@ class GoryosMatchAPL(MatchAPL):
             if c.has(Tag.CREATURE) and c.name not in REANIMATE_TARGETS:
                 if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                     gs.cast_spell(c)
+
+    def _cheap_removal(self, gs, opponent):
+        """Prismatic Ending and March of Otherworldly Light on the best creature they can
+        hit; Pest Control when it destroys two or more and none of ours."""
+        # ponytail: paid and resolved by hand like Fatal Push, so they cannot be countered;
+        # converge is taken as one colour per mana spent (three-colour fetch mana base).
+        if opponent is None:
+            return
+        for c in list(gs.zones.hand):
+            total = gs.mana_pool.total()
+            if c.name == PEST and gs.mana_pool.can_pay("{W}{B}", 2):
+                small = [x for x in opponent.zones.battlefield
+                         if not x.is_land() and getattr(x, 'cmc', 0) <= 1]
+                ours = [x for x in gs.zones.battlefield
+                        if not x.is_land() and getattr(x, 'cmc', 0) <= 1]
+                if len(small) < 2 or ours:
+                    continue
+                gs.mana_pool.pay("{W}{B}", 2)
+                for x in small:
+                    opponent.zones.battlefield.remove(x)
+                    opponent.zones.graveyard.append(x)
+                gs._log(f"  Pest Control: destroy {len(small)}")
+            elif c.name in (PRISMATIC, MARCH):
+                extra = 0 if c.name == PRISMATIC else 1      # March costs {X}{W}
+                def cost(x):
+                    return max(1, getattr(x, 'cmc', 0)) + extra if c.name == PRISMATIC \
+                        else getattr(x, 'cmc', 0) + 1
+                hit = [x for x in opponent.zones.battlefield
+                       if x.has(Tag.CREATURE) and not x.is_land() and _is_threat(x)
+                       and cost(x) <= total
+                       and gs.mana_pool.can_pay("{W}" if cost(x) == 1 else "{%d}{W}" % (cost(x) - 1), cost(x))]
+                if not hit:
+                    continue
+                t = max(hit, key=lambda x: (safe_power(x), getattr(x, 'cmc', 0)))
+                n = cost(t)
+                gs.mana_pool.pay("{W}" if n == 1 else "{%d}{W}" % (n - 1), n)
+                opponent.zones.battlefield.remove(t)
+                opponent.zones.exile.append(t)
+                gs._log(f"  {c.name}: exile {t.name}")
+            else:
+                continue
+            gs.zones.hand.remove(c)
+            gs.zones.graveyard.append(c)
+            gs.noncreature_spells_this_turn += 1
 
     def _faithful_mending(self, gs):
         """Faithful Mending ({W}{U}): gain 2, draw two, discard two. Flashback {1}{W}{U}.
@@ -338,6 +394,19 @@ class GoryosMatchAPL(MatchAPL):
                 if not c.is_land() and c.has(Tag.CREATURE)
                 and not getattr(c, 'summoning_sickness', False)
                 and not getattr(c, 'tapped', False)]
+
+    def respond_to_spell(self, gs, opponent, spell):
+        """Default responses, minus the combo pieces: the default reads Ephemerate's
+        'exile target creature' as removal and threw it away on the opponent's turn."""
+        # ponytail: if Ephemerate is the first instant in hand, a March behind it is not
+        # considered this window. Filter the hand instead if that starts to matter.
+        c = super().respond_to_spell(gs, opponent, spell)
+        return None if c is not None and c.name in (EPHEMERATE, GORYOS) else c
+
+    def main_phase2(self, gs):
+        """Nothing: the main phase casts what this deck wants on its own turn. The
+        inherited default emptied the hand after combat (removal and blink spells with
+        no target)."""
 
     def end_step_actions(self, gs, opponent): pass
 

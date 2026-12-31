@@ -86,6 +86,11 @@ class DimirMidrangeModernMatchAPL(AwareMatchAPL):
     MATCH_WIPES  = {PEST_CONTROL}
 
     # ---- Mulligan ----------------------------------------------------------
+    def main_phase2(self, gs):
+        """Nothing: the main phase casts what this deck wants on its own turn. The
+        inherited default emptied the hand after combat (removal and blink spells with
+        no target)."""
+
     def keep(self, hand, mulligans, on_play):
         if len(hand) <= 5:
             return True

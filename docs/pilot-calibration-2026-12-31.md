@@ -22,32 +22,33 @@ Mean gap as the fixes in this branch went in:
 | Dimir Midrange: post-ban Frog list, threats cast on its own turn | 16.9 |
 | Engine: Force of Negation and Subtlety can be cast by exiling a blue card | 16.3 |
 | Amulet Titan: blocks (it refused every block before) | 15.3 |
+| Second main phase no longer throws cards away (counterspells for every match pilot; Goryo's, Dimir, Blink cast nothing there); Goryo's casts its removal and warps Riddler | 14.6 |
 
 Now:
 
 | Gap | Pairing (win % of the first deck) | Sim | Recorded (matches) |
 |---|---|---|---|
-| 34.6 | Izzet Prowess vs W-U-B-G Goryo's | 75.9 | 41.3 (167) |
-| 33.7 | Boros Energy vs Esper Blink | 82.6 | 48.9 (178) |
-| 31.2 | Goryo's Vengeance vs Izzet Prowess | 24.4 | 55.6 (196) |
+| 34.3 | Boros Energy vs Esper Blink | 83.2 | 48.9 (178) |
+| 25.9 | Izzet Prowess vs W-U-B-G Goryo's | 67.2 | 41.3 (167) |
+| 24.1 | Goryo's Vengeance vs Izzet Prowess | 31.5 | 55.6 (196) |
 | 21.0 | Broodscale Combo vs Izzet Prowess | 38.8 | 59.8 (174) |
-| 20.7 | Esper Blink vs Izzet Prowess | 30.2 | 50.9 (336) |
+| 20.3 | Esper Blink vs Izzet Prowess | 30.6 | 50.9 (336) |
 | 20.2 | Amulet Titan vs Izzet Prowess | 41.7 | 61.9 (155) |
-| 16.9 | Esper Blink vs Mono Green Broodscale | 64.5 | 47.6 (227) |
-| 15.7 | Esper Blink vs Izzet Affinity | 57.6 | 41.9 (186) |
+| 19.5 | Esper Blink vs Izzet Affinity | 61.4 | 41.9 (186) |
+| 15.5 | Esper Blink vs Mono Green Broodscale | 63.1 | 47.6 (227) |
 | 15.4 | Izzet Prowess vs Mono Green Broodscale | 61.6 | 46.2 (353) |
 | 15.2 | Izzet Affinity vs Izzet Prowess | 43.7 | 58.9 (341) |
 | 13.1 | Eldrazi Tron vs Izzet Prowess | 50.1 | 63.2 (337) |
+| 12.7 | Eldrazi Tron vs Esper Blink | 60.5 | 47.8 (159) |
 | 11.1 | Boros Energy vs Izzet Affinity | 59.8 | 48.7 (230) |
-| 10.1 | Eldrazi Tron vs Esper Blink | 57.9 | 47.8 (159) |
-| 10.1 | Domain Zoo vs Izzet Prowess | 45.5 | 55.6 (180) |
-| 7.9 | Dimir Midrange vs Izzet Prowess | 39.0 | 46.9 (160) |
-| 4.5 | Eldrazi Tron vs Izzet Affinity | 51.4 | 55.9 (220) |
+| 10.4 | Domain Zoo vs Izzet Prowess | 45.2 | 55.6 (180) |
+| 4.7 | Eldrazi Tron vs Izzet Affinity | 51.2 | 55.9 (220) |
 | 4.1 | Boros Energy vs Eldrazi Tron | 51.0 | 55.1 (198) |
-| 3.4 | Izzet Affinity vs Mono Green Broodscale | 42.3 | 38.9 (198) |
+| 3.5 | Izzet Affinity vs Mono Green Broodscale | 42.4 | 38.9 (198) |
+| 3.3 | Dimir Midrange vs Izzet Prowess | 43.6 | 46.9 (160) |
 | 2.7 | Boros Energy vs Izzet Prowess | 45.2 | 47.9 (282) |
 
-**Mean Gap 15.3 Over 19 Pairs.** A recorded match is best of three with sideboards and the sim number is game one,
+**Mean Gap 14.6 Over 19 Pairs.** A recorded match is best of three with sideboards and the sim number is game one,
 so a few points of gap are expected; twenty are not.
 
 Reading at the start: Izzet Prowess won 75-93% against everything, though its own kill turns were

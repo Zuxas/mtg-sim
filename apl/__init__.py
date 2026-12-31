@@ -107,6 +107,7 @@ APL_REGISTRY = {
     "glockulous":      ("apl.glockulous",       "GlockulousAPL",     "decks/glockulous_modern.txt"),
     "jeskaiblink":     ("apl.jeskai_blink",     "JeskaiBlinkAPL",    "decks/jeskai_blink_modern.txt"),
     "livingend":       ("apl.living_end",       "LivingEndAPL",      "decks/living_end_modern.txt"),
+    "livingendpostban": ("apl.living_end", "LivingEndAPL", "decks/living_end_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "temurbreach":     ("apl.temur_breach",     "TemurBreachAPL",    "decks/temur_breach_modern.txt"),
     "uwcontrol":       ("apl.uw_control",       "UWControlAPL",      "decks/uw_control_modern.txt"),
     "yawgmoth":        ("apl.yawgmoth",         "YawgmothAPL",       "decks/yawgmoth_modern.txt"),
@@ -299,6 +300,7 @@ MATCH_APL_REGISTRY = {
     "affinity":        ("apl.affinity_match",        "IzzetAffinityMatchAPL"),
     "glockulous":      ("apl.glockulous_match",      "GlockulousMatchAPL"),
     "livingend":       ("apl.living_end_match",      "LivingEndMatchAPL"),
+    "livingendpostban": ("apl.living_end_postban_match", "LivingEndPostbanMatchAPL"),
     "yawgmoth":        ("apl.yawgmoth_match",        "YawgmothMatchAPL"),
     "golariyawgmoth":  ("apl.yawgmoth_match",        "YawgmothMatchAPL"),
     "uwcontrol":       ("apl.uw_control_modern_match","UWControlModernMatchAPL"),  # R1 priority-stack opt-in (real control APL)

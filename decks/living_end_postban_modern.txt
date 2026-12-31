@@ -1,0 +1,51 @@
+// Living End (2026-12-30)
+// Event: MTGO League
+// Source: mtg_meta.db deck_id=529345
+// Main: 60 | Sideboard: 15
+// Post-ban list (after the 2026-11-30 announcement).
+
+4 Endurance
+4 Force of Negation
+4 Generous Ent
+4 Misty Rainforest
+4 Overlord of the Balemurk
+4 Shardless Agent
+4 Subtlety
+4 Wistfulness
+3 Living End
+2 Formidable Speaker
+2 Seasoned Cryomancer
+2 Troll of Khazad-dûm
+1 Breeding Pool
+1 Colossal Skyturtle
+1 Disciple of Freyalise
+1 Flare of Denial
+1 Flooded Grove
+1 Forest
+1 Halo Forager
+1 Hedge Maze
+1 Island
+1 Mirrorshell Crab
+1 Mistrise Village
+1 Overgrown Tomb
+1 Sink into Stupor
+1 Sunken Ruins
+1 Superior Spider-Man
+1 Swamp
+1 Undercity Sewers
+1 Underground Mortuary
+1 Watery Grave
+
+// Sideboard
+3 Mystical Dispute
+2 Inevitable Betrayal
+1 Ashiok, Dream Render
+1 Commandeer
+1 Culling Ritual
+1 Damping Sphere
+1 Dismember
+1 Force of Vigor
+1 Foundation Breaker
+1 Mai, Scornful Striker
+1 Mirrorshell Crab
+1 Murderous Rider

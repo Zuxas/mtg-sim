@@ -339,6 +339,11 @@
   "goldfish": 9.85,
   "match": 6.2
  },
+ "livingendpostban": {
+  "gap": -1.99,
+  "goldfish": 9.29,
+  "match": 7.3
+ },
  "mardudiscard": {
   "gap": -0.26,
   "goldfish": 6.23,

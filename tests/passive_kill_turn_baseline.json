@@ -100,9 +100,9 @@
   "match": 7.65
  },
  "dimir": {
-  "gap": -1.77,
+  "gap": -2.12,
   "goldfish": 10.12,
-  "match": 8.35
+  "match": 8.0
  },
  "dimiragggrostandard": {
   "gap": 0.24,
@@ -113,6 +113,11 @@
   "gap": -0.29,
   "goldfish": 9.67,
   "match": 9.38
+ },
+ "dimirmidrangepostban": {
+  "gap": -2.94,
+  "goldfish": 10.89,
+  "match": 7.95
  },
  "dimirmidrangestd": {
   "gap": 0.38,

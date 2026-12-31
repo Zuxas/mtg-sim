@@ -37,8 +37,22 @@ def test_registry_points_at_the_dimir_pilot():
 def test_pilot_names_only_cards_the_deck_plays():
     import apl.dimir_midrange_modern_match as m
     main = {c.name for c in _quiet(load_deck_from_file, DECK)[0]}
-    named = m.COUNTERS | m.REMOVAL | set(m.FLASH_PLAYS) | {m.PEST_CONTROL, m.WAN_SHI_TONG, m.KAITO, m.REVELATION}
+    named = m.COUNTERS | {m.PUSH, m.EDICT} | set(m.FLASH_PLAYS) | {m.PEST_CONTROL, m.WAN_SHI_TONG, m.KAITO, m.REVELATION}
     assert named <= main, "pilot names cards the deck does not play: %s" % sorted(named - main)
+
+
+def test_post_ban_list_is_known():
+    """The list after the 2026-11-30 bans is a Psychic Frog deck; the pilot names its cards."""
+    import inspect
+    import apl.dimir_midrange_modern_match as m
+    from apl import APL_REGISTRY
+    deck = "decks/dimir_midrange_postban_modern.txt"
+    assert APL_REGISTRY["dimirmidrangepostban"][2] == deck
+    main = _quiet(load_deck_from_file, deck)[0]
+    assert len(main) == 60
+    src = inspect.getsource(m)
+    unnamed = sorted({c.name for c in main if not c.is_land() and c.name not in src})
+    assert not unnamed, "cards the pilot never names: %s" % unnamed
 
 
 def test_it_does_not_mulligan_to_four():
@@ -58,6 +72,7 @@ def test_last_cast_countered_defaults_to_false():
 if __name__ == "__main__":
     test_registry_points_at_the_dimir_pilot()
     test_pilot_names_only_cards_the_deck_plays()
+    test_post_ban_list_is_known()
     test_it_does_not_mulligan_to_four()
     test_last_cast_countered_defaults_to_false()
     print("ok")

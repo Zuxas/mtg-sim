@@ -38,9 +38,24 @@ CONSULT      = "Consult the Star Charts"
 KAITO        = "Kaito, Bane of Nightmares"
 CLING        = "Cling to Dust"
 REVELATION   = "Sphinx's Revelation"
+# The post-ban list (decks/dimir_midrange_postban_modern.txt) is a Psychic Frog deck: it
+# taps on its own turn for cheap threats and discard, then holds up the rest.
+THOUGHTSEIZE = "Thoughtseize"
+FROG         = "Psychic Frog"
+TAMIYO       = "Tamiyo, Inquisitive Student"
+RIDDLER      = "Quantum Riddler"
+MURKTIDE     = "Murktide Regent"
+PREORDAIN    = "Preordain"
+DROWN        = "Drown in the Loch"
+STUPOR       = "Sink into Stupor"
+# Sorcery-speed cards cast on our own turn, best first.
+# Flash creatures are in the list too: held for the opponent's end step they sat in hand for
+# turns (the mana held up was gone by then), so they are cast on our own turn like any threat.
+PROACTIVE = (THOUGHTSEIZE, TAMIYO, FROG, BOWMASTERS, PREORDAIN, SNAPCASTER, KAITO, RIDDLER, CONSULT,
+             WAN_SHI_TONG, SUBTLETY)
 
 COUNTERS = {COUNTERSPELL, SPELL_SNARE, FORCE_NEG, SUBTLETY}
-REMOVAL  = {PUSH, EDICT}
+REMOVAL  = {PUSH, EDICT, DROWN}
 FLASH_PLAYS = (CONSULT, BOWMASTERS, SNAPCASTER, CLING)      # cheap end-step plays, in order
 
 
@@ -102,14 +117,48 @@ class DimirMidrangeModernMatchAPL(AwareMatchAPL):
         under_attack = any(not getattr(c, "summoning_sickness", False) for c in opp_creatures)
         if want_pest or want_kaito or (under_attack and hand & REMOVAL):
             gs.mana_reserve = 0
+        else:
+            # Tap only what the proactive cards need; the rest stays up for the opponent's turn.
+            # Keep two lands up for a Counterspell in hand once we have four lands.
+            hold = 2 if (lands >= 4 and hand & {COUNTERSPELL, DROWN}) else 0
+            spend, budget = 0, lands - hold
+            for name in PROACTIVE:
+                for c in gs.zones.hand:
+                    if c.name != name:
+                        continue
+                    cost = 2 if name == RIDDLER and lands < 5 else int(getattr(c, "cmc", 0) or 0)   # warp {1}{U}
+                    if name == KAITO and not want_kaito:
+                        continue
+                    if spend + cost <= budget:
+                        spend += cost
+            gs.mana_reserve = max(0, lands - spend)
         gs.tap_lands()
 
         if want_pest:
             self._pest_control(gs, opponent)
         if under_attack and opponent is not None:
             self._remove_best(gs, opponent)
-        if want_kaito:
-            self._cast_by_name(gs, KAITO)
+        for name in PROACTIVE:
+            if name == KAITO and not want_kaito:
+                continue
+            if name == THOUGHTSEIZE and (opponent is None or not opponent.zones.hand or gs.life <= 6):
+                continue
+            for c in list(gs.zones.hand):
+                if c.name != name:
+                    continue
+                if name == SUBTLETY:
+                    if gs.mana_pool.total() >= 4:         # hard cast, as a 3/3 flash flier
+                        keep = gs.resolved_by_pilot
+                        gs.resolved_by_pilot = frozenset(keep) | {SUBTLETY}
+                        try:
+                            gs.cast_spell(c)
+                        finally:
+                            gs.resolved_by_pilot = keep
+                elif gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                    gs.cast_spell(c)
+                elif name == RIDDLER:
+                    gs.cast_spell_warp(c)                 # Warp {1}{U}: draw now, recast later
+        self._cast_murktide(gs)
 
     def main_phase(self, gs: GameState):
         self.main_phase_match(gs, None)
@@ -164,6 +213,10 @@ class DimirMidrangeModernMatchAPL(AwareMatchAPL):
                 if getattr(target, "cmc", 0) <= 2:
                     return self._resolve_kill(gs, opponent, c, target)
         for c in list(gs.zones.hand):
+            if c.name == DROWN and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                if getattr(target, "cmc", 0) <= len(opponent.zones.graveyard):
+                    return self._resolve_kill(gs, opponent, c, target)
+        for c in list(gs.zones.hand):
             if c.name == EDICT and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                 # The opponent chooses: they give up their cheapest nontoken creature.
                 nontoken = [t for t in _creatures(opponent) if "Token" not in t.name]
@@ -183,6 +236,32 @@ class DimirMidrangeModernMatchAPL(AwareMatchAPL):
             opponent.zones.graveyard.append(victim)
         gs._log("  %s -> kills %s" % (spell.name, victim.name))
         return True
+
+    def _cast_murktide(self, gs: GameState):
+        """Murktide Regent {5}{U}{U}, delve: each card exiled from our graveyard pays {1}.
+        It enters with a +1/+1 counter for each instant and sorcery exiled."""
+        for c in list(gs.zones.hand):
+            if c.name != MURKTIDE:
+                continue
+            delve = min(len(gs.zones.graveyard), 5)
+            if delve < 3 or not gs.mana_pool.can_pay("{U}{U}", 2) or gs.mana_pool.total() < 7 - delve:
+                return
+            gs.mana_pool.pay("{U}{U}", 2)
+            rest = 5 - delve
+            if rest:
+                gs.mana_pool.pay("{%d}" % rest, rest)
+            spells = 0
+            for _ in range(delve):
+                x = gs.zones.graveyard.pop(0)
+                spells += 1 if (x.has(Tag.INSTANT) or x.has(Tag.SORCERY)) else 0
+                gs.zones.exile.append(x)
+            gs.zones.hand.remove(c)
+            gs.zones.battlefield.append(c)
+            c.turn_entered = gs.turn
+            c.summoning_sickness = True
+            c.counters = (c.counters or 0) + spells
+            gs._log("  Murktide Regent: delve %d, %d counters" % (delve, spells))
+            return
 
     def _pest_control(self, gs: GameState, opponent: GameState):
         for c in list(gs.zones.hand):

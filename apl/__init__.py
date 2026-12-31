@@ -125,6 +125,7 @@ APL_REGISTRY = {
 
     # ── Standard / Pioneer ──
     "dimirmidrange":   ("apl.dimir_midrange",   "DimirMidrangeAPL",  "decks/dimir_midrange_modern.txt"),
+    "dimirmidrangepostban": ("apl.dimir_midrange", "DimirMidrangeAPL", "decks/dimir_midrange_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "dimir":           ("apl.dimir_midrange",   "DimirMidrangeAPL",  "decks/dimir_midrange_modern.txt"),
     "monogreenlandfall": ("apl.mono_green_landfall", "MonoGreenLandfallAPL", "decks/mono_green_landfall_standard.txt"),
     "standardaggro":   ("apl.standard_aggro",   "StandardAggroAPL",  None),
@@ -294,6 +295,7 @@ MATCH_APL_REGISTRY = {
     "golariyawgmoth":  ("apl.yawgmoth_match",        "YawgmothMatchAPL"),
     "uwcontrol":       ("apl.uw_control_modern_match","UWControlModernMatchAPL"),  # R1 priority-stack opt-in (real control APL)
     "dimirmidrange":   ("apl.dimir_midrange_modern_match", "DimirMidrangeModernMatchAPL"),   # was the Murktide pilot as a proxy
+    "dimirmidrangepostban": ("apl.dimir_midrange_modern_match", "DimirMidrangeModernMatchAPL"),
     "dimir":           ("apl.dimir_midrange_modern_match", "DimirMidrangeModernMatchAPL"),
     # New 2026-04-29: real-meta gap decks
     "belcher":         ("apl.belcher_match",         "BelcherMatchAPL"),

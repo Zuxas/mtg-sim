@@ -402,6 +402,25 @@ class GoryosMatchAPL(MatchAPL):
         hasty = self._goryo_exile.name if self._goryo_exile is not None else None
         return self.safe_attackers(gs, opponent, ready, always=(hasty,) if hasty else ())
 
+    def declare_blockers(self, gs, opp, attackers):
+        """The default blocks, after Psychic Frog has grown: 'Discard a card: put a +1/+1
+        counter on this creature' works at instant speed, so an untapped Frog discards
+        its reanimation targets and spare lands before blocks. A 1/2 Frog used to watch
+        a 3/4 go by with Atraxa stuck in hand."""
+        frog = next((c for c in gs.zones.battlefield
+                     if c.name == PSYCHIC and not getattr(c, 'tapped', False)), None)
+        if frog is not None and attackers:
+            in_play = sum(1 for c in gs.zones.battlefield if c.is_land())
+            lands = [c for c in gs.zones.hand if c.is_land()]
+            spare = [c for c in gs.zones.hand if c.name in REANIMATE_TARGETS]
+            spare += lands[max(0, 5 - in_play):]          # keep enough to reach five lands
+            for c in spare[:3]:
+                gs.zones.hand.remove(c)
+                gs.zones.graveyard.append(c)
+                frog.counters += 1
+                gs._log(f"  Psychic Frog: discard {c.name} before blocks (+1/+1 counter)")
+        return MatchAPL.declare_blockers(self, gs, opp, attackers)
+
     def respond_to_spell(self, gs, opponent, spell):
         """Default responses, minus the combo pieces: the default reads Ephemerate's
         'exile target creature' as removal and threw it away on the opponent's turn."""

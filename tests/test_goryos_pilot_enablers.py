@@ -58,7 +58,10 @@ def test_frog_on_the_battlefield_bins_a_target():
 
 
 def test_blocks_and_responses_are_the_defaults():
-    assert m.GoryosMatchAPL.declare_blockers is MatchAPL.declare_blockers
+    # declare_blockers grows Psychic Frog first, then defers to the default.
+    import inspect
+    assert "MatchAPL.declare_blockers(self, gs, opp, attackers)" in inspect.getsource(
+        m.GoryosMatchAPL.declare_blockers)
     # respond_to_spell is the default minus the combo pieces (never Ephemerate or Goryo's)
     # -- see test_main2_keeps_counterspells for the cards it used to throw away.
     assert m.GoryosMatchAPL.main_phase2 is not MatchAPL.main_phase2

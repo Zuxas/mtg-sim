@@ -20,6 +20,8 @@ Mean gap as the fixes in this branch went in:
 | Izzet Affinity: Mox Opal mana, Kappa grows, Munitions need an outlet, Urza's Saga works | 18.6 |
 | Eldrazi Tron: Expedition Map finds Tron, default blocks, post-ban cards | 17.2 |
 | Dimir Midrange: post-ban Frog list, threats cast on its own turn | 16.9 |
+| Engine: Force of Negation and Subtlety can be cast by exiling a blue card | 16.3 |
+| Amulet Titan: blocks (it refused every block before) | 15.3 |
 
 Now:
 

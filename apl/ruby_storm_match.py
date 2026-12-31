@@ -10,6 +10,14 @@ the Grapeshot whenever it was castable; it killed a do-nothing opponent on turn 
 won 0 games in 200 against Boros Energy. This one holds its rituals until the turn it
 goes off.
 
+Measured 2026-12-31 on the post-ban list (2 Wish, no Grapeshot main): against an opponent
+that does nothing it wins 221 of 300, average kill turn 10.6, and loses the other 79 by
+running out of library; a real pilot kills around turn 4. Its chains often end a few
+points short (storm 14-17) with no second finisher. NOT YET a believable Storm deck.
+What a real pilot does that this does not: Grapeshot again from the graveyard after
+Past in Flames, Wish for Empty the Warrens, Desperate Ritual spliced onto Hex Magic,
+Artist's Talent, and judging the whole chain before starting it.
+
 Known gaps (ponytail): the chain is paid for and resolved here, not through the stack,
 so none of it can be countered; mana is counted as a number, not by colour; Wish always
 finds Grapeshot or Past in Flames; Artist's Talent is not played;

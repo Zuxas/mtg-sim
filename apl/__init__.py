@@ -44,6 +44,7 @@ APL_REGISTRY = {
 
     # ── Modern (goldfish) ──
     "borosenergy":     ("apl.boros_energy",     "BorosEnergyAPL",    "decks/boros_energy_modern.txt"),
+    "borosenergypostban": ("apl.boros_energy", "BorosEnergyAPL", "decks/boros_energy_postban_modern.txt"),   # current list, no Phlage
     "borosenergyvariantjermey": ("apl.boros_energy", "BorosEnergyAPL",
         "decks/boros_energy_variant_jermey_2026-04-26.txt"),
     # Team Resolve post-ban "Low Curve Boros Energy" (Zuxas, ~70% real WR). Reuses
@@ -244,6 +245,7 @@ MATCH_APL_REGISTRY = {
     "sultaimidrange":  ("apl.sultai_midrange_match",  "SultaiMidrangeMatchAPL"),
     "grixismidrange":  ("apl.grixis_midrange_match",  "GrixisMidrangeMatchAPL"),
     "borosenergy":     ("apl.boros_energy_match",   "BorosEnergyMatchAPL"),
+    "borosenergypostban": ("apl.boros_energy_match", "BorosEnergyMatchAPL"),
     "borosenergylowcurve": ("apl.boros_energy_match", "BorosEnergyMatchAPL"),      # Low Curve post-ban variant
     "izzetprowess":    ("apl.izzet_prowess_match",  "IzzetProwessMatchAPL"),       # Modern
     "prowess":         ("apl.izzet_prowess_match",  "IzzetProwessMatchAPL"),       # Modern alias

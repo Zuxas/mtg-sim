@@ -84,6 +84,11 @@
   "goldfish": 6.24,
   "match": 6.28
  },
+ "borosenergypostban": {
+  "gap": 1.25,
+  "goldfish": 4.93,
+  "match": 6.17
+ },
  "borosenergyvariantjermey": {
   "gap": 1.07,
   "goldfish": 4.86,

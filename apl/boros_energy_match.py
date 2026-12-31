@@ -39,6 +39,7 @@ VOICE_OF_VICTORY = "Voice of Victory"
 RANGER_CAPTAIN   = "Ranger-Captain of Eos"
 AVATAR_ROKU      = "Avatar Roku"
 BLOOD_MOON       = "Blood Moon"
+KIRK             = "Captain James T. Kirk"
 
 # Dead in goldfish but LIVE in match mode
 REMOVAL_SPELLS = {LIGHTNING_BOLT, GALVANIC, STATIC_PRISON, THRABEN_CHARM}
@@ -438,6 +439,8 @@ class BorosEnergyMatchAPL(MatchAPL):
             if not self._cast(gs, card):
                 break
             self._grant_arena_haste(gs, card)
+            if card.name == KIRK and card in gs.zones.battlefield:
+                self._kirk_trigger(gs)
             # Ranger-Captain of Eos ETB: search library for a creature with MV <= 1.
             # Oracle: "When this creature enters, you may search your library for a
             # creature card with mana value 1 or less, reveal it, put it into your hand."
@@ -499,6 +502,17 @@ class BorosEnergyMatchAPL(MatchAPL):
             self._gained_life_this_turn = True
         return ok
 
+    def _kirk_trigger(self, gs: GameState):
+        """Captain James T. Kirk: "Whenever Captain Kirk enters or attacks, choose one. If you
+        have no cards in hand, choose one or more instead. Discard a card, then draw a card /
+        Create a 1/1 red Officer creature token / Creatures you control get +1/+0 until end
+        of turn."
+        ponytail: always the token (it feeds Guide of Souls, Ocelot Pride and Bombardment).
+        The +1/+0 mode and "one or more" with an empty hand are not modelled; add them if
+        Kirk's matchups read low."""
+        self._token(gs, "Officer Token", "1", "1", "Creature - Officer")
+        gs._log("  Captain Kirk: +1 Officer token")
+
     def _token(self, gs: GameState, *args):
         """gs._make_token, noting life gained from Guide of Souls."""
         before = gs.life
@@ -538,6 +552,8 @@ class BorosEnergyMatchAPL(MatchAPL):
             attackers.append(c)
             if c.name == VOICE_OF_VICTORY:
                 voices_attacking += 1
+        for _ in [c for c in attackers if c.name == KIRK]:
+            self._kirk_trigger(gs)
 
         # Ragavan combat damage trigger: "Whenever Ragavan deals combat damage to a
         # player, create a Treasure token and exile the top card of that player's library."

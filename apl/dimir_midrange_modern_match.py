@@ -207,9 +207,12 @@ class DimirMidrangeModernMatchAPL(AwareMatchAPL):
         targets = [c for c in _creatures(opponent) if not has_ward(c)]
         if not targets:
             return False
-        best = max(targets, key=lambda c: (safe_power(c), getattr(c, "cmc", 0)))
-        if safe_power(best) < 2 and len(targets) == 1:
-            return False                         # do not spend a card on a lone 1-power body
+        # A creature card before a token: it killed a 2/1 Cat Warrior token and left the
+        # Guide of Souls and the Ajani that made it.
+        best = max(targets, key=lambda c: (getattr(c, "cmc", 0) >= 1, safe_power(c),
+                                           getattr(c, "cmc", 0)))
+        if safe_power(best) < 2 and getattr(best, "cmc", 0) < 1:
+            return False                         # do not spend a card on a small token
         return self._remove(gs, opponent, best)
 
     def _remove(self, gs: GameState, opponent: GameState, target) -> bool:

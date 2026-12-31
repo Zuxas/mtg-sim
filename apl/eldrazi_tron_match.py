@@ -34,6 +34,13 @@ EXP_MAP    = "Expedition Map"
 TALISMAN_R = "Talisman of Resilience"
 TALISMAN_I = "Talisman of Impulse"
 RELIC      = "Relic of Progenitus"
+MIND_STONE = "Mind Stone"
+FLESHRAKER = "Glaring Fleshraker"
+WAIL       = "Warping Wail"
+ALL_IS_DUST = "All Is Dust"
+EMRAKUL    = "Emrakul, the Promised End"
+CHALICE    = "Chalice of the Void"
+BOULDER    = "Giant's Boulder"
 
 TRON_PIECES = {"Urza's Tower", "Urza's Mine", "Urza's Power Plant"}
 BIG_THREATS = {UGIN, DEVOURER, ULAMOG}
@@ -100,7 +107,7 @@ class EldraziTronMatchAPL(MatchAPL):
             elif "Ugin's Labyrinth" in name:
                 has_imprint = any(getattr(x, 'cmc', 0) >= 7 for x in gs.zones.exile)
                 if has_imprint: bonus += 1
-            elif 'Talisman' in name:
+            elif 'Talisman' in name or name == MIND_STONE:
                 bonus += 1
         return bonus
 
@@ -118,6 +125,7 @@ class EldraziTronMatchAPL(MatchAPL):
         if tron >= 2 and threats >= 1: return True
         if lands >= 3 and threats >= 1 and ramp >= 1: return True
         if maps >= 1 and lands >= 2 and threats >= 1: return True
+        if 2 <= lands <= 5 and len(hand) - lands >= 2: return True
         return mulligans >= 2
 
     def bottom(self, hand, n):
@@ -142,8 +150,14 @@ class EldraziTronMatchAPL(MatchAPL):
                     gs.mana_pool.pay("{1}", 1)
                     gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                     avail = gs.mana_pool.total()
-                    # Simulate finding a Tron piece (draw simulates tutor)
-                    gs.zones.draw(1)
+                    on_board = {x.name for x in gs.zones.battlefield if x.name in TRON_PIECES}
+                    in_hand = {x.name for x in gs.zones.hand if x.name in TRON_PIECES}
+                    want = [x for x in gs.zones.library
+                            if x.name in TRON_PIECES and x.name not in on_board | in_hand]
+                    piece = want[0] if want else next((x for x in gs.zones.library if x.is_land()), None)
+                    if piece is not None:
+                        gs.zones.library.remove(piece)
+                        gs.zones.hand.append(piece)
                     gs._log(f"  Expedition Map: search for Tron piece ({self._count_tron_pieces(gs)+1}/3)")
                     break
         
@@ -155,7 +169,7 @@ class EldraziTronMatchAPL(MatchAPL):
 
         # 2. Talismans — ramp
         for c in list(gs.zones.hand):
-            if 'Talisman' in (c.name or '') and avail >= 2:
+            if ('Talisman' in (c.name or '') or c.name == MIND_STONE) and avail >= 2:
                 gs.cast_spell(c); avail = gs.mana_pool.total()
                 break
 
@@ -178,6 +192,49 @@ class EldraziTronMatchAPL(MatchAPL):
                             gs._log(f"  Dismember: kill {target.name} (paid 4 life)")
                         break
 
+        # 3b. Warping Wail ({1}{C}): exile target creature with power or toughness 1 or less.
+        if opponent:
+            small = [c for c in opponent.zones.battlefield
+                     if not c.is_land() and c.has(Tag.CREATURE)
+                     and (safe_power(c) <= 1 or safe_toughness(c) <= 1)]
+            if small:
+                for c in list(gs.zones.hand):
+                    if c.name == WAIL and gs.mana_pool.total() >= 2:
+                        gs.cast_spell(c)
+                        if c not in gs.zones.hand and not getattr(gs, "last_cast_countered", False):
+                            t = max(small, key=lambda x: (getattr(x, 'cmc', 0), safe_power(x)))
+                            if t in opponent.zones.battlefield:
+                                opponent.zones.battlefield.remove(t)
+                                opponent.zones.exile.append(t)
+                                gs._log(f"  Warping Wail: exile {t.name}")
+                            self._colorless_cast(gs)
+                        avail = gs.mana_pool.total()
+                        break
+
+        # 3c. All Is Dust ({7}): each player sacrifices every colored permanent. Ours are colorless.
+        if opponent:
+            colored = [c for c in opponent.zones.battlefield if not c.is_land() and getattr(c, "colors", None)]
+            if len(colored) >= 2:
+                for c in list(gs.zones.hand):
+                    if c.name == ALL_IS_DUST and gs.mana_pool.total() >= 7:
+                        gs.cast_spell(c)
+                        if c not in gs.zones.hand and not getattr(gs, "last_cast_countered", False):
+                            for t in colored:
+                                if t in opponent.zones.battlefield:
+                                    opponent.zones.battlefield.remove(t)
+                                    opponent.zones.graveyard.append(t)
+                            gs._log(f"  All Is Dust: opponent sacrifices {len(colored)} colored permanents")
+                            self._colorless_cast(gs)
+                        avail = gs.mana_pool.total()
+                        break
+
+        # 3d. Glaring Fleshraker ({2}{C}) early: every colorless spell after it is a Spawn and a damage.
+        for c in list(gs.zones.hand):
+            if c.name == FLESHRAKER and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                gs.cast_spell(c)
+                avail = gs.mana_pool.total()
+                break
+
         # 4. Thought-Knot Seer ({3}{C}) — ETB: exile card from opponent's hand
         for c in list(gs.zones.hand):
             if c.name == TKS and avail >= 4:
@@ -188,6 +245,7 @@ class EldraziTronMatchAPL(MatchAPL):
                     opponent.zones.hand.remove(best)
                     opponent.zones.exile.append(best)
                     gs._log(f"  TKS: exile {best.name} from opponent's hand")
+                self._colorless_cast(gs, creature=True)
                 avail = gs.mana_pool.total()
                 break
 
@@ -241,6 +299,7 @@ class EldraziTronMatchAPL(MatchAPL):
                         opponent.zones.battlefield.remove(t)
                         opponent.zones.exile.append(t)
                         gs._log(f"  Devourer CAST: exile {t.name}")
+                self._colorless_cast(gs, creature=True)
                 avail = gs.mana_pool.total()
                 break
 
@@ -280,6 +339,25 @@ class EldraziTronMatchAPL(MatchAPL):
                     else:
                         gs._log(f"  Koz Command X={x_val}: {x_val} Spawn tokens + scry+draw")
                 gs.zones.draw(1)  # scry + draw mode
+                self._colorless_cast(gs)
+                break
+
+        # 10b. Emrakul, the Promised End: {13}, {1} less per card type in our graveyard.
+        for c in list(gs.zones.hand):
+            if c.name == EMRAKUL:
+                types = set()
+                for g in gs.zones.graveyard:
+                    tl = (getattr(g, 'type_line', '') or '').lower()
+                    for t in ('creature', 'instant', 'sorcery', 'artifact', 'enchantment', 'land', 'planeswalker', 'kindred'):
+                        if t in tl:
+                            types.add(t)
+                cost = 13 - len(types)
+                if gs.mana_pool.total() >= cost:
+                    gs.mana_pool.pay("{%d}" % cost, cost)
+                    gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
+                    c.turn_entered = gs.turn; c.summoning_sickness = True
+                    gs._log(f"  Emrakul, the Promised End for {cost}")
+                    self._colorless_cast(gs, creature=True)
                 break
 
         # 11. Fill remaining
@@ -309,17 +387,17 @@ class EldraziTronMatchAPL(MatchAPL):
                     gs._log(f"  Ulamog attack: exile {exiled} from opp library")
         return attackers
 
-    def declare_blockers(self, gs, opp, attackers):
-        assignments = {}
-        if not attackers: return assignments
-        blockers = [c for c in gs.zones.battlefield if c.has(Tag.CREATURE)
-                   and not c.is_land() and safe_power(c) >= 4
-                   and not getattr(c, 'tapped', False)]
-        if blockers:
-            biggest = max(attackers, key=lambda c: safe_power(c))
-            if safe_power(biggest) >= 3:
-                assignments[id(biggest)] = [blockers[0]]
-        return assignments
+    def _colorless_cast(self, gs, creature=False):
+        """Glaring Fleshraker: a colorless spell cast makes a 0/1 Eldrazi Spawn; that Spawn,
+        and any other colorless creature entering, is 1 damage to each opponent."""
+        rakers = sum(1 for c in gs.zones.battlefield if c.name == FLESHRAKER)
+        if not rakers:
+            return
+        for _ in range(rakers):
+            gs._make_token("Eldrazi Spawn", "0", "1", "Token Creature - Eldrazi Spawn")
+        entered = rakers + (1 if creature else 0)
+        gs.damage_dealt += rakers * entered
+        gs._log(f"  Glaring Fleshraker: {rakers} Spawn, {rakers * entered} damage")
 
     def respond_to_spell(self, gs, opponent, spell): return None
 

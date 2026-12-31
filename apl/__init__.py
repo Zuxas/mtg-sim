@@ -59,6 +59,7 @@ APL_REGISTRY = {
     "amulet":          ("apl.amulet_titan",     "AmuletTitanAPL",    "titan"),
     "titan":           ("apl.amulet_titan",     "AmuletTitanAPL",    "titan"),
     "eldrazitron":     ("apl.eldrazi_tron",     "EldraziTronAPL",    "decks/eldrazi_tron_modern.txt"),
+    "eldrazitronpostban": ("apl.eldrazi_tron", "EldraziTronAPL", "decks/eldrazi_tron_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "etron":           ("apl.eldrazi_tron",     "EldraziTronAPL",    "decks/eldrazi_tron_modern.txt"),
     "eldraziramp":     ("apl.eldrazi_ramp",     "EldraziRampAPL",    "decks/eldrazi_ramp_modern.txt"),
     "neoform":         ("apl.neoform_combo",    "NeoformComboAPL",   "decks/neoform_modern.txt"),
@@ -264,6 +265,7 @@ MATCH_APL_REGISTRY = {
     "amulet":          ("apl.amulet_titan_match",   "AmuletTitanMatchAPL"),
     "titan":           ("apl.amulet_titan_match",   "AmuletTitanMatchAPL"),
     "eldrazitron":     ("apl.eldrazi_tron_match",   "EldraziTronMatchAPL"),
+    "eldrazitronpostban": ("apl.eldrazi_tron_match", "EldraziTronMatchAPL"),
     "etron":           ("apl.eldrazi_tron_match",   "EldraziTronMatchAPL"),
     "eldraziramp":     ("apl.eldrazi_ramp_match",   "EldraziRampMatchAPL"),
     "rubystorm":       ("apl.ruby_storm_match",     "RubyStormMatchAPL"),

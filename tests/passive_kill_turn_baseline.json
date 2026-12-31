@@ -145,9 +145,14 @@
   "match": 7.92
  },
  "eldrazitron": {
-  "gap": 0.1,
+  "gap": -1.22,
   "goldfish": 8.97,
-  "match": 9.07
+  "match": 7.75
+ },
+ "eldrazitronpostban": {
+  "gap": -0.22,
+  "goldfish": 9.2,
+  "match": 8.97
  },
  "esperpixie": {
   "gap": 0.08,

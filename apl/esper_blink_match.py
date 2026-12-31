@@ -14,6 +14,7 @@ from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
 from engine.match_state import safe_power, safe_toughness
+from engine.keywords import KWTag
 
 SOLITUDE   = "Solitude"
 FATAL_PUSH = "Fatal Push"
@@ -31,6 +32,16 @@ CONSIGN    = "Consign to Memory"
 
 REMOVAL = {SOLITUDE, FATAL_PUSH, PRISMATIC}
 CREATURES = {SOLITUDE, OVERLORD, PHELIA, QUANTUM, FLICKERWISP, WITCH, EMPEROR}
+
+
+def _worth_removing(c):
+    """Two power, or any creature card (mana value 1+): the one-power creatures in the
+    aggressive decks are their engines. A 0-cost 1/1 token is not worth a card."""
+    return safe_power(c) >= 2 or getattr(c, 'cmc', 0) >= 1
+
+
+def _can_fly(c):
+    return KWTag.FLYING in getattr(c, 'tags', ())
 
 
 class EsperBlinkMatchAPL(MatchAPL):
@@ -173,7 +184,7 @@ class EsperBlinkMatchAPL(MatchAPL):
                          if not c.is_land() and c.has(Tag.CREATURE)]
         if not opp_creatures: return
         target = max(opp_creatures, key=lambda c: safe_power(c))
-        if safe_power(target) < 2: return
+        if not _worth_removing(target): return
         solitude = next((c for c in gs.zones.hand if c.name == SOLITUDE), None)
         if not solitude: return
         white_cards = [c for c in gs.zones.hand
@@ -206,7 +217,7 @@ class EsperBlinkMatchAPL(MatchAPL):
                          and getattr(c, 'cmc', 0) <= mv_cap]
         if not opp_creatures: return
         target = max(opp_creatures, key=lambda c: safe_power(c))
-        if safe_power(target) < 2: return
+        if not _worth_removing(target): return
         for c in list(gs.zones.hand):
             if c.name == FATAL_PUSH and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                 gs.mana_pool.pay(c.mana_cost, c.cmc)
@@ -244,6 +255,7 @@ class EsperBlinkMatchAPL(MatchAPL):
             if getattr(c, 'summoning_sickness', False): continue
             if getattr(c, 'tapped', False): continue
             if c.has(Tag.CREATURE): attackers.append(c)
+        attackers = self._attacks_worth_making(gs, opponent, attackers)
 
         # Phelia attack trigger: exile opponent's best creature, return at end step
         phelia = next((c for c in attackers if c.name == PHELIA), None)
@@ -283,6 +295,30 @@ class EsperBlinkMatchAPL(MatchAPL):
                 gs._log(f"  Emperor Adapt: reanimate {exile_target.name} with haste+finality")
 
         return attackers
+
+    def _attacks_worth_making(self, gs, opponent, attackers):
+        """The pilot used to attack with everything every turn, which left no blockers
+        against the creature decks. Now: everything when it is lethal; nothing on the
+        ground while their board would kill us in two turns; otherwise only attackers
+        that no blocker can kill (Phelia counts their best creature as gone: her attack
+        trigger exiles it until end of turn)."""
+        if not opponent or not attackers:
+            return attackers
+        theirs = [c for c in opponent.zones.battlefield
+                  if c.has(Tag.CREATURE) and not c.is_land()]
+        if not theirs or sum(safe_power(c) for c in attackers) >= opponent.life:
+            return attackers
+        if any(c.name == PHELIA for c in attackers):
+            best = max(theirs, key=lambda x: safe_power(x))
+            if safe_power(best) >= 2:
+                theirs = [c for c in theirs if c is not best]
+        pressured = 2 * sum(safe_power(c) for c in theirs) >= gs.life
+        def survives(a):
+            blockers = [b for b in theirs if not _can_fly(a) or _can_fly(b)]
+            return not any(safe_power(b) >= safe_toughness(a) for b in blockers)
+        # ponytail: reach is not checked, and a pump after blocks is not foreseen.
+        return [a for a in attackers
+                if survives(a) and (not pressured or _can_fly(a) or a.name == PHELIA)]
 
     def _flickerwisp_etb(self, gs, opponent):
         """Exile another target permanent, return at beginning of next end step.

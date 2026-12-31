@@ -264,7 +264,8 @@ class EldraziTronMatchAPL(MatchAPL):
 
         # 5. Karn, the Great Creator ({4}) — fetch silver bullet from SB
         for c in list(gs.zones.hand):
-            if c.name == KARN and avail >= 4:
+            if (c.name == KARN and avail >= 4
+                    and not any(x.name == KARN for x in gs.zones.battlefield)):       # legendary
                 gs.cast_spell(c)
                 # -2: fetch artifact from SB (simulate as draw 1)
                 gs.zones.draw(1)
@@ -285,8 +286,10 @@ class EldraziTronMatchAPL(MatchAPL):
 
         # 7. Ugin PW ({7}) — cast trigger exile, static exile on colorless cast
         for c in list(gs.zones.hand):
-            if c.name == UGIN and avail >= 7:
-                gs.mana_pool.flex -= min(7, gs.mana_pool.flex)
+            if (c.name == UGIN and avail >= 7
+                    and not any(x.name == UGIN for x in gs.zones.battlefield)        # legendary
+                    and not any(x.name == DEVOURER for x in gs.zones.hand)):         # body first
+                gs.mana_pool.pay("{7}", 7)      # was: bonus mana only, lands left untapped
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn
                 if opponent:
@@ -303,7 +306,7 @@ class EldraziTronMatchAPL(MatchAPL):
         # 8. Devourer of Destiny ({5}{C}{C}) — cast trigger exile colored permanent
         for c in list(gs.zones.hand):
             if c.name == DEVOURER and avail >= 7:
-                gs.mana_pool.flex -= min(7, gs.mana_pool.flex)
+                gs.mana_pool.pay("{7}", 7)      # was: bonus mana only, lands left untapped
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn; c.summoning_sickness = True
                 if opponent:
@@ -321,7 +324,7 @@ class EldraziTronMatchAPL(MatchAPL):
         # 9. Ulamog ({10}) — cast trigger: exile 2 target permanents, indestructible 10/10
         for c in list(gs.zones.hand):
             if c.name == ULAMOG and avail >= 10:
-                gs.mana_pool.flex -= min(10, gs.mana_pool.flex)
+                gs.mana_pool.pay("{10}", 10)
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn; c.summoning_sickness = True
                 if opponent:
@@ -339,7 +342,7 @@ class EldraziTronMatchAPL(MatchAPL):
         for c in list(gs.zones.hand):
             if c.name == KOZ_CMD and avail >= 3:
                 x_val = avail - 2
-                gs.mana_pool.flex -= min(avail, gs.mana_pool.flex)
+                gs.mana_pool.pay("{%d}" % avail, avail)
                 gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                 if opponent:
                     # Mode: exile creature MV <= X

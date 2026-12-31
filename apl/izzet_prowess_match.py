@@ -40,7 +40,9 @@ UNHOLY     = "Unholy Heat"
 MURKTIDE   = "Murktide Regent"
 
 # Creatures with prowess (+1/+1 on noncreature cast)
-PROWESS_CREATURES = {SWIFTSPEAR, DRC}
+# Dragon's Rage Channeler does NOT have prowess (oracle: surveil 1 on a noncreature
+# cast; delirium +2/+2, flying). It was in this set, so every spell also gave it +1/+1.
+PROWESS_CREATURES = {SWIFTSPEAR}
 # Note: Monk tokens from Cori-Steel also have prowess (+1/+1)
 # Slickshot has a CUSTOM ability: +2/+0 per noncreature (NOT prowess)
 SLICKSHOT_BOOST = 2  # +2/+0, not +1/+1
@@ -155,10 +157,6 @@ class IzzetProwessMatchAPL(MatchAPL):
                          if 'mountain' in (c.type_line or '').lower() and not c.tapped]
             if mountains:
                 count += 1
-        # Violent Urge cantrips (draws a card — likely another spell)
-        # Oracle: "Target creature gets +1/+0 and gains first strike. Draw a card."
-        violent_count = sum(1 for c in gs.zones.hand if c.name == VIOLENT)
-        count += violent_count  # each Violent Urge = 2 prowess triggers (itself + drawn card)
         return count
 
     def _calc_burst_damage(self, gs: GameState) -> int:
@@ -836,7 +834,7 @@ class IzzetProwessMatchAPL(MatchAPL):
             gs._log(f"  [COMBAT TRICK] Mutagenic Growth on {target.name} "
                     f"(+2/+2 pump + prowess on all, paid 2 life)")
 
-        # Also cast Violent Urge if in hand — +1/+0, first strike, draw a card
+        # Also cast Violent Urge if in hand: +1/+0, first strike
         # With delirium: DOUBLE STRIKE (devastating on Slickshot)
         violent = next((c for c in gs.zones.hand if c.name == VIOLENT), None)
         if violent and gs.mana_pool.can_cast(violent.mana_cost, violent.cmc):
@@ -848,12 +846,11 @@ class IzzetProwessMatchAPL(MatchAPL):
             self._spells_this_turn += 1
             gs.noncreature_spells_this_turn += 1
             self._check_flurry(gs)
-            # Draw a card (cantrip)
-            gs.zones.draw(1)
+            # Oracle: +1/+0 and first strike (double strike with delirium). It does not draw.
             delirium = self._has_delirium(gs)
             mode = "DOUBLE STRIKE" if delirium else "first strike"
             gs._log(f"  [COMBAT TRICK] Violent Urge on {target.name} "
-                    f"(+1/+0, {mode}, draw 1 + prowess)")
+                    f"(+1/+0, {mode} + prowess)")
 
         return mutagenic
 

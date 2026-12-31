@@ -171,6 +171,30 @@ class DimirMidrangeModernMatchAPL(AwareMatchAPL):
     def main_phase(self, gs: GameState):
         self.main_phase_match(gs, None)
 
+    def _grow_frog(self, gs: GameState, frogs):
+        """Psychic Frog: 'Discard a card: put a +1/+1 counter on this creature.' Lands
+        beyond the sixth are the cards this deck can spare."""
+        if not frogs:
+            return
+        in_play = sum(1 for c in gs.zones.battlefield if c.is_land())
+        lands = [c for c in gs.zones.hand if c.is_land()]
+        for c in lands[max(0, 6 - in_play):][:2]:
+            gs.zones.hand.remove(c)
+            gs.zones.graveyard.append(c)
+            frogs[0].counters += 1
+            gs._log(f"  Psychic Frog: discard {c.name} (+1/+1 counter)")
+
+    def declare_attackers(self, gs: GameState, opponent: GameState):
+        attackers = super().declare_attackers(gs, opponent)
+        self._grow_frog(gs, [a for a in attackers if a.name == FROG])
+        return attackers
+
+    def declare_blockers(self, gs: GameState, opponent: GameState, attackers):
+        if attackers:
+            self._grow_frog(gs, [c for c in gs.zones.battlefield
+                                 if c.name == FROG and not getattr(c, "tapped", False)])
+        return super().declare_blockers(gs, opponent, attackers)
+
     # ---- Opponent's turn ---------------------------------------------------
     def pre_combat_instant(self, gs: GameState, opponent: GameState):
         """Kill the best creature that can attack this turn."""

@@ -33,6 +33,7 @@ Mean gap as the fixes in this branch went in:
 | Engine: Chalice of the Void counters spells (it was a log line and arrived on two for free); Tron casts it for X = 1; Goryo's Frog grows before blocks | 13.7 |
 | Eldrazi Tron: big spells cost their full mana (the cost came out of the Tron bonus only), no second Ugin or Karn, Devourer before Ugin | 13.4 |
 | Engine: Psychic Frog draws when it connects (it was a plain 1/2 outside the Zoo pilot); Dimir taps its whole budget when a proactive card fits | 13.1 |
+| Engine: Orcish Bowmasters amasses when it enters; Dimir's Psychic Frog discards spare lands to grow. Dimir vs Prowess now overshoots (53 vs 47) | 13.3 |
 
 Now:
 
@@ -51,14 +52,14 @@ Now:
 | 10.6 | Izzet Affinity vs Izzet Prowess | 48.3 | 58.9 (341) |
 | 9.4 | Esper Blink vs Izzet Prowess | 41.5 | 50.9 (336) |
 | 8.6 | Eldrazi Tron vs Esper Blink | 56.4 | 47.8 (159) |
+| 6.5 | Dimir Midrange vs Izzet Prowess | 53.4 | 46.9 (160) |
 | 6.0 | Boros Energy vs Izzet Affinity | 54.7 | 48.7 (230) |
 | 2.8 | Boros Energy vs Izzet Prowess | 45.1 | 47.9 (282) |
-| 2.7 | Dimir Midrange vs Izzet Prowess | 49.6 | 46.9 (160) |
 | 2.5 | Boros Energy vs Eldrazi Tron | 57.6 | 55.1 (198) |
 | 1.8 | Izzet Affinity vs Mono Green Broodscale | 40.7 | 38.9 (198) |
 | 1.8 | Domain Zoo vs Izzet Prowess | 53.8 | 55.6 (180) |
 
-**Mean Gap 13.1 Over 19 Pairs.** A recorded match is best of three with sideboards and the sim number is game one,
+**Mean Gap 13.3 Over 19 Pairs.** A recorded match is best of three with sideboards and the sim number is game one,
 so a few points of gap are expected; twenty are not.
 
 Reading at the start: Izzet Prowess won 75-93% against everything, though its own kill turns were

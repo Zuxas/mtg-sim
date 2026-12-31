@@ -12602,7 +12602,15 @@ def _orcish_bowmasters_etb(gs, card):
     from engine.keywords import KWTag
     card.tags.add(KWTag.FLASH)
     _damage_any_helper(gs, 1)
-    gs._log("  Orcish Bowmasters: 1/1 flash + 1 ping")
+    # "Then amass Orcs 1": a +1/+1 counter on our Army, or a new Orc Army token with one.
+    # ponytail: only the enters trigger; the trigger on an opponent's extra draws is
+    # not modelled (it needs a hook on every draw).
+    army = next((c for c in gs.zones.battlefield if c.name == "Orc Army"), None)
+    if army is not None:
+        army.counters = (army.counters or 0) + 1
+    else:
+        gs._make_token("Orc Army", "1", "1", "Token Creature - Orc Army")
+    gs._log("  Orcish Bowmasters: 1 damage, amass Orcs 1")
 
 
 def _orims_chant_spell(gs, card):

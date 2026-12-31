@@ -159,6 +159,11 @@
   "goldfish": 9.2,
   "match": 8.97
  },
+ "esperblinkpostban": {
+  "gap": -1.52,
+  "goldfish": 8.69,
+  "match": 7.17
+ },
  "esperpixie": {
   "gap": 0.08,
   "goldfish": 6.07,
@@ -244,6 +249,11 @@
   "goldfish": 4.86,
   "match": 4.8
  },
+ "izzetaffinitypostban": {
+  "gap": -0.69,
+  "goldfish": 6.56,
+  "match": 5.88
+ },
  "izzetblink": {
   "gap": -2.8,
   "goldfish": 11.42,
@@ -283,6 +293,11 @@
   "gap": 0.07,
   "goldfish": 6.23,
   "match": 6.3
+ },
+ "izzetprowesspostban": {
+  "gap": 0.01,
+  "goldfish": 5.47,
+  "match": 5.47
  },
  "izzetprowessstandard": {
   "gap": 0.06,

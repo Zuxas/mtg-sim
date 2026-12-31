@@ -51,6 +51,7 @@ APL_REGISTRY = {
     # the existing match APL for goldfishing; deck file is the low-curve list.
     "borosenergylowcurve": ("apl.boros_energy_match", "BorosEnergyMatchAPL", "decks/boros_energy_lowcurve_modern.txt"),
     "izzetprowess":    ("apl.izzet_prowess",    "IzzetProwessAPL",   "prowess"),
+    "izzetprowesspostban": ("apl.izzet_prowess", "IzzetProwessAPL", "decks/izzet_prowess_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "prowess":         ("apl.izzet_prowess",    "IzzetProwessAPL",   "prowess"),
     "domainzoo":       ("apl.domain_zoo",       "DomainZooAPL",      "domain"),
     "domain":          ("apl.domain_zoo",       "DomainZooAPL",      "domain"),
@@ -88,6 +89,7 @@ APL_REGISTRY = {
     "monored":         ("apl.mono_red_aggro",   "MonoRedAggroAPL",   "decks/mono_red_aggro_modern.txt"),
     "monoredaggro":    ("apl.mono_red_aggro",   "MonoRedAggroAPL",   "decks/mono_red_aggro_modern.txt"),
     "izzetaffinity":   ("apl.izzet_affinity",   "IzzetAffinityAPL",  "decks/izzet_affinity_modern.txt"),
+    "izzetaffinitypostban": ("apl.izzet_affinity", "IzzetAffinityAPL", "decks/izzet_affinity_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "affinity":        ("apl.izzet_affinity",   "IzzetAffinityAPL",  "decks/izzet_affinity_modern.txt"),
     "izzetphoenix":    ("apl.izzet_phoenix",    "IzzetPhoenixAPL",   None),
     "phoenix":         ("apl.izzet_phoenix",    "IzzetPhoenixAPL",   None),
@@ -112,6 +114,7 @@ APL_REGISTRY = {
     "uwblink":         ("apl.uw_blink",         "UWBlinkAPL",        "uw_blink"),
     "espermidrange":   ("apl.esper_midrange",   "EsperMidrangeAPL",  "esper_mid"),
     "esperblink":      ("apl.esper_blink",      "EsperBlinkAPL",     "esper_blink"),
+    "esperblinkpostban": ("apl.esper_blink", "EsperBlinkAPL", "decks/esper_blink_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     # 2026-04-26 Stage A BUCKET 1: orzhov_blink_modern.txt is misnamed
     # -- header reads "Esper Blink - botje_". Alias to EsperBlinkAPL.
     "orzhovblink":     ("apl.esper_blink",      "EsperBlinkAPL",     "decks/orzhov_blink_modern.txt"),
@@ -250,6 +253,7 @@ MATCH_APL_REGISTRY = {
     "borosenergypostban": ("apl.boros_energy_match", "BorosEnergyMatchAPL"),
     "borosenergylowcurve": ("apl.boros_energy_match", "BorosEnergyMatchAPL"),      # Low Curve post-ban variant
     "izzetprowess":    ("apl.izzet_prowess_match",  "IzzetProwessMatchAPL"),       # Modern
+    "izzetprowesspostban": ("apl.izzet_prowess_match", "IzzetProwessMatchAPL"),
     "prowess":         ("apl.izzet_prowess_match",  "IzzetProwessMatchAPL"),       # Modern alias
     "izzetprowessstandard": ("apl.izzet_prowess_standard_match", "IzzetProwessStandardMatchAPL"),
     "izzetprowessstandardtokyo": ("apl.izzet_prowess_nick_tokyo_standard_match", "IzzetProwessNickTokyoMatchAPL"),
@@ -272,6 +276,7 @@ MATCH_APL_REGISTRY = {
     "rubystorm":       ("apl.ruby_storm_match",     "RubyStormMatchAPL"),
     "uwblink":         ("apl.uw_blink_match",       "UWBlinkMatchAPL"),
     "esperblink":      ("apl.esper_blink_match",    "EsperBlinkMatchAPL"),
+    "esperblinkpostban": ("apl.esper_blink_match", "EsperBlinkMatchAPL"),
     "goryosvengeance": ("apl.goryos_match",         "GoryosMatchAPL"),
     "goryos":          ("apl.goryos_match",         "GoryosMatchAPL"),
     "humans":          ("apl.humans_match",          "HumansMatchAPL"),
@@ -288,6 +293,7 @@ MATCH_APL_REGISTRY = {
     # "jeskaicontrol" removed -- was wrongly routed to JeskaiBlinkMatchAPL.
     # Falls back to GoldfishAdapter(JeskaiControlAPL) until a real match APL exists.
     "izzetaffinity":   ("apl.affinity_match",        "IzzetAffinityMatchAPL"),
+    "izzetaffinitypostban": ("apl.affinity_match", "IzzetAffinityMatchAPL"),
     "affinity":        ("apl.affinity_match",        "IzzetAffinityMatchAPL"),
     "glockulous":      ("apl.glockulous_match",      "GlockulousMatchAPL"),
     "livingend":       ("apl.living_end_match",      "LivingEndMatchAPL"),

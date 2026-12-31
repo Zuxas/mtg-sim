@@ -1,0 +1,37 @@
+// Izzet Prowess (2026-12-30)
+// Event: MTGO Challenge 32
+// Source: mtg_meta.db deck_id=529357
+// Main: 60 | Sideboard: 15
+// Post-ban list (after the 2026-11-30 announcement).
+
+4 Cori-Steel Cutter
+4 Dragon's Rage Channeler
+4 Expressive Iteration
+4 Lava Dart
+4 Lightning Bolt
+4 Mishra's Bauble
+4 Monastery Swiftspear
+4 Mutagenic Growth
+4 Preordain
+3 Arid Mesa
+3 Mountain
+3 Scalding Tarn
+3 Slickshot Show-Off
+3 Steam Vents
+2 Fiery Islet
+2 Wooded Foothills
+1 Bloodstained Mire
+1 Pompous Battlemage
+1 Thundering Falls
+1 Unholy Heat
+1 Violent Urge
+
+// Sideboard
+3 Spell Pierce
+3 Unholy Heat
+2 Consign to Memory
+2 Spell Snare
+2 Tormod's Crypt
+1 Into the Flood Maw
+1 Meltdown
+1 Violent Urge

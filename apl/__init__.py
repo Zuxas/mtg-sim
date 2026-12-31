@@ -57,6 +57,7 @@ APL_REGISTRY = {
     "domain":          ("apl.domain_zoo",       "DomainZooAPL",      "domain"),
     "moderndomainzoo": ("apl.modern_domain_zoo","ModernDomainZooAPL","domain"),
     "amulettitan":     ("apl.amulet_titan",     "AmuletTitanAPL",    "decks/amulet_titan_modern.txt"),
+    "amulettitanpostban": ("apl.amulet_titan", "AmuletTitanAPL", "decks/amulet_titan_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "amulet":          ("apl.amulet_titan",     "AmuletTitanAPL",    "titan"),
     "titan":           ("apl.amulet_titan",     "AmuletTitanAPL",    "titan"),
     "eldrazitron":     ("apl.eldrazi_tron",     "EldraziTronAPL",    "decks/eldrazi_tron_modern.txt"),
@@ -267,6 +268,7 @@ MATCH_APL_REGISTRY = {
     "domainzoo":       ("apl.domain_zoo_match",     "DomainZooMatchAPL"),
     "domain":          ("apl.domain_zoo_match",     "DomainZooMatchAPL"),
     "amulettitan":     ("apl.amulet_titan_match",   "AmuletTitanMatchAPL"),
+    "amulettitanpostban": ("apl.amulet_titan_match", "AmuletTitanMatchAPL"),
     "amulet":          ("apl.amulet_titan_match",   "AmuletTitanMatchAPL"),
     "titan":           ("apl.amulet_titan_match",   "AmuletTitanMatchAPL"),
     "eldrazitron":     ("apl.eldrazi_tron_match",   "EldraziTronMatchAPL"),

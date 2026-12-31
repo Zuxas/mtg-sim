@@ -35,6 +35,7 @@ TITAN          = "Primeval Titan"
 AMULET         = "Amulet of Vigor"
 GRAZER         = "Arboreal Grazer"
 SPELUNKING     = "Spelunking"
+GENESIS_DEVICE = "Genesis Device"
 MINSTREL       = "The Wandering Minstrel"
 RUMBLE         = "Malevolent Rumble"
 ANALYST        = "Aftermath Analyst"
@@ -107,7 +108,7 @@ SAGA_TARGETS = [AMULET, VEXING]
 # handler for a name listed here.
 RESOLVED_HERE = frozenset({
     ANALYST, AMULET, GRAZER, COLOSSUS, ZENITH, RUMBLE,
-    TITAN, SCAPESHIFT, SPELUNKING, PACT, VEXING, SAGA,
+    TITAN, SCAPESHIFT, SPELUNKING, PACT, VEXING, SAGA, GENESIS_DEVICE,
 })
 
 
@@ -994,6 +995,22 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                     if "Cave" in (land.type_line or ""):
                         gs.life += 4
                         gs._log("  Spelunking: a Cave, gain 4 life")
+                return True
+        return False
+
+    def _try_cast_genesis_device(self, gs: GameState) -> bool:
+        """Genesis Device ({2}{G}, legendary artifact): when it enters, search for a basic
+        land and put it onto the battlefield tapped (Amulet untaps it). In the post-ban
+        lists; the pilot did not know the card and left it in hand."""
+        # ponytail: its {3}{G}{G} sacrifice ability (trade lands for lands) is not used.
+        if any(c.name == GENESIS_DEVICE for c in gs.zones.battlefield):
+            return False                              # legendary
+        for c in list(gs.zones.hand):
+            if c.name != GENESIS_DEVICE: continue
+            if not gs.mana_pool.can_cast(c.mana_cost, c.cmc): continue
+            if gs.cast_spell(c):
+                found = self._fetch_land_to_bf(FOREST_, gs)
+                gs._log(f"  Genesis Device: {'a Forest enters tapped' if found else 'no basic left'}")
                 return True
         return False
 
@@ -2487,6 +2504,12 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                 if should_spelunk:
                     if self._try_cast_spelunking(gs):
                         did = True; actions += 1; continue
+
+            # ── 4b. GENESIS DEVICE (ramp) unless the mana is for a Titan this turn ──
+            if not (any(h.name in {TITAN, ZENITH, PACT} for h in gs.zones.hand)
+                    and gs.mana_pool.total() + self._spawn_count >= 6):
+                if self._try_cast_genesis_device(gs):
+                    did = True; actions += 1; continue
 
             # ── 5. MINSTREL ──
             if not self._minstrel_up and self._spelunking_cnt == 0:

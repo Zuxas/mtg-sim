@@ -1,0 +1,44 @@
+// Azorius Chant (2026-12-30)
+// Event: MTGO Challenge 32
+// Source: mtg_meta.db deck_id=529354
+// Main: 60 | Sideboard: 15
+// Post-ban list (after the 2026-11-30 announcement).
+
+4 Flooded Strand
+4 Narset, Parter of Veils
+4 Orim's Chant
+4 Solitude
+4 Teferi, Time Raveler
+3 Arid Mesa
+3 Day's Undoing
+3 Wrath of the Skies
+2 Consult the Star Charts
+2 Counterspell
+2 Erode
+2 Hallowed Fountain
+2 Island
+2 Meticulous Archive
+2 Plains
+2 Prismatic Ending
+1 Floodfarm Verge
+1 Geier Reach Sanitarium
+1 Isochron Scepter
+1 March of Otherworldly Light
+1 Monumental Henge
+1 Mystic Gate
+1 Otawara, Soaring City
+1 Razorgrass Ambush
+1 Scalding Tarn
+1 Sink into Stupor
+1 Snapcaster Mage
+1 Spell Snare
+1 The Mind Stone
+1 The Theorist, Jace Beleren
+1 Thundering Falls
+
+// Sideboard
+4 Mystical Dispute
+3 Consign to Memory
+3 Sanctifier en-Vec
+3 Sanctum Prelate
+2 Supreme Verdict

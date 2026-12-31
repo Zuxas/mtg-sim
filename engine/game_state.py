@@ -1733,6 +1733,26 @@ class GameState:
         self._log(f"  Escape Tunnel: {creature.name} can't be blocked this turn")
         return True
 
+    _TYPE_COLOUR = {"plains": "W", "island": "U", "swamp": "B", "mountain": "R", "forest": "G"}
+
+    def _land_colors(self, land) -> set:
+        """Colours a land can make: its basic land types plus any 'Add {X}' in its text."""
+        import re
+        t = (land.type_line or "").lower()
+        cols = {c for k, c in self._TYPE_COLOUR.items() if k in t}
+        for part in re.findall(r"add ([^.\n]*)", (land.oracle_text or "").lower()):
+            cols |= {x.upper() for x in re.findall(r"\{([wubrg])\}", part)}
+        return cols
+
+    def _colors_wanted(self) -> set:
+        """Colours in the mana costs of the spells still in hand and library."""
+        import re
+        cols = set()
+        for c in list(self.zones.hand) + list(self.zones.library):
+            if not c.is_land():
+                cols |= set(re.findall(r"[WUBRG]", c.mana_cost or ""))
+        return cols
+
     def _resolve_fetch(self, card: Card, need_mana_now: bool = True) -> bool:
         """
         Resolve a fetch land: sacrifice it, search library for a matching
@@ -1765,8 +1785,17 @@ class GameState:
         if not candidates:
             return False
 
+        # Colours the deck's spells need that our lands cannot make yet. A fetch used to
+        # take a basic every time ("save life"): Marsh Flats found Plains, then Swamp, and
+        # a hand of blue cards sat there for eight turns.
+        missing = self._colors_wanted() - set().union(
+            *[self._land_colors(l) for l in self.zones.battlefield if l.is_land()] or [set()])
+
         # Rank candidates by preference
         def fetch_priority(c):
+            return (-len(self._land_colors(c) & missing),) + _by_speed_and_life(c)
+
+        def _by_speed_and_life(c):
             n = c.name.lower()
             enters_tapped = self._enters_tapped(c)
             is_basic = "basic" in c.type_line.lower()

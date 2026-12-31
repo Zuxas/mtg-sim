@@ -1,0 +1,41 @@
+// Domain Zoo (2026-12-28)
+// Event: MTGO Challenge 32
+// Source: mtg_meta.db deck_id=522921
+// Main: 60 | Sideboard: 15
+// Post-ban list (after the 2026-11-30 announcement).
+
+4 Arid Mesa
+4 Flooded Strand
+4 Leyline Binding
+4 Leyline of the Guildpact
+4 Lightning Bolt
+4 Quantum Riddler
+4 Ragavan, Nimble Pilferer
+4 Scion of Draco
+4 Territorial Kavu
+4 Wooded Foothills
+3 Phelia, Exuberant Shepherd
+3 Stubborn Denial
+2 Arena of Glory
+2 Steam Vents
+1 Consign to Memory
+1 Godless Shrine
+1 Indatha Triome
+1 Lush Portico
+1 Mountain
+1 Pest Control
+1 Plains
+1 Teferi, Time Raveler
+1 Temple Garden
+1 Thundering Falls
+
+// Sideboard
+3 Consign to Memory
+3 Mystical Dispute
+2 Obsidian Charmaw
+2 Wrath of the Skies
+1 Force of Negation
+1 Nihil Spellbomb
+1 Rest in Peace
+1 Teferi, Time Raveler
+1 Wear / Tear

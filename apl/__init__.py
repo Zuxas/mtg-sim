@@ -54,6 +54,7 @@ APL_REGISTRY = {
     "izzetprowesspostban": ("apl.izzet_prowess", "IzzetProwessAPL", "decks/izzet_prowess_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "prowess":         ("apl.izzet_prowess",    "IzzetProwessAPL",   "prowess"),
     "domainzoo":       ("apl.domain_zoo",       "DomainZooAPL",      "domain"),
+    "domainzoopostban": ("apl.domain_zoo", "DomainZooAPL", "decks/domain_zoo_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "domain":          ("apl.domain_zoo",       "DomainZooAPL",      "domain"),
     "moderndomainzoo": ("apl.modern_domain_zoo","ModernDomainZooAPL","domain"),
     "amulettitan":     ("apl.amulet_titan",     "AmuletTitanAPL",    "decks/amulet_titan_modern.txt"),
@@ -74,6 +75,7 @@ APL_REGISTRY = {
     # redirects to TemurBreach since that's the actual breach deck we model.
     "breach":          ("apl.temur_breach",     "TemurBreachAPL",    "decks/temur_breach_modern.txt"),
     "rubystorm":       ("apl.ruby_storm",       "RubyStormAPL",      "decks/ruby_storm_modern.txt"),
+    "rubystormpostban": ("apl.ruby_storm", "RubyStormAPL", "decks/ruby_storm_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "belcher":         ("apl.belcher_match",     "BelcherMatchAPL",   "decks/belcher_modern.txt"),
     "goblincharbelcher":("apl.belcher_match",    "BelcherMatchAPL",   "decks/belcher_modern.txt"),
     "neobrand":        ("apl.neobrand_match",    "NeobrandMatchAPL",  "decks/neobrand_modern.txt"),
@@ -123,6 +125,7 @@ APL_REGISTRY = {
     # -- header reads "Esper Blink - botje_". Alias to EsperBlinkAPL.
     "orzhovblink":     ("apl.esper_blink",      "EsperBlinkAPL",     "decks/orzhov_blink_modern.txt"),
     "goryosvengeance": ("apl.goryo_vengeance",  "GoryoVengeanceAPL", "decks/goryos_vengeance_modern.txt"),
+    "goryospostban": ("apl.goryo_vengeance", "GoryoVengeanceAPL", "decks/goryos_vengeance_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "goryovengeance":  ("apl.goryo_vengeance",  "GoryoVengeanceAPL", "decks/goryos_vengeance_modern.txt"),
     "espervengance":   ("apl.goryo_vengeance",  "GoryoVengeanceAPL", "decks/goryos_vengeance_modern.txt"),
     "goryos":          ("apl.goryo_vengeance",  "GoryoVengeanceAPL", "decks/goryos_vengeance_modern.txt"),
@@ -269,6 +272,7 @@ MATCH_APL_REGISTRY = {
     "izzetlooting":           ("apl.izzet_looting_standard_match", "IzzetLootingStandardMatchAPL"),
     "looting":                ("apl.izzet_looting_standard_match", "IzzetLootingStandardMatchAPL"),
     "domainzoo":       ("apl.domain_zoo_match",     "DomainZooMatchAPL"),
+    "domainzoopostban": ("apl.domain_zoo_match", "DomainZooMatchAPL"),
     "domain":          ("apl.domain_zoo_match",     "DomainZooMatchAPL"),
     "amulettitan":     ("apl.amulet_titan_match",   "AmuletTitanMatchAPL"),
     "amulettitanpostban": ("apl.amulet_titan_match", "AmuletTitanMatchAPL"),
@@ -279,10 +283,12 @@ MATCH_APL_REGISTRY = {
     "etron":           ("apl.eldrazi_tron_match",   "EldraziTronMatchAPL"),
     "eldraziramp":     ("apl.eldrazi_ramp_match",   "EldraziRampMatchAPL"),
     "rubystorm":       ("apl.ruby_storm_match",     "RubyStormMatchAPL"),
+    "rubystormpostban": ("apl.ruby_storm_match", "RubyStormMatchAPL"),
     "uwblink":         ("apl.uw_blink_match",       "UWBlinkMatchAPL"),
     "esperblink":      ("apl.esper_blink_match",    "EsperBlinkMatchAPL"),
     "esperblinkpostban": ("apl.esper_blink_match", "EsperBlinkMatchAPL"),
     "goryosvengeance": ("apl.goryos_match",         "GoryosMatchAPL"),
+    "goryospostban": ("apl.goryos_match", "GoryosMatchAPL"),
     "goryos":          ("apl.goryos_match",         "GoryosMatchAPL"),
     "humans":          ("apl.humans_match",          "HumansMatchAPL"),
     "legacyhumans":    ("apl.humans_match",          "HumansMatchAPL"),

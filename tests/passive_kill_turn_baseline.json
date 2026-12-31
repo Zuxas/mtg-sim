@@ -149,6 +149,11 @@
   "goldfish": 8.72,
   "match": 8.35
  },
+ "domainzoopostban": {
+  "gap": -1.93,
+  "goldfish": 8.46,
+  "match": 6.53
+ },
  "doomsday": {
   "gap": 0.06,
   "goldfish": 9.17,
@@ -228,6 +233,11 @@
   "gap": 0.26,
   "goldfish": 9.99,
   "match": 10.25
+ },
+ "goryospostban": {
+  "gap": 1.52,
+  "goldfish": 6.75,
+  "match": 8.28
  },
  "grixisdiscard": {
   "gap": 0.02,
@@ -403,6 +413,11 @@
   "gap": 6.15,
   "goldfish": 8.91,
   "match": 15.05
+ },
+ "rubystormpostban": {
+  "gap": 0.29,
+  "goldfish": 9.71,
+  "match": 10.0
  },
  "selesnyalandfall": {
   "gap": -0.86,

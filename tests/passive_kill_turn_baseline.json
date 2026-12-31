@@ -379,6 +379,11 @@
   "goldfish": 5.68,
   "match": 5.67
  },
+ "rakdosdelirium": {
+  "gap": -0.15,
+  "goldfish": 6.03,
+  "match": 5.88
+ },
  "rakdosdiscard": {
   "gap": 0.06,
   "goldfish": 7.24,

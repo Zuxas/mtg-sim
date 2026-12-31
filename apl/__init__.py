@@ -84,6 +84,7 @@ APL_REGISTRY = {
     # Broodscale Combo: the real list and a pilot that runs the Blade of the Bloodchief loop.
     # `gruulbroodscale` above stays the invented dork list (synthetic; see its docstring).
     "broodscale":      ("apl.broodscale_combo_match", "BroodscaleComboMatchAPL", "decks/broodscale_combo_modern.txt"),
+    "rakdosdelirium": ("apl.rakdos_delirium_match", "RakdosDeliriumMatchAPL", "decks/rakdos_delirium_postban_modern.txt"),   # post-ban field deck; the match pilot plays the goldfish too
     "broodscalecombo": ("apl.broodscale_combo_match", "BroodscaleComboMatchAPL", "decks/broodscale_combo_modern.txt"),
     "burn":            ("apl.burn",             "BurnAPL",           None),
     "izzetcauldron":   ("apl.izzet_cauldron_standard_match", "IzzetCauldronMatchAPL", "decks/izzet_cauldron_standard.txt"),
@@ -315,6 +316,7 @@ MATCH_APL_REGISTRY = {
     # Gruul Broodscale Combo (Modern) -- Low Curve gauntlet opponent (2026-06-29). SYNTHETIC stub number.
     "gruulbroodscale": ("apl.gruul_broodscale_match", "GruulBroodscaleMatchAPL"),
     "broodscale":      ("apl.broodscale_combo_match", "BroodscaleComboMatchAPL"),
+    "rakdosdelirium": ("apl.rakdos_delirium_match", "RakdosDeliriumMatchAPL"),
     "broodscalecombo": ("apl.broodscale_combo_match", "BroodscaleComboMatchAPL"),
     "jeskaicontrol":   ("apl.jeskai_control_standard_match", "JeskaiControlStandardMatchAPL"),
     "jeskailute":      ("apl.jeskai_lute_standard_match", "JeskaiLuteMatchAPL"),

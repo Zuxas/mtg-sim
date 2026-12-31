@@ -1,0 +1,37 @@
+// Rakdos Delirium (2026-12-26)
+// Event: Free entry Event - Tiagopenacho
+// Source: mtg_meta.db deck_id=522976
+// Main: 60 | Sideboard: 15
+// Post-ban list (after the 2026-11-30 announcement).
+
+4 Bloodstained Mire
+4 Dark Matter Manipulator
+4 Detective's Phoenix
+4 Fear of Missing Out
+4 Lightning Bolt
+4 Mishra's Bauble
+4 Moonshadow
+4 Nethergoyf
+4 Street Wraith
+3 Blood Crypt
+2 Raucous Theater
+2 Swamp
+2 Thoughtseize
+2 Troll of Khazad-dûm
+2 Unholy Heat
+2 Verdant Catacombs
+2 Whispers of Emrakul
+1 Arid Mesa
+1 Blood Moon
+1 Fatal Push
+1 Marsh Flats
+1 Mountain
+1 Nihil Spellbomb
+1 Polluted Delta
+
+// Sideboard
+4 Boltwave
+4 Leyline of the Void
+3 Fatal Push
+3 Glistening Deluge
+1 Ob Nixilis, the Adversary

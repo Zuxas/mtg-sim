@@ -70,7 +70,10 @@ class DimirMidrangeModernMatchAPL(AwareMatchAPL):
     win_condition_damage = 20
     max_turns = 25
 
-    WANTS_PRIORITY_STACK = True          # counter on the stack, like UW Control
+    # Counters go through the engine's counter window (engine/counter_resolver.py), which
+    # knows the free modes of Force of Negation and Subtlety. The on-stack path was tried
+    # first: against Boros Energy it countered in 8% of games.
+    WANTS_PRIORITY_STACK = False
     COUNTER_COST  = 2
     COUNTER_CARDS = COUNTERS
 

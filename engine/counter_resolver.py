@@ -38,6 +38,32 @@ def _is_artifact_or_enchantment(spell):
     return spell.has(Tag.ARTIFACT) or spell.has(Tag.ENCHANTMENT)
 
 
+def _is_creature_or_planeswalker(spell):
+    return spell.has(Tag.CREATURE) or spell.has(Tag.PLANESWALKER)
+
+
+def _is_blue(card):
+    return 'U' in (getattr(card, 'colors', None) or []) or 'U' in (getattr(card, 'mana_cost', '') or '')
+
+
+# Counters with a free mode: exile another blue card from hand rather than pay.
+#   Force of Negation: "If it's not your turn, you may exile a blue card from your hand rather
+#   than pay this spell's mana cost." (The counter window is always the caster's turn, so it
+#   is never ours.)   Subtlety: "Evoke - Exile a blue card from your hand."
+# Paying this way costs two cards for one, so it is used on a spell worth at least this much.
+PITCH_COUNTERS = {"Force of Negation", "Subtlety"}
+PITCH_MIN_VALUE = 2
+
+
+def _pitch_card(gs, counter):
+    """The blue card to exile for a free counter: not a counter if there is a choice, then
+    the cheapest. None when there is no other blue card."""
+    blue = [c for c in gs.zones.hand if c is not counter and not c.is_land() and _is_blue(c)]
+    if not blue:
+        return None
+    return min(blue, key=lambda c: (c.name in COUNTER_VALIDITY, getattr(c, 'cmc', 0) or 0))
+
+
 def _is_red_or_green(spell):
     colors = getattr(spell, 'colors', None) or []
     return 'R' in colors or 'G' in colors
@@ -90,7 +116,7 @@ COUNTER_VALIDITY = {
     "Daze":                 (lambda s: True,                               1),
     "Force of Will":        (lambda s: True,                               5),
     "Force of Negation":    (_is_noncreature,                              5),
-    "Subtlety":             (lambda s: True,                               4),
+    "Subtlety":             (_is_creature_or_planeswalker,                 4),
     "Consign to Memory":    (_is_noncreature,                              2),
     # Get Out modes: 1) counter creature/enchantment spell  2) bounce 1-2 owned (handled in APL)
     # Effective cmc=3 in the value gate -- it's {U}{U} actual cost but bouncing own
@@ -199,9 +225,22 @@ def try_counter_spell(opp_apl, opp_gs, my_gs, spell) -> bool:
         cost, cost_cmc = COUNTER_COST.get(counter.name,
                                           (counter.mana_cost, counter.cmc))
         if not opp_gs.mana_pool.can_cast(cost, cost_cmc):
-            # Try Phantom Interference's counter mode {1}{U} if it's
-            # the {U} Spree base (handled by cmc==2 in card_db)
-            continue
+            # No mana for it: Force of Negation and Subtlety can be cast by exiling
+            # another blue card instead.
+            pitch = _pitch_card(opp_gs, counter) if counter.name in PITCH_COUNTERS else None
+            if pitch is None:
+                continue
+            if spell.name not in _PRIORITY_COUNTER_TARGETS and spell_val < PITCH_MIN_VALUE:
+                continue
+            opp_gs.zones.hand.remove(pitch)
+            opp_gs.zones.exile.append(pitch)
+            opp_gs.zones.hand.remove(counter)
+            opp_gs.zones.graveyard.append(counter)       # an evoked Subtlety is sacrificed
+            opp_gs.spells_cast_this_turn += 1
+            if not counter.has(Tag.CREATURE):
+                opp_gs.noncreature_spells_this_turn += 1
+            opp_gs._log(f"  [reactive] cast {counter.name} (exile {pitch.name}) -> counter {spell.name}")
+            return True
 
         # Value check: counter should be at most as expensive as the
         # spell value (otherwise tempo-negative). Always counter

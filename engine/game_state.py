@@ -1753,6 +1753,24 @@ class GameState:
                 cols |= set(re.findall(r"[WUBRG]", c.mana_cost or ""))
         return cols
 
+    def _one_more_mana_matters(self, land: Card) -> bool:
+        """Would the mana from `land` (being played now) let us cast more this turn?
+        Counts the pool plus the untapped lands already in play, then asks whether the
+        cards in hand can use one more than that. The old test compared each card with
+        pool + 1 before the lands were tapped, so only one-drops counted: a deck holding
+        an Ephemerate paid 2 life for every shock land, and a deck holding only a
+        three-drop on turn three was told it did not need the mana.
+        ponytail: lands that tap for two count as one; X spells count as their base cost."""
+        have = self.mana_pool.total() + sum(
+            1 for c in self.zones.battlefield
+            if c.is_land() and c is not land and not getattr(c, "tapped", False)
+            and not self._is_fetch_land(c))
+        used = 0
+        for cost in sorted(int(getattr(c, "cmc", 0) or 0) for c in self.zones.hand if not c.is_land()):
+            if cost and used + cost <= have + 1:
+                used += cost
+        return used > have
+
     def _resolve_fetch(self, card: Card, need_mana_now: bool = True) -> bool:
         """
         Resolve a fetch land: sacrifice it, search library for a matching
@@ -1939,11 +1957,7 @@ class GameState:
                 self._log(f"  Land: {card.name} (held)")
                 return True
             # Do we need mana from this fetch? Check if we have castable spells
-            castable_after = any(
-                not c.is_land() and c.cmc <= self.mana_pool.total() + 1
-                for c in self.zones.hand
-            )
-            self._resolve_fetch(card, need_mana_now=castable_after)
+            self._resolve_fetch(card, need_mana_now=self._one_more_mana_matters(card))
             return True
 
         # Shock lands: pay 2 life in goldfish (perfect player wants speed)
@@ -1952,6 +1966,11 @@ class GameState:
                 # At low life the land enters tapped: a pilot was paying 2 life at 3.
                 card.tapped = True
                 self._log(f"  Land: {card.name} (enters tapped, life {self.life})")
+                return True
+            if getattr(self, "_match_opp", None) is not None and not self._one_more_mana_matters(card):
+                # In a match life is a resource: no use for the mana this turn, no payment.
+                card.tapped = True
+                self._log(f"  Land: {card.name} (enters tapped, mana not needed)")
                 return True
             self.life -= 2
             self._log(f"  Shock: {card.name} (pay 2 life, life={self.life})")

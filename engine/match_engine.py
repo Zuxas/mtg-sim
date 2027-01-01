@@ -375,6 +375,7 @@ class MatchRun:
         self.turn = 1
         self.pending = self.order()          # players still to take this turn, in order
         self.global_random = None            # set on a copy: see copy()
+        self.combat = None                   # (attackers, prowess_boosted) while blocks are declared
 
     def copy(self):
         """An independent copy of the game as it stands. The engine draws on the global
@@ -384,6 +385,21 @@ class MatchRun:
         twin = pickle.loads(pickle.dumps(self, pickle.HIGHEST_PROTOCOL))
         twin.global_random = random.getstate()
         return twin
+
+    def finish_turn(self, stage: str):
+        """Play the rest of the current turn from a combat decision: 'attack' (attackers
+        are about to be declared) or 'block' (blockers are). For a COPY taken while a pilot
+        was being asked that question. Returns the MatchResult if the game ended; otherwise
+        None, and continue_match() plays on from the next turn."""
+        active = self.pending[0]
+        if stage == 'attack':
+            attackers, boosted = _turn_attack(self, active)
+        else:
+            attackers, boosted = self.combat
+        result = _turn_from_blocks(self, active, attackers, boosted)
+        if result is None:
+            self.pending.pop(0)
+        return result
 
     def order(self):
         return ['a', 'b'] if self.on_play else ['b', 'a']
@@ -438,7 +454,18 @@ def start_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> Match
 
 
 def _play_turn(run: MatchRun, active: str):
-    """One player's whole turn. Returns the MatchResult if the game ended, else None."""
+    """One player's whole turn. Returns the MatchResult if the game ended, else None.
+    Three parts, cut at the two combat decisions, so a copied game can be played on from
+    inside a turn (engine/search.py)."""
+    result = _turn_to_attack(run, active)
+    if result is not None:
+        return result
+    attackers, prowess_boosted = _turn_attack(run, active)
+    return _turn_from_blocks(run, active, attackers, prowess_boosted)
+
+
+def _turn_to_attack(run: MatchRun, active: str):
+    """Untap to the moment before attackers are declared. MatchResult if the game ended."""
     mgs, apl_a, apl_b, on_play = run.mgs, run.apl_a, run.apl_b, run.on_play
     turn_num = run.turn
     mull_a, mull_b = run.mull_a, run.mull_b
@@ -596,6 +623,24 @@ def _play_turn(run: MatchRun, active: str):
     # "As long as" keywords on both sides, as they stand at combat.
     gs._check_continuous()
     opp_gs._check_continuous()
+    return None
+
+
+def _turn_attack(run: MatchRun, active: str):
+    """Declare attackers and the window after it. Returns (attackers, prowess_boosted)."""
+    mgs, apl_a, apl_b, on_play = run.mgs, run.apl_a, run.apl_b, run.on_play
+    turn_num = run.turn
+    mull_a, mull_b = run.mull_a, run.mull_b
+    hand_a_names, hand_b_names = run.hand_a, run.hand_b
+    _finish = run.finish
+    mgs.active_player = active
+    gs = mgs.active_gs()
+    opp_gs = mgs.reactive_gs()
+    apl = apl_a if active == 'a' else apl_b
+    opp_apl = apl_b if active == 'a' else apl_a
+    opp_player = 'b' if active == 'a' else 'a'
+    gate_on = _instant_combat_enabled(gs, opp_gs)
+    from engine.keywords import KWTag
     # Only creatures fight, whatever the pilot returns: pilots used to
     # send enchantments and artifacts in as 2/2s (an eighth of all
     # attackers on the core).
@@ -656,6 +701,26 @@ def _play_turn(run: MatchRun, active: str):
             attackers = [a for a in attackers
                          if a in gs.zones.battlefield]
 
+    return attackers, prowess_boosted
+
+
+def _turn_from_blocks(run: MatchRun, active: str, attackers, prowess_boosted):
+    """Blocks, damage, second main phase, end step. MatchResult if the game ended."""
+    mgs, apl_a, apl_b, on_play = run.mgs, run.apl_a, run.apl_b, run.on_play
+    turn_num = run.turn
+    mull_a, mull_b = run.mull_a, run.mull_b
+    hand_a_names, hand_b_names = run.hand_a, run.hand_b
+    _finish = run.finish
+    mgs.active_player = active
+    gs = mgs.active_gs()
+    opp_gs = mgs.reactive_gs()
+    apl = apl_a if active == 'a' else apl_b
+    opp_apl = apl_b if active == 'a' else apl_a
+    opp_player = 'b' if active == 'a' else 'a'
+    gate_on = _instant_combat_enabled(gs, opp_gs)
+    from engine.keywords import KWTag
+    run.combat = (attackers, prowess_boosted)
+    if attackers:
         # Defender declares blockers
         blocker_assignments = opp_apl.declare_blockers(
             opp_gs, gs, attackers) or {}
@@ -875,9 +940,10 @@ def _continue(run: MatchRun, until_turn: int = None):
         while run.pending:
             # A pilot that searches (engine/search.py) keeps a copy of the game as it
             # stands at the start of its own turn.
-            hook = getattr(apl_a if run.pending[0] == 'a' else apl_b, 'on_turn_start', None)
-            if hook is not None:
-                hook(run, run.pending[0])
+            for pilot in (apl_a, apl_b):
+                hook = getattr(pilot, 'on_turn_start', None)
+                if hook is not None:
+                    hook(run, run.pending[0])
             result = _play_turn(run, run.pending[0])
             if result is not None:
                 return result

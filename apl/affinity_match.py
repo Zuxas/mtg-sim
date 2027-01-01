@@ -30,6 +30,9 @@ REBUKE     = "Metallic Rebuke"
 SAGA       = "Urza's Saga"
 SHADOWSPEAR= "Shadowspear"
 SKATEBOARD = "Skateboard"
+SALVAGE    = "Salvage Titan"
+# Artifacts that have done their job once they are on the battlefield: what Salvage Titan eats.
+FODDER = ("Tormod's Crypt", "Welding Jar", "Mishra's Bauble", "Claws of Gix", "Pithing Needle")
 
 ARTIFACTS = {MOX_OPAL, BAUBLE, EE, SHADOWSPEAR, SKATEBOARD, WEAPONS,
              "Tormod's Crypt", "Claws of Gix", "Welding Jar", "Aether Spellbomb", "Pithing Needle"}
@@ -176,6 +179,26 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
             gs.mana_pool.flex += 1
             self._opal_used = True
         avail = gs.mana_pool.total()
+
+        # 1c'. Salvage Titan: "You may sacrifice three artifacts rather than pay this
+        # spell's mana cost." A 6/4 for three spent trinkets; it was never cast.
+        for c in list(gs.zones.hand):
+            if c.name != SALVAGE:
+                continue
+            fodder = sorted((x for x in gs.zones.battlefield if x.name in FODDER),
+                            key=lambda x: FODDER.index(x.name))[:3]
+            if len(fodder) < 3:
+                break
+            for x in fodder:
+                gs.zones.battlefield.remove(x)
+                gs.zones.graveyard.append(x)
+            gs.zones.hand.remove(c)
+            gs.zones.battlefield.append(c)
+            c.turn_entered = gs.turn
+            c.summoning_sickness = True
+            _on_artifact_enter(is_nontoken=True)
+            _on_artifact_cast()
+            gs._log("  Salvage Titan: sacrifice %s" % ", ".join(x.name for x in fodder))
 
         # 1d. Urza's Saga: Constructs on II and III, then fetch an artifact that costs 0 or 1.
         self._urzas_saga(gs, _on_artifact_enter)

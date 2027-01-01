@@ -723,6 +723,14 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
             # it and runs the ordinary postcombat casts instead (#62).
             post = (None if getattr(apl, 'POST_COMBAT_IS_WIN_PROXY', False)
                     else getattr(apl, 'main_phase2_match', None))
+            # A land drawn during the turn. Most pilots play their land once, first thing
+            # in the main phase, so a land drawn by a cantrip or a combat trigger stayed
+            # in hand (fault finder: Dimir Midrange played no land on 15% of the turns it
+            # held one). The pilot's own rule gets a second look here; a pilot that is
+            # holding a land on purpose still says no.
+            late_land = getattr(apl, '_play_land_if_able', None)
+            if late_land and gs.can_play_land() and any(c.is_land() for c in gs.zones.hand):
+                late_land(gs)
             cast_before = gs.spells_cast_this_turn
             if post:
                 post(gs, opp_gs)

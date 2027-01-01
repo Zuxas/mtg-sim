@@ -251,6 +251,16 @@ class EsperBlinkMatchAPL(MatchAPL):
         opponent.life += safe_power(t)
         gs._log(f"  {why}: exile {t.name}")
 
+    def pre_combat_instant(self, gs, opponent):
+        """Their turn, before attackers: Fatal Push is an instant. A creature cast this
+        turn, or one we had no black mana for on ours, dies before it attacks. Revolt is
+        a this-turn condition, so it is off here."""
+        revolt, self._revolt_active = self._revolt_active, False
+        try:
+            self._use_fatal_push(gs, opponent)
+        finally:
+            self._revolt_active = revolt
+
     def _use_fatal_push(self, gs, opponent):
         """Fatal Push with revolt awareness.
 

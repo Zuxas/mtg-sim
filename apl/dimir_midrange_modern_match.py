@@ -233,11 +233,16 @@ class DimirMidrangeModernMatchAPL(AwareMatchAPL):
             return False
         # A creature card before a token: it killed a 2/1 Cat Warrior token and left the
         # Guide of Souls and the Ajani that made it.
-        best = max(targets, key=lambda c: (getattr(c, "cmc", 0) >= 1, safe_power(c),
-                                           getattr(c, "cmc", 0)))
-        if safe_power(best) < 2 and getattr(best, "cmc", 0) < 1:
-            return False                         # do not spend a card on a small token
-        return self._remove(gs, opponent, best)
+        targets.sort(key=lambda c: (getattr(c, "cmc", 0) >= 1, safe_power(c),
+                                    getattr(c, "cmc", 0)), reverse=True)
+        for best in targets:
+            if safe_power(best) < 2 and getattr(best, "cmc", 0) < 1:
+                return False                     # do not spend a card on a small token
+            # The best creature can be out of Fatal Push's reach (mana value 3 or more);
+            # the next one down is still worth the card.
+            if self._remove(gs, opponent, best):
+                return True
+        return False
 
     def _remove(self, gs: GameState, opponent: GameState, target) -> bool:
         """Fatal Push if it can hit `target`, else Sheoldred's Edict."""

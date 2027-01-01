@@ -735,6 +735,20 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
                     and late_land is not getattr(MatchAPL, '_play_land_if_able', None)
                     and gs.can_play_land() and any(c.is_land() for c in gs.zones.hand)):
                 late_land(apl, gs)
+            # Short on lands with none in hand: a card with a land on its back is the
+            # land drop (Witch-Blessed Meadow, Boggart Bog). Pilots were holding these as
+            # spells they could not cast and missing drops.
+            # ponytail: "fewer than four lands" is the whole rule; a pilot that wants the
+            # spell side more can define wants_land_face(gs, card).
+            if (late_land is not None
+                    and late_land is not getattr(MatchAPL, '_play_land_if_able', None)
+                    and gs.can_play_land()
+                    and not any(c.is_land() for c in gs.zones.hand)
+                    and sum(1 for c in gs.zones.battlefield if c.is_land()) < 4):
+                faces = [c for c in gs.zones.hand if gs.has_land_face(c)
+                         and getattr(apl, 'wants_land_face', lambda g, c: True)(gs, c)]
+                if faces:
+                    gs.play_land_face(max(faces, key=lambda c: getattr(c, 'cmc', 0) or 0))
             cast_before = gs.spells_cast_this_turn
             if post:
                 post(gs, opp_gs)

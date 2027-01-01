@@ -1927,6 +1927,37 @@ class GameState:
             self.zones.shuffle()
         return put
 
+    @staticmethod
+    def has_land_face(card: Card) -> bool:
+        """A spell with a land on its back (Witch Enchanter // Witch-Blessed Meadow)."""
+        bf = getattr(card, "back_face", None)
+        return bool(bf) and not card.is_land() and "Land" in (bf.get("type_line") or "")
+
+    def play_land_face(self, card: Card) -> bool:
+        """Play a modal double-faced card from hand as the land on its back. It uses the
+        land drop and the card is that land from here on.
+        ponytail: it always enters tapped. Most of these let you pay 3 life to have it
+        untapped; add that choice if a tapped land is costing tempo."""
+        if not self.has_land_face(card) or card not in self.zones.hand or not self.can_play_land():
+            return False
+        bf = card.back_face
+        front = card.name
+        card.name = bf.get("name", card.name)
+        card.type_line = bf.get("type_line", card.type_line)
+        card.oracle_text = bf.get("oracle_text", "") or ""
+        card.mana_cost, card.cmc = "", 0
+        card.power = card.toughness = None
+        card.tags.clear()
+        card._auto_tag()
+        self.zones.play_from_hand(card)
+        card.tapped = True
+        card.turn_entered = self.turn
+        self.lands_played_this_turn += 1
+        self._log(f"  Land: {card.name} (the back of {front}, enters tapped)")
+        from engine.card_effects import on_landfall
+        on_landfall(self)
+        return True
+
     def play_land(self, card: Card, hold_fetch: bool = False) -> bool:
         """Play a land. A fetch land is cracked at once unless `hold_fetch`:
         then it stays on the battlefield, untapped and making no mana, until

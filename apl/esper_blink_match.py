@@ -98,6 +98,10 @@ class EsperBlinkMatchAPL(MatchAPL):
             if opponent and any(c.name == SOLITUDE for c in gs.zones.battlefield):
                 self._solitude_exile(gs, opponent, "Ephemerate rebound")
 
+        # 0. Wrath of the Skies (a sideboard card here): before anything of ours is added.
+        if self.cast_wrath_of_the_skies(gs, opponent):
+            avail = gs.mana_pool.total()
+
         # 1. Thoughtseize T1 — rip their best card
         if opponent and gs.turn <= 2:
             for c in list(gs.zones.hand):

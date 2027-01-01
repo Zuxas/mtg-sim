@@ -298,6 +298,57 @@ class MatchAPL(BaseAPL):
                 # spells (they'll go face per SPELL_EFFECTS).
                 return
 
+    def cast_wrath_of_the_skies(self, gs, opponent) -> bool:
+        """Wrath of the Skies ({X}{W}{W}: destroy each artifact, creature and enchantment
+        with mana value X or less) for the X that is worth the most, if any X is worth a
+        card: it must kill at least two of their creatures and at least two more of
+        their permanents than of ours. Sideboard card in several lists; no pilot cast it.
+        The whole cost is paid at once so {X} cannot eat the white mana."""
+        from data.card import Tag
+        if opponent is None:
+            return False
+        card = next((c for c in gs.zones.hand if c.name == "Wrath of the Skies"), None)
+        if card is None:
+            return False
+
+        def hit(side, x):
+            return [p for p in side.zones.battlefield
+                    if not p.is_land() and (getattr(p, "cmc", 0) or 0) <= x
+                    and (p.has(Tag.CREATURE) or p.has(Tag.ARTIFACT) or p.has(Tag.ENCHANTMENT))]
+
+        best = None
+        for x in range(0, gs.mana_pool.total() - 1):
+            theirs, ours = hit(opponent, x), hit(gs, x)
+            creatures = sum(1 for p in theirs if p.has(Tag.CREATURE))
+            gain = len(theirs) - len(ours)
+            if creatures >= 2 and gain >= 2 and (best is None or gain > best[0]):
+                best = (gain, x)
+        if best is None:
+            return False
+        x = best[1]
+        old = card.mana_cost, card.cmc
+        card.mana_cost, card.cmc = "{%d}{W}{W}" % x, x + 2
+        try:
+            if not gs.mana_pool.can_cast(card.mana_cost, card.cmc):
+                return False
+            keep = getattr(gs, "resolved_by_pilot", frozenset())
+            gs.resolved_by_pilot = frozenset(keep) | {card.name}
+            try:
+                cast = gs.cast_spell(card)
+            finally:
+                gs.resolved_by_pilot = keep
+        finally:
+            card.mana_cost, card.cmc = old
+        if not cast or getattr(gs, "last_cast_countered", False):
+            return bool(cast)
+        for side in (opponent, gs):
+            for p in hit(side, x):
+                side.zones.battlefield.remove(p)
+                if (getattr(p, "cmc", 0) or 0) or p.mana_cost:      # a token just leaves
+                    side.zones.graveyard.append(p)
+        gs._log(f"  Wrath of the Skies X={x}")
+        return True
+
     def safe_attackers(self, gs: GameState, opponent: GameState, attackers,
                        gone=None, always=()):
         """Attackers worth sending, for pilots that used to attack with everything:

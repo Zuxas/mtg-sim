@@ -21,7 +21,7 @@ from typing import Optional
 from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
-from engine.match_state import safe_power, safe_toughness, has_keyword
+from engine.match_state import safe_power, safe_toughness, has_keyword, has_ward
 from engine.stack import classify_card, InteractionType, get_burn_damage
 
 # Card names
@@ -40,7 +40,9 @@ UNHOLY     = "Unholy Heat"
 MURKTIDE   = "Murktide Regent"
 
 # Creatures with prowess (+1/+1 on noncreature cast)
-PROWESS_CREATURES = {SWIFTSPEAR, DRC}
+# Dragon's Rage Channeler does NOT have prowess (oracle: surveil 1 on a noncreature
+# cast; delirium +2/+2, flying). It was in this set, so every spell also gave it +1/+1.
+PROWESS_CREATURES = {SWIFTSPEAR}
 # Note: Monk tokens from Cori-Steel also have prowess (+1/+1)
 # Slickshot has a CUSTOM ability: +2/+0 per noncreature (NOT prowess)
 SLICKSHOT_BOOST = 2  # +2/+0, not +1/+1
@@ -51,6 +53,10 @@ NONCREATURE_SPELLS = {BOLT, LAVA_DART, ITERATION, PREORDAIN, BAUBLE,
 
 # Free spells (0 mana or alternate cost)
 FREE_SPELLS = {BAUBLE, MUTAGENIC}  # Mutagenic = 2 life
+
+# Burn the pilot resolves itself (damage straight to the opponent). Listed so the engine
+# handler does not deal the damage a second time when the spell goes through cast_spell.
+PILOT_RESOLVED = frozenset({BOLT, LAVA_DART})
 
 
 class IzzetProwessMatchAPL(MatchAPL):
@@ -155,10 +161,6 @@ class IzzetProwessMatchAPL(MatchAPL):
                          if 'mountain' in (c.type_line or '').lower() and not c.tapped]
             if mountains:
                 count += 1
-        # Violent Urge cantrips (draws a card — likely another spell)
-        # Oracle: "Target creature gets +1/+0 and gains first strike. Draw a card."
-        violent_count = sum(1 for c in gs.zones.hand if c.name == VIOLENT)
-        count += violent_count  # each Violent Urge = 2 prowess triggers (itself + drawn card)
         return count
 
     def _calc_burst_damage(self, gs: GameState) -> int:
@@ -311,6 +313,25 @@ class IzzetProwessMatchAPL(MatchAPL):
                 gs._log(f"  Cast: Cori-Steel Cutter (equipment, prowess trigger)")
                 return True
         return False
+
+    def _cast_burn(self, gs: GameState, card, damage: int) -> bool:
+        """Cast a burn spell at the opponent's face through the stack.
+
+        Prowess triggers on the cast whether or not the spell resolves; the damage happens
+        only if it was not countered. Returns False when it could not be cast.
+        """
+        gs.resolved_by_pilot = PILOT_RESOLVED
+        if not gs.cast_spell(card):
+            return False
+        self._trigger_prowess(gs, card.name)
+        self._spells_this_turn += 1
+        self._check_flurry(gs)
+        if getattr(gs, "last_cast_countered", False):
+            gs._log(f"  {card.name}: countered (prowess still triggered)")
+            return True
+        gs.damage_dealt += damage
+        gs._log(f"  {card.name} face: {damage} dmg ({gs.damage_dealt} total) + prowess")
+        return True
 
     def _check_flurry(self, gs: GameState):
         """Flurry: if this is the 2nd spell this turn, create a Monk token."""
@@ -468,8 +489,7 @@ class IzzetProwessMatchAPL(MatchAPL):
         for c in list(gs.zones.hand):
             if c.name in (PREORDAIN, ITERATION):
                 if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                    gs.cast_spell(c)
-                    gs.zones.draw(1)
+                    gs.cast_spell(c)     # the engine handler draws; drawing here too gave two cards
                     self._trigger_prowess(gs, c.name)
                     self._spells_this_turn += 1
                     self._check_flurry(gs)
@@ -493,7 +513,7 @@ class IzzetProwessMatchAPL(MatchAPL):
         Use Lava Dart and Unholy Heat for creature removal (lower opportunity cost).
         """
         opp_creatures = [c for c in opponent.zones.battlefield
-                         if not c.is_land() and c.has(Tag.CREATURE)]
+                         if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
         if not opp_creatures:
             return
 
@@ -661,16 +681,7 @@ class IzzetProwessMatchAPL(MatchAPL):
         # Lava Dart from hand — cast ALL
         for c in list(gs.zones.hand):
             if c.name == LAVA_DART:
-                if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                    gs.mana_pool.pay(c.mana_cost, c.cmc)
-                    gs.zones.hand.remove(c)
-                    gs.zones.graveyard.append(c)
-                    gs.damage_dealt += 1
-                    self._trigger_prowess(gs, LAVA_DART)
-                    self._spells_this_turn += 1
-                    gs.noncreature_spells_this_turn += 1
-                    self._check_flurry(gs)
-                    gs._log(f"  Lava Dart face: 1 dmg ({gs.damage_dealt} total) + prowess")
+                self._cast_burn(gs, c, 1)
 
         # Lava Dart flashback from GY
         dart_in_gy = next((c for c in gs.zones.graveyard if c.name == LAVA_DART), None)
@@ -691,23 +702,14 @@ class IzzetProwessMatchAPL(MatchAPL):
 
         # Lightning Bolt face — ALL of them, big prowess triggers + damage
         for c in list(gs.zones.hand):
-            if c.name == BOLT and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                gs.mana_pool.pay(c.mana_cost, c.cmc)
-                gs.zones.hand.remove(c)
-                gs.zones.graveyard.append(c)
-                gs.damage_dealt += 3
-                self._trigger_prowess(gs, BOLT)
-                self._spells_this_turn += 1
-                gs.noncreature_spells_this_turn += 1
-                self._check_flurry(gs)
-                gs._log(f"  Bolt face: 3 dmg ({gs.damage_dealt} total) + prowess")
+            if c.name == BOLT:
+                self._cast_burn(gs, c, 3)
 
         # Cantrips for extra prowess triggers
         for c in list(gs.zones.hand):
             if c.name in (PREORDAIN, ITERATION):
                 if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
-                    gs.cast_spell(c)
-                    gs.zones.draw(1)
+                    gs.cast_spell(c)     # the engine handler draws; drawing here too gave two cards
                     self._trigger_prowess(gs, c.name)
                     self._spells_this_turn += 1
                     self._check_flurry(gs)
@@ -836,7 +838,7 @@ class IzzetProwessMatchAPL(MatchAPL):
             gs._log(f"  [COMBAT TRICK] Mutagenic Growth on {target.name} "
                     f"(+2/+2 pump + prowess on all, paid 2 life)")
 
-        # Also cast Violent Urge if in hand — +1/+0, first strike, draw a card
+        # Also cast Violent Urge if in hand: +1/+0, first strike
         # With delirium: DOUBLE STRIKE (devastating on Slickshot)
         violent = next((c for c in gs.zones.hand if c.name == VIOLENT), None)
         if violent and gs.mana_pool.can_cast(violent.mana_cost, violent.cmc):
@@ -848,12 +850,11 @@ class IzzetProwessMatchAPL(MatchAPL):
             self._spells_this_turn += 1
             gs.noncreature_spells_this_turn += 1
             self._check_flurry(gs)
-            # Draw a card (cantrip)
-            gs.zones.draw(1)
+            # Oracle: +1/+0 and first strike (double strike with delirium). It does not draw.
             delirium = self._has_delirium(gs)
             mode = "DOUBLE STRIKE" if delirium else "first strike"
             gs._log(f"  [COMBAT TRICK] Violent Urge on {target.name} "
-                    f"(+1/+0, {mode}, draw 1 + prowess)")
+                    f"(+1/+0, {mode} + prowess)")
 
         return mutagenic
 

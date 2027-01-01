@@ -13,7 +13,7 @@ Key match mechanics:
 from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
-from engine.match_state import safe_power, safe_toughness
+from engine.match_state import safe_power, safe_toughness, has_ward
 
 SOLITUDE   = "Solitude"
 FATAL_PUSH = "Fatal Push"
@@ -33,26 +33,44 @@ REMOVAL = {SOLITUDE, FATAL_PUSH, PRISMATIC}
 CREATURES = {SOLITUDE, OVERLORD, PHELIA, QUANTUM, FLICKERWISP, WITCH, EMPEROR}
 
 
+def _worth_removing(c):
+    """Two power, or any creature card (mana value 1+): the one-power creatures in the
+    aggressive decks are their engines. A 0-cost 1/1 token is not worth a card."""
+    return safe_power(c) >= 2 or getattr(c, 'cmc', 0) >= 1
+
+
 class EsperBlinkMatchAPL(MatchAPL):
     name = "Esper Blink"
     win_condition_damage = 20
     max_turns = 14
 
     def __init__(self):
+        self._eph_rebound = False   # Ephemerate is cast again next upkeep (rebound)
         self._phelia_exile_returns = []  # (card, owner) tuples, returned at end step
         self._revolt_active = False      # True if a permanent left our battlefield this turn
         self._flickerwisp_exiles = []    # (card, owner) to return next end step
         self._finality_creatures = []    # creatures with finality counter, sacrificed at end step
 
+    def main_phase2(self, gs):
+        """Nothing: the main phase casts what this deck wants on its own turn. The
+        inherited default emptied the hand after combat (removal and blink spells with
+        no target)."""
+
     def keep(self, hand, mulligans, on_play):
         if len(hand) <= 4: return True
-        lands = sum(1 for c in hand if c.is_land())
+        real = sum(1 for c in hand if c.is_land())
+        # Witch Enchanter and Boggart Trawler have a land on the back: with one real land
+        # they make a keepable hand (the engine plays them as lands when short).
+        faces = sum(1 for c in hand if getattr(c, 'back_face', None) and not c.is_land()
+                    and 'Land' in (c.back_face.get('type_line') or ''))
+        lands = real + (min(faces, 2) if real >= 1 else 0)
         threats = sum(1 for c in hand if c.name in CREATURES)
         interaction = sum(1 for c in hand if c.name in REMOVAL or c.name == THOUGHTSEIZE)
         if lands == 0: return False
         if lands > 5: return False
         if threats >= 1 and interaction >= 1 and lands >= 2: return True
         if any(c.name == THOUGHTSEIZE for c in hand) and lands >= 2: return True
+        if 2 <= lands <= 4 and (threats >= 1 or interaction >= 1): return True
         return mulligans >= 2
 
     def bottom(self, hand, n):
@@ -65,6 +83,9 @@ class EsperBlinkMatchAPL(MatchAPL):
         self.main_phase_match(gs, None)
 
     def main_phase_match(self, gs, opponent):
+        # Flickerwisp is resolved here (exile, return at the next end step); the engine
+        # handler exiles for good.
+        gs.resolved_by_pilot = frozenset({FLICKERWISP})
         self._play_land_if_able(gs)
         gs.tap_lands()
         # Revolt is active if any permanent left our battlefield this turn.
@@ -75,6 +96,16 @@ class EsperBlinkMatchAPL(MatchAPL):
         self._revolt_active = bool(self._phelia_exile_returns) or bool(self._flickerwisp_exiles) or any(
             c.name in (FLICKERWISP, EPHEMERATE) for c in gs.zones.graveyard
         )
+
+        # Ephemerate rebound: blink Solitude again, exile their best creature.
+        if self._eph_rebound:
+            self._eph_rebound = False
+            if opponent and any(c.name == SOLITUDE for c in gs.zones.battlefield):
+                self._solitude_exile(gs, opponent, "Ephemerate rebound")
+
+        # 0. Wrath of the Skies (a sideboard card here): before anything of ours is added.
+        if self.cast_wrath_of_the_skies(gs, opponent):
+            avail = gs.mana_pool.total()
 
         # 1. Thoughtseize T1 — rip their best card
         if opponent and gs.turn <= 2:
@@ -97,20 +128,43 @@ class EsperBlinkMatchAPL(MatchAPL):
         if opponent:
             self._try_solitude_pitch(gs, opponent)
 
+        # 2b. Solitude for its full cost when there is nothing white to pitch (or five
+        # lands anyway): it sat in hand with six lands in play while the pilot died.
+        if opponent:
+            self._hard_cast_solitude(gs, opponent)
+
         # 3. Fatal Push on small creatures
         if opponent:
             self._use_fatal_push(gs, opponent)
 
         # 4. Deploy threats with ETB triggers
-        for name in (PHELIA, QUANTUM, OVERLORD, FLICKERWISP, WITCH, EMPEROR):
+        # Full-cost casts first; the cheap modes (below) only with what is left. Warping
+        # Riddler first used the mana a Flickerwisp or Witch Enchanter needed.
+        for name in (PHELIA, FLICKERWISP, WITCH, EMPEROR, QUANTUM, OVERLORD):
             for c in list(gs.zones.hand):
+                if name == PHELIA and any(x.name == PHELIA for x in gs.zones.battlefield):
+                    break          # legendary: a second one is sacrificed on arrival
                 if c.name == name and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                     gs.cast_spell(c)
-                    if name == OVERLORD:
-                        self._overlord_etb(gs, opponent)
-                    elif name == FLICKERWISP and opponent:
+                    if name == FLICKERWISP and opponent and c in gs.zones.battlefield:
                         self._flickerwisp_etb(gs, opponent)
-                    # Quantum Riddler's draw is the engine handler's job.
+                    break
+        for name in (OVERLORD, QUANTUM):
+            for c in list(gs.zones.hand):
+                if c.name != name:
+                    continue
+                if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                    gs.cast_spell(c)
+                    # Overlord's and Quantum Riddler's triggers are the engine handlers'
+                    # job; running Overlord's here as well milled eight and returned two.
+                    if name == FLICKERWISP and opponent and c in gs.zones.battlefield:
+                        self._flickerwisp_etb(gs, opponent)
+                    break
+                # The cheap modes, which is how these cards are usually cast early:
+                # Overlord for its impending cost {1}{B}, Riddler for warp {1}{U}.
+                if name == OVERLORD and gs.cast_spell_impending(c):
+                    break
+                if name == QUANTUM and gs.cast_spell_warp(c):
                     break
 
         # 5. Teferi bounce + draw
@@ -145,8 +199,10 @@ class EsperBlinkMatchAPL(MatchAPL):
         attempts = 0
         while changed and attempts < 15:
             changed = False; attempts += 1
+            on_board = {x.name for x in gs.zones.battlefield}
             castable = [c for c in gs.zones.hand
-                        if c.has(Tag.CREATURE) and gs.mana_pool.can_cast(c.mana_cost, c.cmc)]
+                        if c.has(Tag.CREATURE) and gs.mana_pool.can_cast(c.mana_cost, c.cmc)
+                        and not (c.name == PHELIA and PHELIA in on_board)]
             if castable:
                 spell = min(castable, key=lambda c: getattr(c, 'cmc', 0))
                 if gs.cast_spell(spell): changed = True
@@ -154,27 +210,81 @@ class EsperBlinkMatchAPL(MatchAPL):
 
     def _try_solitude_pitch(self, gs, opponent):
         opp_creatures = [c for c in opponent.zones.battlefield
-                         if not c.is_land() and c.has(Tag.CREATURE)]
+                         if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
         if not opp_creatures: return
-        target = max(opp_creatures, key=lambda c: safe_power(c))
-        if safe_power(target) < 3: return
+        target = max(opp_creatures, key=lambda c: (getattr(c, 'cmc', 0) >= 1, safe_power(c), getattr(c, 'cmc', 0)))   # a card before a token
+        if not _worth_removing(target): return
         solitude = next((c for c in gs.zones.hand if c.name == SOLITUDE), None)
         if not solitude: return
         white_cards = [c for c in gs.zones.hand
-                       if c != solitude and 'W' in (getattr(c, 'mana_cost', '') or '')]
+                       if c is not solitude and 'W' in (getattr(c, 'mana_cost', '') or '')]
         if not white_cards: return
-        pitch = min(white_cards, key=lambda c: safe_power(c) if c.has(Tag.CREATURE) else 0)
+        # Keep one Ephemerate back: evoke, then Ephemerate with the sacrifice on the stack
+        # keeps Solitude and exiles a second creature (and a third on the rebound). The
+        # pilot used to pitch the Ephemerate itself.
+        eph = next((c for c in white_cards if c.name == EPHEMERATE), None)
+        others = [c for c in white_cards if c is not eph]
+        pitch = min(others, key=lambda c: safe_power(c) if c.has(Tag.CREATURE) else 0) if others else eph
+        if pitch is eph:
+            eph = None
         gs.zones.hand.remove(solitude)
         gs.zones.hand.remove(pitch)
         gs.zones.exile.append(pitch)
-        gs.zones.battlefield.append(solitude)
-        solitude.turn_entered = gs.turn
-        solitude.summoning_sickness = True
         if target in opponent.zones.battlefield:
             opponent.zones.battlefield.remove(target)
             opponent.zones.exile.append(target)
         opponent.life += safe_power(target)
         gs._log(f"  Solitude (pitch {pitch.name}) → exile {target.name}")
+        # ponytail: Ephemerate is paid and resolved by hand here (no blink path through the
+        # stack), so it cannot be countered.
+        if eph is not None and gs.mana_pool.can_pay("{W}", 1):
+            gs.mana_pool.pay("{W}", 1)
+            gs.zones.hand.remove(eph)
+            gs.zones.exile.append(eph)                # rebound: cast again next upkeep
+            self._eph_rebound = True
+            gs.zones.battlefield.append(solitude)     # returned at end step; it stays
+            solitude.turn_entered = gs.turn
+            solitude.summoning_sickness = True
+            self._solitude_exile(gs, opponent, "Ephemerate on Solitude")
+        else:
+            gs.zones.graveyard.append(solitude)       # evoked: sacrificed when it enters
+
+    def _hard_cast_solitude(self, gs, opponent):
+        theirs = [c for c in opponent.zones.battlefield
+                  if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
+        if not any(_worth_removing(c) for c in theirs):
+            return
+        for c in list(gs.zones.hand):
+            if c.name == SOLITUDE and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                gs.mana_pool.pay(c.mana_cost, c.cmc)
+                gs.zones.hand.remove(c)
+                gs.zones.battlefield.append(c)
+                c.turn_entered = gs.turn
+                c.summoning_sickness = True
+                self._solitude_exile(gs, opponent, "Solitude (cast)")
+                return
+
+    def _solitude_exile(self, gs, opponent, why):
+        """Solitude's enters trigger: exile their best creature, they gain its power."""
+        theirs = [c for c in opponent.zones.battlefield
+                  if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
+        if not theirs:
+            return
+        t = max(theirs, key=lambda c: (getattr(c, 'cmc', 0) >= 1, safe_power(c), getattr(c, 'cmc', 0)))
+        opponent.zones.battlefield.remove(t)
+        opponent.zones.exile.append(t)
+        opponent.life += safe_power(t)
+        gs._log(f"  {why}: exile {t.name}")
+
+    def pre_combat_instant(self, gs, opponent):
+        """Their turn, before attackers: Fatal Push is an instant. A creature cast this
+        turn, or one we had no black mana for on ours, dies before it attacks. Revolt is
+        a this-turn condition, so it is off here."""
+        revolt, self._revolt_active = self._revolt_active, False
+        try:
+            self._use_fatal_push(gs, opponent)
+        finally:
+            self._revolt_active = revolt
 
     def _use_fatal_push(self, gs, opponent):
         """Fatal Push with revolt awareness.
@@ -189,10 +299,10 @@ class EsperBlinkMatchAPL(MatchAPL):
         mv_cap = 4 if self._revolt_active else 2
         opp_creatures = [c for c in opponent.zones.battlefield
                          if not c.is_land() and c.has(Tag.CREATURE)
-                         and getattr(c, 'cmc', 0) <= mv_cap]
+                         and getattr(c, 'cmc', 0) <= mv_cap and not has_ward(c)]
         if not opp_creatures: return
-        target = max(opp_creatures, key=lambda c: safe_power(c))
-        if safe_power(target) < 2: return
+        target = max(opp_creatures, key=lambda c: (getattr(c, 'cmc', 0) >= 1, safe_power(c), getattr(c, 'cmc', 0)))   # a card before a token
+        if not _worth_removing(target): return
         for c in list(gs.zones.hand):
             if c.name == FATAL_PUSH and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                 gs.mana_pool.pay(c.mana_cost, c.cmc)
@@ -230,12 +340,14 @@ class EsperBlinkMatchAPL(MatchAPL):
             if getattr(c, 'summoning_sickness', False): continue
             if getattr(c, 'tapped', False): continue
             if c.has(Tag.CREATURE): attackers.append(c)
+        attackers = self._attacks_worth_making(gs, opponent, attackers)
 
         # Phelia attack trigger: exile opponent's best creature, return at end step
         phelia = next((c for c in attackers if c.name == PHELIA), None)
         if phelia and opponent:
             opp_cr = [c for c in opponent.zones.battlefield
-                      if c.has(Tag.CREATURE) and not c.is_land() and safe_power(c) >= 2]
+                      if c.has(Tag.CREATURE) and not c.is_land() and safe_power(c) >= 2
+                      and not has_ward(c)]
             if opp_cr:
                 target = max(opp_cr, key=lambda x: safe_power(x))
                 opponent.zones.battlefield.remove(target)
@@ -270,16 +382,20 @@ class EsperBlinkMatchAPL(MatchAPL):
 
         return attackers
 
-    def declare_blockers(self, gs, opp, attackers):
-        assignments = {}
-        if not attackers: return assignments
-        solitudes = [c for c in gs.zones.battlefield
-                     if c.name == SOLITUDE and not getattr(c, 'tapped', False)]
-        if solitudes:
-            biggest = max(attackers, key=lambda c: safe_power(c))
-            if safe_power(biggest) >= 3:
-                assignments[id(biggest)] = [solitudes[0]]
-        return assignments
+    def _attacks_worth_making(self, gs, opponent, attackers):
+        """The pilot used to attack with everything every turn, which left no blockers
+        against the creature decks. Now: everything when it is lethal; nothing on the
+        ground while their board would kill us in two turns; otherwise only attackers
+        that no blocker can kill (Phelia counts their best creature as gone: her attack
+        trigger exiles it until end of turn)."""
+        gone = None
+        if opponent and any(c.name == PHELIA for c in attackers):
+            theirs = [c for c in opponent.zones.battlefield
+                      if c.has(Tag.CREATURE) and not c.is_land()]
+            best = max(theirs, key=lambda x: safe_power(x), default=None)
+            if best is not None and safe_power(best) >= 2:
+                gone = best
+        return self.safe_attackers(gs, opponent, attackers, gone=gone, always=(PHELIA,))
 
     def _flickerwisp_etb(self, gs, opponent):
         """Exile another target permanent, return at beginning of next end step.
@@ -289,7 +405,8 @@ class EsperBlinkMatchAPL(MatchAPL):
         Targets opponent's highest-power permanent to disrupt combat/effects.
         """
         if not opponent: return
-        opp_perms = [c for c in opponent.zones.battlefield if not c.is_land()]
+        opp_perms = [c for c in opponent.zones.battlefield
+                     if not c.is_land() and not has_ward(c)]
         if not opp_perms:
             opp_perms = list(opponent.zones.battlefield)
         if not opp_perms: return

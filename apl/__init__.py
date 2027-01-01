@@ -44,20 +44,25 @@ APL_REGISTRY = {
 
     # ── Modern (goldfish) ──
     "borosenergy":     ("apl.boros_energy",     "BorosEnergyAPL",    "decks/boros_energy_modern.txt"),
+    "borosenergypostban": ("apl.boros_energy", "BorosEnergyAPL", "decks/boros_energy_postban_modern.txt"),   # current list, no Phlage
     "borosenergyvariantjermey": ("apl.boros_energy", "BorosEnergyAPL",
         "decks/boros_energy_variant_jermey_2026-04-26.txt"),
     # Team Resolve post-ban "Low Curve Boros Energy" (Zuxas, ~70% real WR). Reuses
     # the existing match APL for goldfishing; deck file is the low-curve list.
     "borosenergylowcurve": ("apl.boros_energy_match", "BorosEnergyMatchAPL", "decks/boros_energy_lowcurve_modern.txt"),
     "izzetprowess":    ("apl.izzet_prowess",    "IzzetProwessAPL",   "prowess"),
+    "izzetprowesspostban": ("apl.izzet_prowess", "IzzetProwessAPL", "decks/izzet_prowess_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "prowess":         ("apl.izzet_prowess",    "IzzetProwessAPL",   "prowess"),
     "domainzoo":       ("apl.domain_zoo",       "DomainZooAPL",      "domain"),
+    "domainzoopostban": ("apl.domain_zoo", "DomainZooAPL", "decks/domain_zoo_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "domain":          ("apl.domain_zoo",       "DomainZooAPL",      "domain"),
     "moderndomainzoo": ("apl.modern_domain_zoo","ModernDomainZooAPL","domain"),
     "amulettitan":     ("apl.amulet_titan",     "AmuletTitanAPL",    "decks/amulet_titan_modern.txt"),
+    "amulettitanpostban": ("apl.amulet_titan", "AmuletTitanAPL", "decks/amulet_titan_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "amulet":          ("apl.amulet_titan",     "AmuletTitanAPL",    "titan"),
     "titan":           ("apl.amulet_titan",     "AmuletTitanAPL",    "titan"),
     "eldrazitron":     ("apl.eldrazi_tron",     "EldraziTronAPL",    "decks/eldrazi_tron_modern.txt"),
+    "eldrazitronpostban": ("apl.eldrazi_tron", "EldraziTronAPL", "decks/eldrazi_tron_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "etron":           ("apl.eldrazi_tron",     "EldraziTronAPL",    "decks/eldrazi_tron_modern.txt"),
     "eldraziramp":     ("apl.eldrazi_ramp",     "EldraziRampAPL",    "decks/eldrazi_ramp_modern.txt"),
     "neoform":         ("apl.neoform_combo",    "NeoformComboAPL",   "decks/neoform_modern.txt"),
@@ -70,6 +75,7 @@ APL_REGISTRY = {
     # redirects to TemurBreach since that's the actual breach deck we model.
     "breach":          ("apl.temur_breach",     "TemurBreachAPL",    "decks/temur_breach_modern.txt"),
     "rubystorm":       ("apl.ruby_storm",       "RubyStormAPL",      "decks/ruby_storm_modern.txt"),
+    "rubystormpostban": ("apl.ruby_storm", "RubyStormAPL", "decks/ruby_storm_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "belcher":         ("apl.belcher_match",     "BelcherMatchAPL",   "decks/belcher_modern.txt"),
     "goblincharbelcher":("apl.belcher_match",    "BelcherMatchAPL",   "decks/belcher_modern.txt"),
     "neobrand":        ("apl.neobrand_match",    "NeobrandMatchAPL",  "decks/neobrand_modern.txt"),
@@ -77,12 +83,18 @@ APL_REGISTRY = {
     # Gruul Broodscale Combo (Modern) -- Low Curve gauntlet opponent (2026-06-29).
     # SYNTHETIC: APL plays it as an aggressive creature deck; not primer-validated.
     "gruulbroodscale": ("apl.gruul_broodscale_match", "GruulBroodscaleMatchAPL", "decks/gruul_broodscale_modern.txt"),
-    "broodscale":      ("apl.gruul_broodscale_match", "GruulBroodscaleMatchAPL", "decks/gruul_broodscale_modern.txt"),
+    # Broodscale Combo: the real list and a pilot that runs the Blade of the Bloodchief loop.
+    # `gruulbroodscale` above stays the invented dork list (synthetic; see its docstring).
+    "broodscale":      ("apl.broodscale_combo_match", "BroodscaleComboMatchAPL", "decks/broodscale_combo_modern.txt"),
+    "azoriuschant": ("apl.azorius_chant_match", "AzoriusChantMatchAPL", "decks/azorius_chant_postban_modern.txt"),   # post-ban field deck; the match pilot plays the goldfish too
+    "rakdosdelirium": ("apl.rakdos_delirium_match", "RakdosDeliriumMatchAPL", "decks/rakdos_delirium_postban_modern.txt"),   # post-ban field deck; the match pilot plays the goldfish too
+    "broodscalecombo": ("apl.broodscale_combo_match", "BroodscaleComboMatchAPL", "decks/broodscale_combo_modern.txt"),
     "burn":            ("apl.burn",             "BurnAPL",           None),
     "izzetcauldron":   ("apl.izzet_cauldron_standard_match", "IzzetCauldronMatchAPL", "decks/izzet_cauldron_standard.txt"),
     "monored":         ("apl.mono_red_aggro",   "MonoRedAggroAPL",   "decks/mono_red_aggro_modern.txt"),
     "monoredaggro":    ("apl.mono_red_aggro",   "MonoRedAggroAPL",   "decks/mono_red_aggro_modern.txt"),
     "izzetaffinity":   ("apl.izzet_affinity",   "IzzetAffinityAPL",  "decks/izzet_affinity_modern.txt"),
+    "izzetaffinitypostban": ("apl.izzet_affinity", "IzzetAffinityAPL", "decks/izzet_affinity_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "affinity":        ("apl.izzet_affinity",   "IzzetAffinityAPL",  "decks/izzet_affinity_modern.txt"),
     "izzetphoenix":    ("apl.izzet_phoenix",    "IzzetPhoenixAPL",   None),
     "phoenix":         ("apl.izzet_phoenix",    "IzzetPhoenixAPL",   None),
@@ -99,6 +111,7 @@ APL_REGISTRY = {
     "glockulous":      ("apl.glockulous",       "GlockulousAPL",     "decks/glockulous_modern.txt"),
     "jeskaiblink":     ("apl.jeskai_blink",     "JeskaiBlinkAPL",    "decks/jeskai_blink_modern.txt"),
     "livingend":       ("apl.living_end",       "LivingEndAPL",      "decks/living_end_modern.txt"),
+    "livingendpostban": ("apl.living_end", "LivingEndAPL", "decks/living_end_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "temurbreach":     ("apl.temur_breach",     "TemurBreachAPL",    "decks/temur_breach_modern.txt"),
     "uwcontrol":       ("apl.uw_control",       "UWControlAPL",      "decks/uw_control_modern.txt"),
     "yawgmoth":        ("apl.yawgmoth",         "YawgmothAPL",       "decks/yawgmoth_modern.txt"),
@@ -107,10 +120,12 @@ APL_REGISTRY = {
     "uwblink":         ("apl.uw_blink",         "UWBlinkAPL",        "uw_blink"),
     "espermidrange":   ("apl.esper_midrange",   "EsperMidrangeAPL",  "esper_mid"),
     "esperblink":      ("apl.esper_blink",      "EsperBlinkAPL",     "esper_blink"),
+    "esperblinkpostban": ("apl.esper_blink", "EsperBlinkAPL", "decks/esper_blink_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     # 2026-04-26 Stage A BUCKET 1: orzhov_blink_modern.txt is misnamed
     # -- header reads "Esper Blink - botje_". Alias to EsperBlinkAPL.
     "orzhovblink":     ("apl.esper_blink",      "EsperBlinkAPL",     "decks/orzhov_blink_modern.txt"),
     "goryosvengeance": ("apl.goryo_vengeance",  "GoryoVengeanceAPL", "decks/goryos_vengeance_modern.txt"),
+    "goryospostban": ("apl.goryo_vengeance", "GoryoVengeanceAPL", "decks/goryos_vengeance_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "goryovengeance":  ("apl.goryo_vengeance",  "GoryoVengeanceAPL", "decks/goryos_vengeance_modern.txt"),
     "espervengance":   ("apl.goryo_vengeance",  "GoryoVengeanceAPL", "decks/goryos_vengeance_modern.txt"),
     "goryos":          ("apl.goryo_vengeance",  "GoryoVengeanceAPL", "decks/goryos_vengeance_modern.txt"),
@@ -120,6 +135,7 @@ APL_REGISTRY = {
 
     # ── Standard / Pioneer ──
     "dimirmidrange":   ("apl.dimir_midrange",   "DimirMidrangeAPL",  "decks/dimir_midrange_modern.txt"),
+    "dimirmidrangepostban": ("apl.dimir_midrange", "DimirMidrangeAPL", "decks/dimir_midrange_postban_modern.txt"),   # list for the format after the 2026-11-30 bans
     "dimir":           ("apl.dimir_midrange",   "DimirMidrangeAPL",  "decks/dimir_midrange_modern.txt"),
     "monogreenlandfall": ("apl.mono_green_landfall", "MonoGreenLandfallAPL", "decks/mono_green_landfall_standard.txt"),
     "standardaggro":   ("apl.standard_aggro",   "StandardAggroAPL",  None),
@@ -241,8 +257,10 @@ MATCH_APL_REGISTRY = {
     "sultaimidrange":  ("apl.sultai_midrange_match",  "SultaiMidrangeMatchAPL"),
     "grixismidrange":  ("apl.grixis_midrange_match",  "GrixisMidrangeMatchAPL"),
     "borosenergy":     ("apl.boros_energy_match",   "BorosEnergyMatchAPL"),
+    "borosenergypostban": ("apl.boros_energy_match", "BorosEnergyMatchAPL"),
     "borosenergylowcurve": ("apl.boros_energy_match", "BorosEnergyMatchAPL"),      # Low Curve post-ban variant
     "izzetprowess":    ("apl.izzet_prowess_match",  "IzzetProwessMatchAPL"),       # Modern
+    "izzetprowesspostban": ("apl.izzet_prowess_match", "IzzetProwessMatchAPL"),
     "prowess":         ("apl.izzet_prowess_match",  "IzzetProwessMatchAPL"),       # Modern alias
     "izzetprowessstandard": ("apl.izzet_prowess_standard_match", "IzzetProwessStandardMatchAPL"),
     "izzetprowessstandardtokyo": ("apl.izzet_prowess_nick_tokyo_standard_match", "IzzetProwessNickTokyoMatchAPL"),
@@ -254,17 +272,23 @@ MATCH_APL_REGISTRY = {
     "izzetlooting":           ("apl.izzet_looting_standard_match", "IzzetLootingStandardMatchAPL"),
     "looting":                ("apl.izzet_looting_standard_match", "IzzetLootingStandardMatchAPL"),
     "domainzoo":       ("apl.domain_zoo_match",     "DomainZooMatchAPL"),
+    "domainzoopostban": ("apl.domain_zoo_match", "DomainZooMatchAPL"),
     "domain":          ("apl.domain_zoo_match",     "DomainZooMatchAPL"),
     "amulettitan":     ("apl.amulet_titan_match",   "AmuletTitanMatchAPL"),
+    "amulettitanpostban": ("apl.amulet_titan_match", "AmuletTitanMatchAPL"),
     "amulet":          ("apl.amulet_titan_match",   "AmuletTitanMatchAPL"),
     "titan":           ("apl.amulet_titan_match",   "AmuletTitanMatchAPL"),
     "eldrazitron":     ("apl.eldrazi_tron_match",   "EldraziTronMatchAPL"),
+    "eldrazitronpostban": ("apl.eldrazi_tron_match", "EldraziTronMatchAPL"),
     "etron":           ("apl.eldrazi_tron_match",   "EldraziTronMatchAPL"),
     "eldraziramp":     ("apl.eldrazi_ramp_match",   "EldraziRampMatchAPL"),
     "rubystorm":       ("apl.ruby_storm_match",     "RubyStormMatchAPL"),
+    "rubystormpostban": ("apl.ruby_storm_match", "RubyStormMatchAPL"),
     "uwblink":         ("apl.uw_blink_match",       "UWBlinkMatchAPL"),
     "esperblink":      ("apl.esper_blink_match",    "EsperBlinkMatchAPL"),
+    "esperblinkpostban": ("apl.esper_blink_match", "EsperBlinkMatchAPL"),
     "goryosvengeance": ("apl.goryos_match",         "GoryosMatchAPL"),
+    "goryospostban": ("apl.goryos_match", "GoryosMatchAPL"),
     "goryos":          ("apl.goryos_match",         "GoryosMatchAPL"),
     "humans":          ("apl.humans_match",          "HumansMatchAPL"),
     "legacyhumans":    ("apl.humans_match",          "HumansMatchAPL"),
@@ -280,14 +304,17 @@ MATCH_APL_REGISTRY = {
     # "jeskaicontrol" removed -- was wrongly routed to JeskaiBlinkMatchAPL.
     # Falls back to GoldfishAdapter(JeskaiControlAPL) until a real match APL exists.
     "izzetaffinity":   ("apl.affinity_match",        "IzzetAffinityMatchAPL"),
+    "izzetaffinitypostban": ("apl.affinity_match", "IzzetAffinityMatchAPL"),
     "affinity":        ("apl.affinity_match",        "IzzetAffinityMatchAPL"),
     "glockulous":      ("apl.glockulous_match",      "GlockulousMatchAPL"),
     "livingend":       ("apl.living_end_match",      "LivingEndMatchAPL"),
+    "livingendpostban": ("apl.living_end_postban_match", "LivingEndPostbanMatchAPL"),
     "yawgmoth":        ("apl.yawgmoth_match",        "YawgmothMatchAPL"),
     "golariyawgmoth":  ("apl.yawgmoth_match",        "YawgmothMatchAPL"),
     "uwcontrol":       ("apl.uw_control_modern_match","UWControlModernMatchAPL"),  # R1 priority-stack opt-in (real control APL)
-    "dimirmidrange":   ("apl.murktide_match",         "MurktideMatchAPL"),   # proxy: both Dimir tempo/control
-    "dimir":           ("apl.murktide_match",         "MurktideMatchAPL"),
+    "dimirmidrange":   ("apl.dimir_midrange_modern_match", "DimirMidrangeModernMatchAPL"),   # was the Murktide pilot as a proxy
+    "dimirmidrangepostban": ("apl.dimir_midrange_modern_match", "DimirMidrangeModernMatchAPL"),
+    "dimir":           ("apl.dimir_midrange_modern_match", "DimirMidrangeModernMatchAPL"),
     # New 2026-04-29: real-meta gap decks
     "belcher":         ("apl.belcher_match",         "BelcherMatchAPL"),
     "goblincharbelcher":("apl.belcher_match",        "BelcherMatchAPL"),
@@ -295,7 +322,10 @@ MATCH_APL_REGISTRY = {
     "grixisreanimator":("apl.grixis_reanimator_match","GrixisReanimatorMatchAPL"),
     # Gruul Broodscale Combo (Modern) -- Low Curve gauntlet opponent (2026-06-29). SYNTHETIC stub number.
     "gruulbroodscale": ("apl.gruul_broodscale_match", "GruulBroodscaleMatchAPL"),
-    "broodscale":      ("apl.gruul_broodscale_match", "GruulBroodscaleMatchAPL"),
+    "broodscale":      ("apl.broodscale_combo_match", "BroodscaleComboMatchAPL"),
+    "azoriuschant": ("apl.azorius_chant_match", "AzoriusChantMatchAPL"),
+    "rakdosdelirium": ("apl.rakdos_delirium_match", "RakdosDeliriumMatchAPL"),
+    "broodscalecombo": ("apl.broodscale_combo_match", "BroodscaleComboMatchAPL"),
     "jeskaicontrol":   ("apl.jeskai_control_standard_match", "JeskaiControlStandardMatchAPL"),
     "jeskailute":      ("apl.jeskai_lute_standard_match", "JeskaiLuteMatchAPL"),
     "jeskaienergycontrol": ("apl.jeskai_control_standard_match", "JeskaiControlStandardMatchAPL"),

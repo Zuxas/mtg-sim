@@ -20,6 +20,10 @@
  "decks/boros_energy_modern.txt": [
   "Phlage, Titan of Fire's Fury"
  ],
+ "decks/broodscale_combo_modern.txt": [
+  "Basking Broodscale",
+  "Malevolent Rumble"
+ ],
  "decks/dimir_bounce_jermey_hybrid_standard.txt": [
   "Stormchaser's Talent"
  ],

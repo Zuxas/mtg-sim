@@ -1,0 +1,40 @@
+// Dimir Midrange (2026-12-30)
+// Event: MTGO Challenge 32
+// Source: mtg_meta.db deck_id=529352
+// Main: 60 | Sideboard: 15
+// Post-ban list (after the 2026-11-30 announcement).
+
+4 Fatal Push
+4 Polluted Delta
+4 Psychic Frog
+4 Quantum Riddler
+4 Thoughtseize
+4 Watery Grave
+3 Bloodstained Mire
+3 Counterspell
+3 Force of Negation
+3 Orcish Bowmasters
+3 Subtlety
+2 Island
+2 Misty Rainforest
+2 Sink into Stupor
+2 Spell Snare
+2 Tamiyo, Inquisitive Student
+2 Undercity Sewers
+1 Cling to Dust
+1 Drown in the Loch
+1 Kaito, Bane of Nightmares
+1 Murktide Regent
+1 Otawara, Soaring City
+1 Preordain
+1 Sheoldred's Edict
+1 Swamp
+1 Theorist's Sanctum
+
+// Sideboard
+4 Consign to Memory
+3 Harbinger of the Seas
+3 Mystical Dispute
+2 Engineered Explosives
+2 Toxic Deluge
+1 Requiting Hex

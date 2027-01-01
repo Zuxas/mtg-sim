@@ -35,6 +35,7 @@ TITAN          = "Primeval Titan"
 AMULET         = "Amulet of Vigor"
 GRAZER         = "Arboreal Grazer"
 SPELUNKING     = "Spelunking"
+GENESIS_DEVICE = "Genesis Device"
 MINSTREL       = "The Wandering Minstrel"
 RUMBLE         = "Malevolent Rumble"
 ANALYST        = "Aftermath Analyst"
@@ -107,7 +108,7 @@ SAGA_TARGETS = [AMULET, VEXING]
 # handler for a name listed here.
 RESOLVED_HERE = frozenset({
     ANALYST, AMULET, GRAZER, COLOSSUS, ZENITH, RUMBLE,
-    TITAN, SCAPESHIFT, SPELUNKING, PACT, VEXING, SAGA,
+    TITAN, SCAPESHIFT, SPELUNKING, PACT, VEXING, SAGA, GENESIS_DEVICE,
 })
 
 
@@ -263,8 +264,11 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
 
         if land_name == VESTIGE:
             # Vestige ETB: add 1 mana of any color (ALWAYS triggers, independent of Amulet)
-            # Choose R if Hanweir is on BF and needs haste activation
-            if self._hanweir_on_bf and not self._titan_has_haste and not self._hanweir_tapped:
+            # Red only when a Titan is in play and Hanweir can still give it haste. Chosen
+            # whenever Hanweir was in play, it left Arboreal Grazer uncastable for three
+            # turns with Vestige and Hanweir as the only lands.
+            if (self._titan_on_bf and self._hanweir_on_bf and not self._titan_has_haste
+                    and not self._hanweir_tapped):
                 gs.mana_pool.R += 1
             else:
                 gs.mana_pool.G += 1
@@ -624,6 +628,14 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                                         if h.name != n)
                     if has_non_bounce:
                         return 40  # accumulate permanent lands for Scapeshift
+                # With one land drop, a bounce land that does not reach Titan mana this
+                # turn only trades one land for another: the pilot sat on one land for
+                # four turns, bouncing it each turn, with Boseiju and Mirrorpool in hand.
+                # Play the other land and grow instead.
+                if (self._max_land_drops - self._land_drops_used <= 1 and bf_land_count < 4
+                        and any(h is not land and h.is_land() and h.name not in BOUNCE_LANDS
+                                and h.name != LOTUS for h in gs.zones.hand)):
+                    return 45
                 return 90 + am * 5
             if n == LOTUS and am >= 1:   return 85 + am * 3
             if n == VESTIGE:             return 70 + am
@@ -655,6 +667,10 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
             if n in ALWAYS_UNTAPPED or n == "Snow-Covered Forest": return 80
             if n == SAGA:                return 60
             if n in BOUNCE_LANDS:        return 20
+            # Lotus Field with no Amulet enters tapped and eats two lands: on turn three
+            # it turned Hanweir + Otawara into one tapped land, and the pilot then sat on
+            # one land for five turns. Any other land first.
+            if n == LOTUS:               return 10
 
         return 40
 
@@ -994,6 +1010,22 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                     if "Cave" in (land.type_line or ""):
                         gs.life += 4
                         gs._log("  Spelunking: a Cave, gain 4 life")
+                return True
+        return False
+
+    def _try_cast_genesis_device(self, gs: GameState) -> bool:
+        """Genesis Device ({2}{G}, legendary artifact): when it enters, search for a basic
+        land and put it onto the battlefield tapped (Amulet untaps it). In the post-ban
+        lists; the pilot did not know the card and left it in hand."""
+        # ponytail: its {3}{G}{G} sacrifice ability (trade lands for lands) is not used.
+        if any(c.name == GENESIS_DEVICE for c in gs.zones.battlefield):
+            return False                              # legendary
+        for c in list(gs.zones.hand):
+            if c.name != GENESIS_DEVICE: continue
+            if not gs.mana_pool.can_cast(c.mana_cost, c.cmc): continue
+            if gs.cast_spell(c):
+                found = self._fetch_land_to_bf(FOREST_, gs)
+                gs._log(f"  Genesis Device: {'a Forest enters tapped' if found else 'no basic left'}")
                 return True
         return False
 
@@ -2065,12 +2097,31 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                 return True
         return False
 
+    def _blue_for_transmute(self, gs: GameState) -> bool:
+        """{U}{U} for Tolaria West's transmute. Lotus Field taps for three mana of any ONE
+        colour; the pilot always takes green, so with Lotus Fields as its only lands it
+        held Tolaria West for six turns with 8-11 mana in the pool. If a Lotus Field is in
+        play and three green are still unspent, that Field was tapped for blue instead.
+        ponytail: decided after the fact from what is left in the pool."""
+        pool = gs.mana_pool
+        if pool.total() < 3:
+            return False
+        if pool.U + pool.flex >= 2:
+            if pool.U < 2:                       # flex mana is any colour
+                need = 2 - pool.U
+                pool.flex -= need
+                pool.U += need
+            return True
+        if pool.G >= 3 and any(c.name == LOTUS for c in gs.zones.battlefield):
+            pool.G -= 3
+            pool.U += 3
+            return True
+        return False
+
     def _try_transmute_tolaria(self, gs: GameState) -> bool:
         """Tolaria West: transmute {1}{U}{U} → find MV 0 card (Pact, land)."""
-        if gs.mana_pool.U < 2 or gs.mana_pool.total() < 3:
-            return False
         tw = next((c for c in gs.zones.hand if c.name == TOLARIA), None)
-        if not tw:
+        if not tw or not self._blue_for_transmute(gs):
             return False
         # Pay {1}{U}{U}
         gs.mana_pool.U -= 2
@@ -2179,7 +2230,14 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
             # Reserve Hanweir for haste
             if c.name == HANWEIR and not self._hanweir_tapped:
                 has_threat = any(h.name in {TITAN, ZENITH, PACT} for h in gs.zones.hand)
-                if self._titan_on_bf or has_threat:
+                # Only when a Titan can arrive this turn. Held back whenever a Titan, a
+                # Pact or a Zenith was in hand, Hanweir made no mana from turn one: with
+                # three lands the pilot had two mana and sat on Spelunking until turn five.
+                other = gs.mana_pool.total() + sum(
+                    sum(LAND_MANA.get(x.name, {'C': 1}).values())
+                    for x in gs.zones.battlefield
+                    if x.is_land() and x is not c and not getattr(x, 'tapped', False))
+                if self._titan_on_bf or (has_threat and other >= 4):
                     continue
             c.tapped = True
             self._add_land_mana(c.name, gs)
@@ -2419,10 +2477,10 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
 
             # ── 3.3 EARLY TRANSMUTE (when no threat in hand — find Pact for Titan) ──
             # Bible: TWest→Pact→Titan is a PRIMARY line
-            if (gs.mana_pool.U >= 2 and gs.mana_pool.total() >= 3
-                    and not self._titan_on_bf
+            if (not self._titan_on_bf
                     and not any(h.name in {TITAN, PACT, ZENITH} for h in gs.zones.hand)
-                    and any(h.name == TOLARIA for h in gs.zones.hand)):
+                    and any(h.name == TOLARIA for h in gs.zones.hand)
+                    and self._blue_for_transmute(gs)):
                 if self._try_transmute_tolaria(gs):
                     did = True; actions += 1; continue
 
@@ -2487,6 +2545,20 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                 if should_spelunk:
                     if self._try_cast_spelunking(gs):
                         did = True; actions += 1; continue
+            elif (self._spelunking_cnt >= 1
+                    and not (any(h.name in {TITAN, ZENITH, PACT} for h in gs.zones.hand)
+                             and gs.mana_pool.total() + self._spawn_count >= 6)):
+                # A second Spelunking still draws a card and puts a land into play. The
+                # pilot cast only the first and held the rest (fault finder: castable and
+                # left in hand on two turns in three).
+                if self._try_cast_spelunking(gs):
+                    did = True; actions += 1; continue
+
+            # ── 4b. GENESIS DEVICE (ramp) unless the mana is for a Titan this turn ──
+            if not (any(h.name in {TITAN, ZENITH, PACT} for h in gs.zones.hand)
+                    and gs.mana_pool.total() + self._spawn_count >= 6):
+                if self._try_cast_genesis_device(gs):
+                    did = True; actions += 1; continue
 
             # ── 5. MINSTREL ──
             if not self._minstrel_up and self._spelunking_cnt == 0:
@@ -2567,7 +2639,8 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                     did = True; actions += 1; continue
 
             # ── 14. TOLARIA TRANSMUTE ──
-            if gs.mana_pool.U >= 2 and gs.mana_pool.total() >= 3:
+            if (any(h.name == TOLARIA for h in gs.zones.hand)
+                    and self._blue_for_transmute(gs)):
                 if self._try_transmute_tolaria(gs):
                     did = True; actions += 1; continue
 

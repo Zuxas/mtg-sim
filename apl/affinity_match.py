@@ -30,6 +30,9 @@ REBUKE     = "Metallic Rebuke"
 SAGA       = "Urza's Saga"
 SHADOWSPEAR= "Shadowspear"
 SKATEBOARD = "Skateboard"
+SALVAGE    = "Salvage Titan"
+# Artifacts that have done their job once they are on the battlefield: what Salvage Titan eats.
+FODDER = ("Tormod's Crypt", "Welding Jar", "Mishra's Bauble", "Claws of Gix", "Pithing Needle")
 
 ARTIFACTS = {MOX_OPAL, BAUBLE, EE, SHADOWSPEAR, SKATEBOARD, WEAPONS,
              "Tormod's Crypt", "Claws of Gix", "Welding Jar", "Aether Spellbomb", "Pithing Needle"}
@@ -62,6 +65,8 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
     def __init__(self):
         self._artifact_count = 0
         self._kappa_counters = 0
+        self._opal_used = False
+        self._saga_lore = {}                 # id(Urza's Saga) -> lore counters
         self._artifacts_cast_this_turn = 0   # for Pinnacle Emissary Drone creation
         self._munitions_pending = 0          # Weapons Manufacturing Munitions tokens
 
@@ -81,6 +86,7 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
         if artifacts >= 2 and threats >= 1: return True
         if has_opal and threats >= 1 and lands >= 1: return True
         if threats >= 2 and lands >= 1: return True
+        if 2 <= lands <= 4 and (threats >= 1 or artifacts >= 2): return True
         return mulligans >= 2
 
     def bottom(self, hand, n):
@@ -96,6 +102,12 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
         gs.tap_lands()
         self._artifact_count = self._count_artifacts(gs)
         self._artifacts_cast_this_turn = 0
+        self._opal_used = False
+        from engine.keywords import KWTag as _KW
+        for k in gs.zones.battlefield:              # last turn's "can't be blocked" has ended
+            if getattr(k, "_kappa_evasive", False):
+                k.tags.discard(_KW.FLYING)
+                k._kappa_evasive = False
         avail = gs.mana_pool.total()
 
         # R4: recast a warp-exiled Pinnacle from exile for FULL value on a LATER
@@ -111,13 +123,21 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
                         gs._log(f"  R4 recast {c.name} from warp exile (full value)")
             avail = gs.mana_pool.total()
 
+        # Karn, the Great Creator: "Activated abilities of artifacts your opponents control
+        # can't be activated." Mana abilities too: no Mox Opal mana, no Ravager sacrifice.
+        # The pilot ignored it.
+        karn_lock = opponent is not None and any(
+            c.name == "Karn, the Great Creator" for c in opponent.zones.battlefield)
         pinnacle_on_board = any(c.name == PINNACLE for c in gs.zones.battlefield)
         weapons_on_board = any(c.name == WEAPONS for c in gs.zones.battlefield)
 
         def _on_artifact_enter(is_nontoken=True):
             """Fire ETB triggers when an artifact enters the battlefield."""
             self._artifact_count += 1
-            self._kappa_counters += 1  # Kappa gets +1/+1 per artifact ETB
+            for k in gs.zones.battlefield:
+                if k.name == KAPPA:
+                    k.counters = (k.counters or 0) + 1
+                    self._make_evasive(k)
             if weapons_on_board and is_nontoken:
                 self._munitions_pending += 1  # Munitions token created
 
@@ -131,8 +151,7 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn
                 _on_artifact_enter(is_nontoken=True)
-                if self._artifact_count >= 3:
-                    avail += 1
+                _on_artifact_cast()
                 gs._log(f"  Mox Opal (artifacts: {self._artifact_count}, metalcraft: {self._artifact_count >= 3})")
                 break
 
@@ -144,6 +163,46 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
                 _on_artifact_enter(is_nontoken=True)
                 _on_artifact_cast()
                 gs._log(f"  Deploy {c.name} (artifact #{self._artifact_count})")
+
+        # 1b. One-mana artifacts (Pithing Needle, Shadowspear, Skateboard): they were never
+        # cast, because only zero-cost artifacts were deployed.
+        for c in list(gs.zones.hand):
+            if c.name in ARTIFACTS and getattr(c, 'cmc', 0) == 1 and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                gs.cast_spell(c)
+                if c in gs.zones.battlefield:
+                    _on_artifact_enter(is_nontoken=True)
+                    _on_artifact_cast()
+
+        # 1c. Mox Opal's mana, once the cheap artifacts are down.
+        if (self._count_artifacts(gs) >= 3 and not self._opal_used and not karn_lock
+                and any(c.name == MOX_OPAL for c in gs.zones.battlefield)):
+            gs.mana_pool.flex += 1
+            self._opal_used = True
+        avail = gs.mana_pool.total()
+
+        # 1c'. Salvage Titan: "You may sacrifice three artifacts rather than pay this
+        # spell's mana cost." A 6/4 for three spent trinkets; it was never cast.
+        for c in list(gs.zones.hand):
+            if c.name != SALVAGE:
+                continue
+            fodder = sorted((x for x in gs.zones.battlefield if x.name in FODDER),
+                            key=lambda x: FODDER.index(x.name))[:3]
+            if len(fodder) < 3:
+                break
+            for x in fodder:
+                gs.zones.battlefield.remove(x)
+                gs.zones.graveyard.append(x)
+            gs.zones.hand.remove(c)
+            gs.zones.battlefield.append(c)
+            c.turn_entered = gs.turn
+            c.summoning_sickness = True
+            _on_artifact_enter(is_nontoken=True)
+            _on_artifact_cast()
+            gs._log("  Salvage Titan: sacrifice %s" % ", ".join(x.name for x in fodder))
+
+        # 1d. Urza's Saga: Constructs on II and III, then fetch an artifact that costs 0 or 1.
+        self._urzas_saga(gs, _on_artifact_enter)
+        avail = gs.mana_pool.total()
 
         # 2. Weapons Manufacturing ({2}) — creates Munitions tokens on each artifact entering
         # Oracle: "Whenever a nontoken artifact you control enters, create a Munitions token
@@ -174,10 +233,14 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
         for c in list(gs.zones.hand):
             if c.name == KAPPA:
                 if gs.can_cast(c):          # the engine applies the discount
-                    gs.cast_spell(c)
-                    _on_artifact_enter()
-                    c.power = str(4 + self._kappa_counters)
-                    c.toughness = str(4 + self._kappa_counters)
+                    gs.cast_spell(c)        # the handler puts on its own enters counter
+                    if c in gs.zones.battlefield:
+                        self._artifact_count += 1
+                        self._make_evasive(c)
+                        for k in gs.zones.battlefield:
+                            if k.name == KAPPA and k is not c:
+                                k.counters = (k.counters or 0) + 1
+                                self._make_evasive(k)
                     gs._log(f"  Kappa: {safe_power(c)}/{safe_toughness(c)} (improvise, ward 4)")
                 avail = gs.mana_pool.total()
                 break
@@ -223,6 +286,8 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
                               if x.has(Tag.ARTIFACT) and x != c
                               and x.name not in (KAPPA, PINNACLE, EMRY, RAVAGER)
                               and not x.has(Tag.CREATURE)]
+                if karn_lock:
+                    sac_fodder = []
                 for sac in sac_fodder[:4]:  # sac up to 4 artifacts
                     gs.zones.battlefield.remove(sac)
                     gs.zones.graveyard.append(sac)
@@ -236,10 +301,25 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
         # Oracle: "When this token leaves the battlefield, it deals 2 damage to any target."
         # Sacrifice all Munitions tokens at end of main for damage (aggressive line).
         if self._munitions_pending > 0:
-            dmg = self._munitions_pending * 2
-            gs.damage_dealt += dmg
-            gs._log(f"  Weapons Mfg Munitions: sac {self._munitions_pending} tokens → {dmg} face")
-            self._munitions_pending = 0
+            names = {c.name for c in gs.zones.battlefield}
+            if RAVAGER in names:                    # "Sacrifice an artifact": free
+                n = self._munitions_pending
+            elif "Claws of Gix" in names:           # "{1}, Sacrifice a permanent"
+                n = min(self._munitions_pending, gs.mana_pool.total())
+                if n:
+                    gs.mana_pool.pay("{%d}" % n, n)
+            else:
+                n = 0                               # no outlet: the tokens wait
+            if n:
+                gs.damage_dealt += 2 * n
+                self._munitions_pending -= n
+                gs._log(f"  Weapons Mfg Munitions: sacrifice {n} token(s), {2 * n} damage")
+
+        # 6c. Thoughtcast ({4}{U}, affinity for artifacts): draw two. It was never cast.
+        for c in list(gs.zones.hand):
+            if c.name == "Thoughtcast" and gs.can_cast(c):
+                gs.cast_spell(c)
+                break
 
         # 7. Removal with Metallic Rebuke (handled in respond_to_spell)
 
@@ -248,28 +328,82 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
             if c.has(Tag.CREATURE) and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                 gs.cast_spell(c)
 
+    def _urzas_saga(self, gs, on_artifact_enter):
+        """One lore counter a turn. II and III: {2}, {T}: create a 0/0 Construct that gets
+        +1/+1 for each artifact you control (made in response to chapter III as well, which
+        is the usual play). III: search for an artifact card with mana cost {0} or {1}, put
+        it onto the battlefield; the Saga is then sacrificed."""
+        artifacts = self._count_artifacts(gs)
+        for c in gs.zones.battlefield:                      # Constructs follow the artifact count
+            if getattr(c, "_saga_construct", False):
+                c.power = c.toughness = str(artifacts)
+        for saga in [c for c in gs.zones.battlefield if c.name == SAGA]:
+            lore = self._saga_lore.get(id(saga), 0) + 1
+            self._saga_lore[id(saga)] = lore
+            if lore >= 2 and gs.mana_pool.total() >= 2:
+                gs.mana_pool.pay("{2}", 2)
+                tok = gs._make_token("Construct Token", "0", "0", "Token Artifact Creature - Construct")
+                tok._saga_construct = True
+                on_artifact_enter(is_nontoken=False)
+                n = self._count_artifacts(gs)
+                tok.power = tok.toughness = str(n)
+                gs._log("  Urza's Saga: Construct %d/%d" % (n, n))
+            if lore >= 3:
+                cheap = [c for c in gs.zones.library
+                         if "Artifact" in (c.type_line or "") and getattr(c, "cmc", 9) <= 1 and not c.is_land()]
+                pick = next((c for c in cheap if c.name == SHADOWSPEAR), None) or (cheap[0] if cheap else None)
+                if pick is not None:
+                    gs.zones.library.remove(pick)
+                    gs.zones.battlefield.append(pick)
+                    pick.turn_entered = gs.turn
+                    on_artifact_enter(is_nontoken=True)
+                gs.zones.battlefield.remove(saga)
+                gs.zones.graveyard.append(saga)
+                gs._log("  Urza's Saga III: fetch %s" % (pick.name if pick else "nothing"))
+
+    def _make_evasive(self, kappa):
+        """Kappa Cannoneer can't be blocked this turn.
+        ponytail: the combat code has no "can't be blocked", so flying stands in for it until
+        our next main phase; a flier or a reach creature can still block. Add the keyword to
+        combat if that shows up in a matchup."""
+        from engine.keywords import KWTag
+        if KWTag.FLYING not in kappa.tags:
+            kappa.tags.add(KWTag.FLYING)
+            kappa._kappa_evasive = True
+
     def declare_attackers(self, gs, opponent):
-        return [c for c in gs.zones.battlefield
-                if not c.is_land() and c.has(Tag.CREATURE)
-                and not getattr(c, 'summoning_sickness', False)
-                and not getattr(c, 'tapped', False)]
+        ready = [c for c in gs.zones.battlefield
+                 if not c.is_land() and c.has(Tag.CREATURE)
+                 and not getattr(c, 'summoning_sickness', False)
+                 and not getattr(c, 'tapped', False)]
+        # It attacked with everything every turn and so never had an untapped blocker.
+        # Kappa Cannoneer attacks regardless: it is unblockable the turn an artifact enters.
+        return self.safe_attackers(gs, opponent, ready, always=(KAPPA,))
 
     def declare_blockers(self, gs, opp, attackers):
-        """Block with largest creatures. Kappa (ward 4) and Ravager soak hits."""
-        if not attackers:
-            return {}
-        blockers = [c for c in gs.zones.battlefield
-                    if c.has(Tag.CREATURE) and not c.is_land()
-                    and not getattr(c, 'tapped', False)
-                    and not getattr(c, 'summoning_sickness', False)]
-        if not blockers:
-            return {}
-        assignments = {}
-        blockers_sorted = sorted(blockers, key=lambda c: -safe_toughness(c))
-        attackers_sorted = sorted(attackers, key=lambda c: -safe_power(c))
-        for atk, blk in zip(attackers_sorted, blockers_sorted):
-            assignments[id(atk)] = [blk]
-        return assignments
+        """The MatchAPL default, minus Drone tokens blocking ground creatures (oracle:
+        'This token can block only creatures with flying').
+
+        The old version only blocked with creatures that were not summoning sick (a
+        creature can block the turn it arrives) and put the biggest blocker in front of
+        the biggest attacker whatever the trade."""
+        from engine.keywords import KWTag
+        from engine.match_runner import _can_block, _can_fight
+        from engine.match_state import optimal_blocking
+        mine = [c for c in gs.zones.battlefield
+                if not c.is_land() and _can_block(c) and not getattr(c, 'tapped', False)]
+        their_power = sum(safe_power(c) for c in opp.zones.battlefield
+                          if not c.is_land() and _can_fight(c)
+                          and not getattr(c, 'summoning_sickness', False))
+        clock = max(1, -(-gs.life // their_power)) if their_power > 0 else 99
+        drones = [c for c in mine if c.name == "Drone Token"]
+        blocks = optimal_blocking([c for c in mine if c.name != "Drone Token"],
+                                  attackers, gs.life, clock) or {}
+        flyers = [x for x in attackers
+                  if id(x) not in blocks and KWTag.FLYING in getattr(x, 'tags', ())]
+        if drones and flyers:
+            blocks.update(optimal_blocking(drones, flyers, gs.life, clock) or {})
+        return blocks
 
     # ---- Stage B: keep the AwareMatchAPL re-base blast radius minimal ----------
     # The inherited combat-instant hooks would newly fire on defense (tapping our

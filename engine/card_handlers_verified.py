@@ -6537,8 +6537,10 @@ def _celestial_reunion_spell(gs, card):
 def _chalice_of_the_void_etb(gs, card):
     """Chalice of the Void — {X}{X} Artifact.
     'Enters with X charge counters. Counter spells of MV = counters.'"""
-    card.counters = (card.counters or 0) + 2  # assume X=2 typical
-    gs._log("  Chalice of the Void: 2 charge counters (cost-2 lock)")
+    # X is what the pilot paid for: it sets card._chalice_x and pays {X}{X} itself. Cast
+    # with nothing paid it is X = 0 (it used to arrive with two counters for free).
+    card.counters = int(getattr(card, "_chalice_x", 0) or 0)
+    gs._log(f"  Chalice of the Void: {card.counters} charge counter(s)")
 
 
 def _chancellor_of_annex_etb(gs, card):
@@ -12600,7 +12602,15 @@ def _orcish_bowmasters_etb(gs, card):
     from engine.keywords import KWTag
     card.tags.add(KWTag.FLASH)
     _damage_any_helper(gs, 1)
-    gs._log("  Orcish Bowmasters: 1/1 flash + 1 ping")
+    # "Then amass Orcs 1": a +1/+1 counter on our Army, or a new Orc Army token with one.
+    # ponytail: only the enters trigger; the trigger on an opponent's extra draws is
+    # not modelled (it needs a hook on every draw).
+    army = next((c for c in gs.zones.battlefield if c.name == "Orc Army"), None)
+    if army is not None:
+        army.counters = (army.counters or 0) + 1
+    else:
+        gs._make_token("Orc Army", "1", "1", "Token Creature - Orc Army")
+    gs._log("  Orcish Bowmasters: 1 damage, amass Orcs 1")
 
 
 def _orims_chant_spell(gs, card):
@@ -16648,8 +16658,15 @@ def _trinisphere_etb(gs, card):
     """Trinisphere — {3} Artifact.
     'As long as untapped, each spell that would cost less than 3
      mana costs 3 to cast.'"""
+    # Was a log line only. Every cost paid from a mana pool now has a floor of three,
+    # for both players. ponytail: spells not paid from the pool (plotted, free, paid
+    # with life) slip through; the floor stays if Trinisphere leaves or is tapped.
     gs._trinisphere_active = True
-    gs._log("  Trinisphere: 3-mana floor lock")
+    gs.mana_pool.min_cost = 3
+    opp = getattr(gs, "_match_opp", None)
+    if opp is not None:
+        opp.mana_pool.min_cost = 3
+    gs._log("  Trinisphere: each spell costs at least three")
 
 
 def _utopia_sprawl_etb(gs, card):

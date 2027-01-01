@@ -13,8 +13,8 @@ The match pilot now runs the goldfish pilot's turn inside the match loop
 and re-reads the battlefield each turn, because in a match the opponent
 can remove what the goldfish pilot assumes is still there.
 
-Known gaps: it never blocks and plays no interaction (as before); the
-Analyst loop can run the library out (the goldfish does not lose to that,
+Known gaps: it plays no interaction of its own (blocking is the MatchAPL
+default); the Analyst loop can run the library out (the goldfish does not lose to that,
 a match does).
 """
 from data.card import Tag
@@ -92,6 +92,6 @@ class AmuletTitanMatchAPL(MatchAPL):
         self._resync(gs)                      # combat may have killed Titan
         self.inner.main_phase2(gs)
 
-    def declare_blockers(self, gs, opp, attackers): return {}
-    def respond_to_spell(self, gs, opponent, spell): return None
+    # Blocks and responses are the MatchAPL defaults: take a free block, chump only to
+    # survive, otherwise race. The pilot used to refuse every block.
     def end_step_actions(self, gs, opponent): pass

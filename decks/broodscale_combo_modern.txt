@@ -1,0 +1,41 @@
+// Broodscale Combo (2026-11-23)
+// Event: MTGO Challenge 32
+// Source: mtg_meta.db deck_id=481124
+// Main: 60 | Sideboard: 15
+// PRE-BAN LIST: Basking Broodscale and Malevolent Rumble were banned in Modern on 2026-11-30.
+// Kept to calibrate pilots against the 2026 recorded results; not a deck to play now.
+
+6 Forest
+4 Ancient Stirrings
+4 Basking Broodscale
+4 Eldrazi Temple
+4 Emrakul, the Promised End
+4 Kozilek's Command
+4 Malevolent Rumble
+4 Sowing Mycospawn
+4 Ugin's Labyrinth
+4 Urza's Saga
+3 Dismember
+2 Blade of the Bloodchief
+2 Boseiju, Who Endures
+2 Devourer of Destiny
+2 Sire of Seven Deaths
+1 Gemstone Caverns
+1 Haywire Mite
+1 Shifting Woodland
+1 Soul-Guide Lantern
+1 Springleaf Drum
+1 Talisman of Resilience
+1 Vexing Bauble
+
+// Sideboard
+3 Thought-Knot Seer
+2 Nature's Claim
+2 The Stone Brain
+2 Trinisphere
+1 Cavern of Souls
+1 Chalice of the Void
+1 Grafdigger's Cage
+1 Thief of Existence
+1 Vexing Bauble
+1 Warping Wail

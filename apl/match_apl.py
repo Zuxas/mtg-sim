@@ -235,8 +235,9 @@ class MatchAPL(BaseAPL):
         calls main_phase2 and dumps leftovers at opp's face."""
         if opponent is None:
             return
+        from engine.match_state import has_ward
         opp_creatures = [c for c in opponent.zones.battlefield
-                         if not c.is_land() and c.has(Tag.CREATURE)]
+                         if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
         if not opp_creatures:
             return
         # Sort biggest first — we want to answer the real threat
@@ -296,6 +297,96 @@ class MatchAPL(BaseAPL):
                 # loop still has main_phase2 for leftover reactive
                 # spells (they'll go face per SPELL_EFFECTS).
                 return
+
+    def cast_wrath_of_the_skies(self, gs, opponent) -> bool:
+        """Wrath of the Skies ({X}{W}{W}: destroy each artifact, creature and enchantment
+        with mana value X or less) for the X that is worth the most, if any X is worth a
+        card: it must kill at least two of their creatures and at least two more of
+        their permanents than of ours. Sideboard card in several lists; no pilot cast it.
+        The whole cost is paid at once so {X} cannot eat the white mana."""
+        from data.card import Tag
+        if opponent is None:
+            return False
+        card = next((c for c in gs.zones.hand if c.name == "Wrath of the Skies"), None)
+        if card is None:
+            return False
+
+        def hit(side, x):
+            return [p for p in side.zones.battlefield
+                    if not p.is_land() and (getattr(p, "cmc", 0) or 0) <= x
+                    and (p.has(Tag.CREATURE) or p.has(Tag.ARTIFACT) or p.has(Tag.ENCHANTMENT))]
+
+        best = None
+        for x in range(0, gs.mana_pool.total() - 1):
+            theirs, ours = hit(opponent, x), hit(gs, x)
+            creatures = sum(1 for p in theirs if p.has(Tag.CREATURE))
+            gain = len(theirs) - len(ours)
+            if creatures >= 2 and gain >= 2 and (best is None or gain > best[0]):
+                best = (gain, x)
+        if best is None:
+            return False
+        x = best[1]
+        old = card.mana_cost, card.cmc
+        card.mana_cost, card.cmc = "{%d}{W}{W}" % x, x + 2
+        try:
+            if not gs.mana_pool.can_cast(card.mana_cost, card.cmc):
+                return False
+            keep = getattr(gs, "resolved_by_pilot", frozenset())
+            gs.resolved_by_pilot = frozenset(keep) | {card.name}
+            try:
+                cast = gs.cast_spell(card)
+            finally:
+                gs.resolved_by_pilot = keep
+        finally:
+            card.mana_cost, card.cmc = old
+        if not cast or getattr(gs, "last_cast_countered", False):
+            return bool(cast)
+        for side in (opponent, gs):
+            for p in hit(side, x):
+                side.zones.battlefield.remove(p)
+                if (getattr(p, "cmc", 0) or 0) or p.mana_cost:      # a token just leaves
+                    side.zones.graveyard.append(p)
+        gs._log(f"  Wrath of the Skies X={x}")
+        return True
+
+    def safe_attackers(self, gs: GameState, opponent: GameState, attackers,
+                       gone=None, always=()):
+        """Attackers worth sending, for pilots that used to attack with everything:
+        all of them when it is lethal or the other side has no creature; otherwise only
+        those no blocker can kill, and none on the ground while their board would kill
+        us in two turns. `gone` is a creature of theirs to leave out (removed before
+        blocks); names in `always` attack under pressure too."""
+        from engine.keywords import KWTag
+        from engine.match_state import safe_power, safe_toughness
+        if not opponent or not attackers:
+            return attackers
+        theirs = [c for c in opponent.zones.battlefield
+                  if c.has(Tag.CREATURE) and not c.is_land() and c is not gone]
+        if not theirs or sum(safe_power(c) for c in attackers) >= opponent.life:
+            return attackers
+        def flies(c):
+            return KWTag.FLYING in getattr(c, 'tags', ())
+        pressured = 2 * sum(safe_power(c) for c in theirs) >= gs.life
+        def survives(a):
+            blockers = [b for b in theirs if not flies(a) or flies(b)]
+            return not any(safe_power(b) >= safe_toughness(a) for b in blockers)
+        # ponytail: reach is not checked, and a pump after blocks is not foreseen.
+        return [a for a in attackers
+                if survives(a) and (not pressured or flies(a) or a.name in always)]
+
+    def main_phase2(self, gs: GameState):
+        """After combat: cast what is left in hand, except counterspells and X spells (they
+        would be cast for X = 0: a free Chalice of the Void on zero). A counterspell
+        needs a spell on the stack; the inherited default cast it into an empty stack on
+        the pilot's own turn and the card was gone."""
+        from engine.stack import classify_card, InteractionType
+        while True:
+            cards = [c for c in gs.hand() if not c.is_land()
+                     and gs.mana_pool.can_cast(c.mana_cost, c.cmc)
+                     and "{X}" not in (c.mana_cost or "")       # X = 0 does nothing
+                     and classify_card(c) != InteractionType.COUNTER]
+            if not cards or not gs.cast_spell(min(cards, key=lambda c: c.cmc)):
+                break
 
     def main_phase_match(self, gs: GameState, opponent: GameState):
         """
@@ -711,8 +802,9 @@ class GenericMatchAPL(MatchAPL):
 
     def _try_removal(self, gs: GameState, opponent: GameState):
         """Use removal on opponent's biggest creature."""
+        from engine.match_state import has_ward
         opp_creatures = [c for c in opponent.zones.battlefield
-                         if not c.is_land() and c.has(Tag.CREATURE)]
+                         if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
         if not opp_creatures: return
         from engine.match_state import safe_power, safe_toughness
         from engine.stack import classify_card, InteractionType, get_burn_damage

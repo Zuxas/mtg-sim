@@ -14,6 +14,11 @@
   "goldfish": 6.54,
   "match": 7.41
  },
+ "amulettitanpostban": {
+  "gap": 1.51,
+  "goldfish": 7.57,
+  "match": 9.08
+ },
  "azoriusaggro": {
   "gap": -0.08,
   "goldfish": 5.61,
@@ -23,6 +28,11 @@
   "gap": 0.4,
   "goldfish": 7.32,
   "match": 7.72
+ },
+ "azoriuschant": {
+  "gap": 1.46,
+  "goldfish": 10.94,
+  "match": 12.4
  },
  "azoriuscontrol": {
   "gap": 0.47,
@@ -84,6 +94,11 @@
   "goldfish": 6.24,
   "match": 6.28
  },
+ "borosenergypostban": {
+  "gap": 1.25,
+  "goldfish": 4.93,
+  "match": 6.17
+ },
  "borosenergyvariantjermey": {
   "gap": 1.07,
   "goldfish": 4.86,
@@ -95,9 +110,9 @@
   "match": 7.65
  },
  "dimir": {
-  "gap": 0.03,
+  "gap": -2.12,
   "goldfish": 10.12,
-  "match": 10.15
+  "match": 8.0
  },
  "dimiragggrostandard": {
   "gap": 0.24,
@@ -108,6 +123,11 @@
   "gap": -0.29,
   "goldfish": 9.67,
   "match": 9.38
+ },
+ "dimirmidrangepostban": {
+  "gap": -2.94,
+  "goldfish": 10.89,
+  "match": 7.95
  },
  "dimirmidrangestd": {
   "gap": 0.38,
@@ -129,6 +149,11 @@
   "goldfish": 8.72,
   "match": 8.35
  },
+ "domainzoopostban": {
+  "gap": -1.93,
+  "goldfish": 8.46,
+  "match": 6.53
+ },
  "doomsday": {
   "gap": 0.06,
   "goldfish": 9.17,
@@ -140,9 +165,19 @@
   "match": 7.92
  },
  "eldrazitron": {
-  "gap": 0.1,
+  "gap": -1.22,
   "goldfish": 8.97,
-  "match": 9.07
+  "match": 7.75
+ },
+ "eldrazitronpostban": {
+  "gap": -0.22,
+  "goldfish": 9.2,
+  "match": 8.97
+ },
+ "esperblinkpostban": {
+  "gap": -1.52,
+  "goldfish": 8.69,
+  "match": 7.17
  },
  "esperpixie": {
   "gap": 0.08,
@@ -199,6 +234,11 @@
   "goldfish": 9.99,
   "match": 10.25
  },
+ "goryospostban": {
+  "gap": 1.52,
+  "goldfish": 6.75,
+  "match": 8.28
+ },
  "grixisdiscard": {
   "gap": 0.02,
   "goldfish": 7.28,
@@ -228,6 +268,11 @@
   "gap": -0.06,
   "goldfish": 4.86,
   "match": 4.8
+ },
+ "izzetaffinitypostban": {
+  "gap": -0.69,
+  "goldfish": 6.56,
+  "match": 5.88
  },
  "izzetblink": {
   "gap": -2.8,
@@ -269,6 +314,11 @@
   "goldfish": 6.23,
   "match": 6.3
  },
+ "izzetprowesspostban": {
+  "gap": 0.01,
+  "goldfish": 5.47,
+  "match": 5.47
+ },
  "izzetprowessstandard": {
   "gap": 0.06,
   "goldfish": 5.87,
@@ -303,6 +353,11 @@
   "gap": -3.65,
   "goldfish": 9.85,
   "match": 6.2
+ },
+ "livingendpostban": {
+  "gap": -1.99,
+  "goldfish": 9.29,
+  "match": 7.3
  },
  "mardudiscard": {
   "gap": -0.26,
@@ -339,6 +394,11 @@
   "goldfish": 5.68,
   "match": 5.67
  },
+ "rakdosdelirium": {
+  "gap": -0.15,
+  "goldfish": 6.03,
+  "match": 5.88
+ },
  "rakdosdiscard": {
   "gap": 0.06,
   "goldfish": 7.24,
@@ -353,6 +413,11 @@
   "gap": 6.15,
   "goldfish": 8.91,
   "match": 15.05
+ },
+ "rubystormpostban": {
+  "gap": 0.29,
+  "goldfish": 9.71,
+  "match": 10.0
  },
  "selesnyalandfall": {
   "gap": -0.86,
@@ -410,9 +475,9 @@
   "match": 8.55
  },
  "uwcontrol": {
-  "gap": 3.94,
+  "gap": 5.04,
   "goldfish": 11.41,
-  "match": 15.35
+  "match": 16.45
  },
  "yawgmoth": {
   "gap": 0.49,

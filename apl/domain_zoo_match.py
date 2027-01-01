@@ -272,6 +272,10 @@ class DomainZooMatchAPL(MatchAPL):
             if c.has(Tag.CREATURE) and c.name not in (PHLAGE, SCION):
                 if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                     gs.cast_spell(c)
+                elif c.name == "Quantum Riddler":
+                    # Warp {1}{U}: a card now, a 4/6 flier for the turn, cast again later.
+                    # The pilot only hard cast it (five mana) and held it most games.
+                    gs.cast_spell_warp(c)
 
     def _use_removal(self, gs, opponent):
         """Remove opponent's best creature. Priority: Binding (exile any) > Bolt (3 dmg)."""
@@ -366,11 +370,8 @@ class DomainZooMatchAPL(MatchAPL):
         # Oracle: "Whenever this creature deals combat damage to a player or
         # planeswalker, draw a card."
         # Approximate: each unblocked Frog = 1 draw.
-        frogs_attacking = [a for a in attackers if a.name == PSYCHIC]
-        if frogs_attacking and opponent:
-            # Assume Frog gets through (Scion gives it flying, deathtouch — hard to block)
-            gs.zones.draw(len(frogs_attacking))
-            gs._log(f"  Psychic Frog combat draw: {len(frogs_attacking)} card(s)")
+        # (The engine draws for a Frog that connects; drawing here as well drew twice,
+        # and drew for a Frog that was blocked.)
         
         # Scion keyword grants: lifelink calculated on DAMAGE dealt (not attack power)
         # The combat engine handles actual damage; we add lifelink proportionally
@@ -383,23 +384,12 @@ class DomainZooMatchAPL(MatchAPL):
         return attackers
 
     def declare_blockers(self, gs, opp, attackers):
-        """Block with Scion's vigilance creatures (they can attack AND block)."""
-        assignments = {}
-        if not attackers: return assignments
-        if self._scion_active:
-            # With Scion: all creatures have vigilance, so they're untapped after attacking
-            blockers = [c for c in gs.zones.battlefield if c.has(Tag.CREATURE)
-                       and not c.is_land() and not getattr(c, 'tapped', False)]
-        else:
-            blockers = [c for c in gs.zones.battlefield if c.has(Tag.CREATURE)
-                       and not c.is_land() and not getattr(c, 'tapped', False)
-                       and safe_power(c) >= 3]
-        if blockers:
-            biggest = max(attackers, key=lambda c: safe_power(c))
-            if safe_power(biggest) >= 3:
-                best_blocker = max(blockers, key=lambda c: safe_toughness(c))
-                assignments[id(biggest)] = [best_blocker]
-        return assignments
+        """The shared blocking rule. This deck used to block one attacker at most (the
+        biggest, and only a three-power one) and so never blocked a wide board: with the
+        shared rule it wins 55.3% against Boros Energy instead of 30.0%, and 5 and 4 points
+        more against Izzet Prowess and Affinity (scripts/pilot_ablate.py, 300 games, same
+        seeds)."""
+        return super().declare_blockers(gs, opp, attackers)
 
     def respond_to_spell(self, gs, opponent, spell):
         """Stubborn Denial — hard counter noncreature spells with ferocious.

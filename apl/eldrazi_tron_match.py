@@ -20,7 +20,7 @@ from typing import Optional
 from data.card import Card, Tag
 from engine.game_state import GameState
 from apl.match_apl import MatchAPL
-from engine.match_state import safe_power, safe_toughness
+from engine.match_state import safe_power, safe_toughness, has_ward
 
 KARN       = "Karn, the Great Creator"
 UGIN       = "Ugin, Eye of the Storms"
@@ -34,6 +34,14 @@ EXP_MAP    = "Expedition Map"
 TALISMAN_R = "Talisman of Resilience"
 TALISMAN_I = "Talisman of Impulse"
 RELIC      = "Relic of Progenitus"
+MIND_STONE = "Mind Stone"
+FLESHRAKER = "Glaring Fleshraker"
+WAIL       = "Warping Wail"
+ALL_IS_DUST = "All Is Dust"
+EMRAKUL    = "Emrakul, the Promised End"
+CHALICE    = "Chalice of the Void"
+TRINISPHERE = "Trinisphere"
+BOULDER    = "Giant's Boulder"
 
 TRON_PIECES = {"Urza's Tower", "Urza's Mine", "Urza's Power Plant"}
 BIG_THREATS = {UGIN, DEVOURER, ULAMOG}
@@ -74,7 +82,20 @@ class EldraziTronMatchAPL(MatchAPL):
     def __init__(self):
         self._tron_online = False
         self._karn_wishes_used = 0
+        self._cheap_deck = None      # is the opponent a deck of one- and two-drops?
         self._tks_on_board_last_turn = 0  # track TKS count for death trigger
+
+    def _opponent_is_cheap(self, opponent):
+        """Average mana value of the opponent's spells is under two (Prowess, Energy,
+        Affinity): Trinisphere is the card against them. Known from the matchup, so every
+        zone is counted."""
+        if self._cheap_deck is None and opponent is not None:
+            z = opponent.zones
+            spells = [c for c in list(z.library) + list(z.hand) + list(z.graveyard)
+                      + list(z.battlefield) if not c.is_land() and "Token" not in c.name]
+            if len(spells) >= 20:
+                self._cheap_deck = sum(getattr(c, "cmc", 0) or 0 for c in spells) / len(spells) < 1.7
+        return bool(self._cheap_deck)
 
     def _count_tron_pieces(self, gs):
         """Count unique Tron pieces on battlefield."""
@@ -100,7 +121,7 @@ class EldraziTronMatchAPL(MatchAPL):
             elif "Ugin's Labyrinth" in name:
                 has_imprint = any(getattr(x, 'cmc', 0) >= 7 for x in gs.zones.exile)
                 if has_imprint: bonus += 1
-            elif 'Talisman' in name:
+            elif 'Talisman' in name or name == MIND_STONE:
                 bonus += 1
         return bonus
 
@@ -118,6 +139,7 @@ class EldraziTronMatchAPL(MatchAPL):
         if tron >= 2 and threats >= 1: return True
         if lands >= 3 and threats >= 1 and ramp >= 1: return True
         if maps >= 1 and lands >= 2 and threats >= 1: return True
+        if 2 <= lands <= 5 and len(hand) - lands >= 2: return True
         return mulligans >= 2
 
     def bottom(self, hand, n):
@@ -135,6 +157,28 @@ class EldraziTronMatchAPL(MatchAPL):
         gs.mana_pool.flex += self._tron_mana_bonus(gs)
         avail = gs.mana_pool.total()
 
+        # 0a. Trinisphere ({3}) against a deck of one- and two-drops. The pilot never cast
+        # the copy in its own main deck.
+        if (self._opponent_is_cheap(opponent)
+                and not any(c.name == TRINISPHERE for c in gs.zones.battlefield)):
+            for c in list(gs.zones.hand):
+                if c.name == TRINISPHERE and gs.mana_pool.can_pay("{3}", 3):
+                    gs.cast_spell(c)
+                    avail = gs.mana_pool.total()
+                    break
+
+        # 0. Chalice of the Void for X = 1 ({X}{X} = 2 mana): the cheap decks' one-drops.
+        # ponytail: always X = 1; our own Expedition Map is then dead too (a real cost).
+        # Pick X from the opponent's deck if another number starts to matter.
+        if not any(c.name == CHALICE for c in gs.zones.battlefield):
+            for c in list(gs.zones.hand):
+                if c.name == CHALICE and gs.mana_pool.can_pay("{2}", 2):
+                    gs.mana_pool.pay("{2}", 2)
+                    c._chalice_x = 1
+                    gs.cast_spell(c)
+                    avail = gs.mana_pool.total()
+                    break
+
         # 1. Expedition Map — sacrifice to find Tron piece ({1}, {T}, sac)
         if self._count_tron_pieces(gs) < 3:
             for c in list(gs.zones.hand):
@@ -142,8 +186,14 @@ class EldraziTronMatchAPL(MatchAPL):
                     gs.mana_pool.pay("{1}", 1)
                     gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                     avail = gs.mana_pool.total()
-                    # Simulate finding a Tron piece (draw simulates tutor)
-                    gs.zones.draw(1)
+                    on_board = {x.name for x in gs.zones.battlefield if x.name in TRON_PIECES}
+                    in_hand = {x.name for x in gs.zones.hand if x.name in TRON_PIECES}
+                    want = [x for x in gs.zones.library
+                            if x.name in TRON_PIECES and x.name not in on_board | in_hand]
+                    piece = want[0] if want else next((x for x in gs.zones.library if x.is_land()), None)
+                    if piece is not None:
+                        gs.zones.library.remove(piece)
+                        gs.zones.hand.append(piece)
                     gs._log(f"  Expedition Map: search for Tron piece ({self._count_tron_pieces(gs)+1}/3)")
                     break
         
@@ -155,14 +205,15 @@ class EldraziTronMatchAPL(MatchAPL):
 
         # 2. Talismans — ramp
         for c in list(gs.zones.hand):
-            if 'Talisman' in (c.name or '') and avail >= 2:
+            if ('Talisman' in (c.name or '') or c.name == MIND_STONE) and avail >= 2:
                 gs.cast_spell(c); avail = gs.mana_pool.total()
                 break
 
         # 3. Removal — Dismember (pay 4 life for free) or Kozilek's Command
         if opponent:
             opp_cr = [c for c in opponent.zones.battlefield
-                     if not c.is_land() and c.has(Tag.CREATURE) and safe_power(c) >= 2]
+                     if not c.is_land() and c.has(Tag.CREATURE) and safe_power(c) >= 2
+                     and not has_ward(c)]
             if opp_cr:
                 target = max(opp_cr, key=lambda x: safe_power(x))
                 # Dismember: {1}{B/P}{B/P} = 1 mana + 4 life, deals -5/-5
@@ -178,6 +229,49 @@ class EldraziTronMatchAPL(MatchAPL):
                             gs._log(f"  Dismember: kill {target.name} (paid 4 life)")
                         break
 
+        # 3b. Warping Wail ({1}{C}): exile target creature with power or toughness 1 or less.
+        if opponent:
+            small = [c for c in opponent.zones.battlefield
+                     if not c.is_land() and c.has(Tag.CREATURE)
+                     and (safe_power(c) <= 1 or safe_toughness(c) <= 1)]
+            if small:
+                for c in list(gs.zones.hand):
+                    if c.name == WAIL and gs.mana_pool.total() >= 2:
+                        gs.cast_spell(c)
+                        if c not in gs.zones.hand and not getattr(gs, "last_cast_countered", False):
+                            t = max(small, key=lambda x: (getattr(x, 'cmc', 0), safe_power(x)))
+                            if t in opponent.zones.battlefield:
+                                opponent.zones.battlefield.remove(t)
+                                opponent.zones.exile.append(t)
+                                gs._log(f"  Warping Wail: exile {t.name}")
+                            self._colorless_cast(gs)
+                        avail = gs.mana_pool.total()
+                        break
+
+        # 3c. All Is Dust ({7}): each player sacrifices every colored permanent. Ours are colorless.
+        if opponent:
+            colored = [c for c in opponent.zones.battlefield if not c.is_land() and getattr(c, "colors", None)]
+            if len(colored) >= 2:
+                for c in list(gs.zones.hand):
+                    if c.name == ALL_IS_DUST and gs.mana_pool.total() >= 7:
+                        gs.cast_spell(c)
+                        if c not in gs.zones.hand and not getattr(gs, "last_cast_countered", False):
+                            for t in colored:
+                                if t in opponent.zones.battlefield:
+                                    opponent.zones.battlefield.remove(t)
+                                    opponent.zones.graveyard.append(t)
+                            gs._log(f"  All Is Dust: opponent sacrifices {len(colored)} colored permanents")
+                            self._colorless_cast(gs)
+                        avail = gs.mana_pool.total()
+                        break
+
+        # 3d. Glaring Fleshraker ({2}{C}) early: every colorless spell after it is a Spawn and a damage.
+        for c in list(gs.zones.hand):
+            if c.name == FLESHRAKER and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                gs.cast_spell(c)
+                avail = gs.mana_pool.total()
+                break
+
         # 4. Thought-Knot Seer ({3}{C}) — ETB: exile card from opponent's hand
         for c in list(gs.zones.hand):
             if c.name == TKS and avail >= 4:
@@ -188,17 +282,35 @@ class EldraziTronMatchAPL(MatchAPL):
                     opponent.zones.hand.remove(best)
                     opponent.zones.exile.append(best)
                     gs._log(f"  TKS: exile {best.name} from opponent's hand")
+                self._colorless_cast(gs, creature=True)
                 avail = gs.mana_pool.total()
                 break
 
         # 5. Karn, the Great Creator ({4}) — fetch silver bullet from SB
         for c in list(gs.zones.hand):
-            if c.name == KARN and avail >= 4:
+            if (c.name == KARN and avail >= 4
+                    and not any(x.name == KARN for x in gs.zones.battlefield)):       # legendary
                 gs.cast_spell(c)
-                # -2: fetch artifact from SB (simulate as draw 1)
-                gs.zones.draw(1)
+                # -2: an artifact from the sideboard. Against a cheap deck that is
+                # Trinisphere, a real card now; otherwise still a drawn card.
+                # ponytail: the sideboard is not visible to the pilot, so the Trinisphere
+                # is assumed to be there (it is in both Tron lists); Ensnaring Bridge and
+                # the other bullets are not modelled.
+                wished = None
+                if (self._opponent_is_cheap(opponent) and not getattr(gs, "last_cast_countered", False)
+                        and not any(x.name == TRINISPHERE
+                                    for x in list(gs.zones.battlefield) + list(gs.zones.hand))):
+                    import contextlib, io
+                    from data.deck import load_deck_from_text
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        wished = load_deck_from_text("1 " + TRINISPHERE)[0][0]
+                    gs.zones.hand.append(wished)
+                    if gs.mana_pool.can_pay("{3}", 3):
+                        gs.cast_spell(wished)
+                else:
+                    gs.zones.draw(1)
                 self._karn_wishes_used += 1
-                gs._log(f"  Karn: fetch silver bullet from SB (wish #{self._karn_wishes_used})")
+                gs._log(f"  Karn: fetch {wished.name if wished else 'a card'} from SB (wish #{self._karn_wishes_used})")
                 # +1 passive: opponent's artifacts can't activate abilities (Stony Silence effect)
                 avail = gs.mana_pool.total()
                 break
@@ -214,12 +326,15 @@ class EldraziTronMatchAPL(MatchAPL):
 
         # 7. Ugin PW ({7}) — cast trigger exile, static exile on colorless cast
         for c in list(gs.zones.hand):
-            if c.name == UGIN and avail >= 7:
-                gs.mana_pool.flex -= min(7, gs.mana_pool.flex)
+            if (c.name == UGIN and avail >= 7
+                    and not any(x.name == UGIN for x in gs.zones.battlefield)        # legendary
+                    and not any(x.name == DEVOURER for x in gs.zones.hand)):         # body first
+                gs.mana_pool.pay("{7}", 7)      # was: bonus mana only, lands left untapped
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn
                 if opponent:
-                    targets = [x for x in opponent.zones.battlefield if not x.is_land()]
+                    targets = [x for x in opponent.zones.battlefield
+                               if not x.is_land() and not has_ward(x)]
                     if targets:
                         t = max(targets, key=lambda x: safe_power(x))
                         opponent.zones.battlefield.remove(t)
@@ -231,23 +346,25 @@ class EldraziTronMatchAPL(MatchAPL):
         # 8. Devourer of Destiny ({5}{C}{C}) — cast trigger exile colored permanent
         for c in list(gs.zones.hand):
             if c.name == DEVOURER and avail >= 7:
-                gs.mana_pool.flex -= min(7, gs.mana_pool.flex)
+                gs.mana_pool.pay("{7}", 7)      # was: bonus mana only, lands left untapped
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn; c.summoning_sickness = True
                 if opponent:
-                    targets = [x for x in opponent.zones.battlefield if not x.is_land()]
+                    targets = [x for x in opponent.zones.battlefield
+                               if not x.is_land() and not has_ward(x)]
                     if targets:
                         t = max(targets, key=lambda x: safe_power(x))
                         opponent.zones.battlefield.remove(t)
                         opponent.zones.exile.append(t)
                         gs._log(f"  Devourer CAST: exile {t.name}")
+                self._colorless_cast(gs, creature=True)
                 avail = gs.mana_pool.total()
                 break
 
         # 9. Ulamog ({10}) — cast trigger: exile 2 target permanents, indestructible 10/10
         for c in list(gs.zones.hand):
             if c.name == ULAMOG and avail >= 10:
-                gs.mana_pool.flex -= min(10, gs.mana_pool.flex)
+                gs.mana_pool.pay("{10}", 10)
                 gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
                 c.turn_entered = gs.turn; c.summoning_sickness = True
                 if opponent:
@@ -265,13 +382,13 @@ class EldraziTronMatchAPL(MatchAPL):
         for c in list(gs.zones.hand):
             if c.name == KOZ_CMD and avail >= 3:
                 x_val = avail - 2
-                gs.mana_pool.flex -= min(avail, gs.mana_pool.flex)
+                gs.mana_pool.pay("{%d}" % avail, avail)
                 gs.zones.hand.remove(c); gs.zones.graveyard.append(c)
                 if opponent:
                     # Mode: exile creature MV <= X
                     opp_cr = [x for x in opponent.zones.battlefield
                              if x.has(Tag.CREATURE) and not x.is_land()
-                             and getattr(x, 'cmc', 0) <= x_val]
+                             and getattr(x, 'cmc', 0) <= x_val and not has_ward(x)]
                     if opp_cr:
                         t = max(opp_cr, key=lambda x: safe_power(x))
                         opponent.zones.battlefield.remove(t)
@@ -280,6 +397,25 @@ class EldraziTronMatchAPL(MatchAPL):
                     else:
                         gs._log(f"  Koz Command X={x_val}: {x_val} Spawn tokens + scry+draw")
                 gs.zones.draw(1)  # scry + draw mode
+                self._colorless_cast(gs)
+                break
+
+        # 10b. Emrakul, the Promised End: {13}, {1} less per card type in our graveyard.
+        for c in list(gs.zones.hand):
+            if c.name == EMRAKUL:
+                types = set()
+                for g in gs.zones.graveyard:
+                    tl = (getattr(g, 'type_line', '') or '').lower()
+                    for t in ('creature', 'instant', 'sorcery', 'artifact', 'enchantment', 'land', 'planeswalker', 'kindred'):
+                        if t in tl:
+                            types.add(t)
+                cost = 13 - len(types)
+                if gs.mana_pool.total() >= cost:
+                    gs.mana_pool.pay("{%d}" % cost, cost)
+                    gs.zones.hand.remove(c); gs.zones.battlefield.append(c)
+                    c.turn_entered = gs.turn; c.summoning_sickness = True
+                    gs._log(f"  Emrakul, the Promised End for {cost}")
+                    self._colorless_cast(gs, creature=True)
                 break
 
         # 11. Fill remaining
@@ -309,17 +445,17 @@ class EldraziTronMatchAPL(MatchAPL):
                     gs._log(f"  Ulamog attack: exile {exiled} from opp library")
         return attackers
 
-    def declare_blockers(self, gs, opp, attackers):
-        assignments = {}
-        if not attackers: return assignments
-        blockers = [c for c in gs.zones.battlefield if c.has(Tag.CREATURE)
-                   and not c.is_land() and safe_power(c) >= 4
-                   and not getattr(c, 'tapped', False)]
-        if blockers:
-            biggest = max(attackers, key=lambda c: safe_power(c))
-            if safe_power(biggest) >= 3:
-                assignments[id(biggest)] = [blockers[0]]
-        return assignments
+    def _colorless_cast(self, gs, creature=False):
+        """Glaring Fleshraker: a colorless spell cast makes a 0/1 Eldrazi Spawn; that Spawn,
+        and any other colorless creature entering, is 1 damage to each opponent."""
+        rakers = sum(1 for c in gs.zones.battlefield if c.name == FLESHRAKER)
+        if not rakers:
+            return
+        for _ in range(rakers):
+            gs._make_token("Eldrazi Spawn", "0", "1", "Token Creature - Eldrazi Spawn")
+        entered = rakers + (1 if creature else 0)
+        gs.damage_dealt += rakers * entered
+        gs._log(f"  Glaring Fleshraker: {rakers} Spawn, {rakers * entered} damage")
 
     def respond_to_spell(self, gs, opponent, spell): return None
 

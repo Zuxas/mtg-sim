@@ -1344,6 +1344,13 @@ class GameState:
     # by hand AND the handlers ran: Arboreal Grazer put in two lands).
     resolved_by_pilot = frozenset()
 
+    # True when the spell most recently passed to cast_spell() was countered. A pilot
+    # that carries out a spell's effect itself reads this to know not to.
+    # ponytail: a shock land is taken tapped at this life or below, whatever the hand
+    # holds. A real pilot weighs the spell it enables; make it a pilot hook if that matters.
+    SHOCK_LIFE_FLOOR = 4
+    last_cast_countered = False
+
     def can_pay_mana(self, mana_cost: str, cmc: float) -> bool:
         """Can this player pay the cost right now? Unlike mana_pool.can_cast,
         this knows the life total, so a Phyrexian pip cannot be paid with life
@@ -1726,6 +1733,44 @@ class GameState:
         self._log(f"  Escape Tunnel: {creature.name} can't be blocked this turn")
         return True
 
+    _TYPE_COLOUR = {"plains": "W", "island": "U", "swamp": "B", "mountain": "R", "forest": "G"}
+
+    def _land_colors(self, land) -> set:
+        """Colours a land can make: its basic land types plus any 'Add {X}' in its text."""
+        import re
+        t = (land.type_line or "").lower()
+        cols = {c for k, c in self._TYPE_COLOUR.items() if k in t}
+        for part in re.findall(r"add ([^.\n]*)", (land.oracle_text or "").lower()):
+            cols |= {x.upper() for x in re.findall(r"\{([wubrg])\}", part)}
+        return cols
+
+    def _colors_wanted(self) -> set:
+        """Colours in the mana costs of the spells still in hand and library."""
+        import re
+        cols = set()
+        for c in list(self.zones.hand) + list(self.zones.library):
+            if not c.is_land():
+                cols |= set(re.findall(r"[WUBRG]", c.mana_cost or ""))
+        return cols
+
+    def _one_more_mana_matters(self, land: Card) -> bool:
+        """Would the mana from `land` (being played now) let us cast more this turn?
+        Counts the pool plus the untapped lands already in play, then asks whether the
+        cards in hand can use one more than that. The old test compared each card with
+        pool + 1 before the lands were tapped, so only one-drops counted: a deck holding
+        an Ephemerate paid 2 life for every shock land, and a deck holding only a
+        three-drop on turn three was told it did not need the mana.
+        ponytail: lands that tap for two count as one; X spells count as their base cost."""
+        have = self.mana_pool.total() + sum(
+            1 for c in self.zones.battlefield
+            if c.is_land() and c is not land and not getattr(c, "tapped", False)
+            and not self._is_fetch_land(c))
+        used = 0
+        for cost in sorted(int(getattr(c, "cmc", 0) or 0) for c in self.zones.hand if not c.is_land()):
+            if cost and used + cost <= have + 1:
+                used += cost
+        return used > have
+
     def _resolve_fetch(self, card: Card, need_mana_now: bool = True) -> bool:
         """
         Resolve a fetch land: sacrifice it, search library for a matching
@@ -1758,8 +1803,17 @@ class GameState:
         if not candidates:
             return False
 
+        # Colours the deck's spells need that our lands cannot make yet. A fetch used to
+        # take a basic every time ("save life"): Marsh Flats found Plains, then Swamp, and
+        # a hand of blue cards sat there for eight turns.
+        missing = self._colors_wanted() - set().union(
+            *[self._land_colors(l) for l in self.zones.battlefield if l.is_land()] or [set()])
+
         # Rank candidates by preference
         def fetch_priority(c):
+            return (-len(self._land_colors(c) & missing),) + _by_speed_and_life(c)
+
+        def _by_speed_and_life(c):
             n = c.name.lower()
             enters_tapped = self._enters_tapped(c)
             is_basic = "basic" in c.type_line.lower()
@@ -1801,7 +1855,7 @@ class GameState:
 
         # Shock land: pay 2 life for untapped
         if best.name.lower() in self.SHOCK_LANDS:
-            if need_mana_now:
+            if need_mana_now and self.life > self.SHOCK_LIFE_FLOOR:
                 self.life -= 2
                 self._log(f"  Shock: {best.name} (pay 2 life, life={self.life})")
             else:
@@ -1873,6 +1927,37 @@ class GameState:
             self.zones.shuffle()
         return put
 
+    @staticmethod
+    def has_land_face(card: Card) -> bool:
+        """A spell with a land on its back (Witch Enchanter // Witch-Blessed Meadow)."""
+        bf = getattr(card, "back_face", None)
+        return bool(bf) and not card.is_land() and "Land" in (bf.get("type_line") or "")
+
+    def play_land_face(self, card: Card) -> bool:
+        """Play a modal double-faced card from hand as the land on its back. It uses the
+        land drop and the card is that land from here on.
+        ponytail: it always enters tapped. Most of these let you pay 3 life to have it
+        untapped; add that choice if a tapped land is costing tempo."""
+        if not self.has_land_face(card) or card not in self.zones.hand or not self.can_play_land():
+            return False
+        bf = card.back_face
+        front = card.name
+        card.name = bf.get("name", card.name)
+        card.type_line = bf.get("type_line", card.type_line)
+        card.oracle_text = bf.get("oracle_text", "") or ""
+        card.mana_cost, card.cmc = "", 0
+        card.power = card.toughness = None
+        card.tags.clear()
+        card._auto_tag()
+        self.zones.play_from_hand(card)
+        card.tapped = True
+        card.turn_entered = self.turn
+        self.lands_played_this_turn += 1
+        self._log(f"  Land: {card.name} (the back of {front}, enters tapped)")
+        from engine.card_effects import on_landfall
+        on_landfall(self)
+        return True
+
     def play_land(self, card: Card, hold_fetch: bool = False) -> bool:
         """Play a land. A fetch land is cracked at once unless `hold_fetch`:
         then it stays on the battlefield, untapped and making no mana, until
@@ -1903,15 +1988,21 @@ class GameState:
                 self._log(f"  Land: {card.name} (held)")
                 return True
             # Do we need mana from this fetch? Check if we have castable spells
-            castable_after = any(
-                not c.is_land() and c.cmc <= self.mana_pool.total() + 1
-                for c in self.zones.hand
-            )
-            self._resolve_fetch(card, need_mana_now=castable_after)
+            self._resolve_fetch(card, need_mana_now=self._one_more_mana_matters(card))
             return True
 
         # Shock lands: pay 2 life in goldfish (perfect player wants speed)
         if card.name.lower() in self.SHOCK_LANDS:
+            if self.life <= self.SHOCK_LIFE_FLOOR:
+                # At low life the land enters tapped: a pilot was paying 2 life at 3.
+                card.tapped = True
+                self._log(f"  Land: {card.name} (enters tapped, life {self.life})")
+                return True
+            if getattr(self, "_match_opp", None) is not None and not self._one_more_mana_matters(card):
+                # In a match life is a resource: no use for the mana this turn, no payment.
+                card.tapped = True
+                self._log(f"  Land: {card.name} (enters tapped, mana not needed)")
+                return True
             self.life -= 2
             self._log(f"  Shock: {card.name} (pay 2 life, life={self.life})")
 
@@ -1964,6 +2055,7 @@ class GameState:
             return False
         self._with_own_discount(card, self.pay_mana)
         self.spells_cast_this_turn += 1
+        self.last_cast_countered = False
         # Cosmogrand Zenith — 'Whenever you cast your second spell
         # each turn, create two 1/1 white Human Soldier tokens OR
         # put a +1/+1 counter on each creature you control.' Fires
@@ -1983,6 +2075,7 @@ class GameState:
             from engine.priority_stack import run_priority_stack
             result = run_priority_stack(self, card)      # 'countered' | 'resolved'
             if result == 'countered':
+                self.last_cast_countered = True
                 # graveyard move + SBA already done inside run_priority_stack.
                 return True
             _skip_legacy_window = True                    # opp already had the window
@@ -2003,6 +2096,7 @@ class GameState:
                 finally:
                     self._in_counter_window = False
                 if countered:
+                    self.last_cast_countered = True
                     # Spell cost was paid but the spell does nothing.
                     # Move to graveyard, skip resolution. It has to leave the
                     # hand too: it used to stay there as well, so a countered

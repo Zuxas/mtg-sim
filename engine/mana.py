@@ -93,6 +93,7 @@ class ManaPool:
     phyrexian_life_ok: bool = True  # APL switch: False = Phyrexian pips must be paid with mana
     life_paid: int = 0       # life owed for Phyrexian pips by the last pay()
     life_available: int = None  # player's life, set by GameState.pay_mana; None = not checked
+    min_cost: int = 0        # Trinisphere: a spell that would cost less costs this much
 
     def total(self) -> int:
         return self.W + self.U + self.B + self.R + self.G + self.C + self.flex + self.treasure
@@ -178,6 +179,16 @@ class ManaPool:
             req = {"generic": int(cmc)}
         else:
             req = parse_cost(mana_cost)
+        if self.min_cost:
+            req = dict(req)
+            # The floor applies after cost reductions (affinity, delve): work out what
+            # the spell would cost with the pool's reduction, then top the generic part up.
+            generic = req.get("generic", 0)
+            other = (sum(req.get(k, 0) for k in "WUBRGC")
+                     + len(req.get("hybrid", [])) + len(req.get("phyrexian", [])))
+            would_cost = other + max(0, generic - self.cost_reduction)
+            if would_cost < self.min_cost:
+                req["generic"] = max(generic, self.cost_reduction) + self.min_cost - would_cost
 
         def take(color):
             """Spend one mana for a pip of `color`: that color, else flex."""

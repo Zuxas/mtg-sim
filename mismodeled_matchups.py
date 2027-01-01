@@ -117,7 +117,6 @@ MISMODELED_MATCHUPS = {
 # Matched on the exact name (spaces and hyphens removed), never by substring:
 # "dimirmidrangejermey" has its own APL and must not inherit the flag.
 _BORROWED = {
-    "dimirmidrange": "murktide_match",
     "dimiroculus": "dimir_excruciator_standard_match (a Standard combo deck's logic on a Modern list)",
     "borosdragons": "azorius_momo_standard_match",
     "fourcolorelemental": "izzet_spellementals_standard_match",

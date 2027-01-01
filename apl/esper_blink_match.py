@@ -58,7 +58,12 @@ class EsperBlinkMatchAPL(MatchAPL):
 
     def keep(self, hand, mulligans, on_play):
         if len(hand) <= 4: return True
-        lands = sum(1 for c in hand if c.is_land())
+        real = sum(1 for c in hand if c.is_land())
+        # Witch Enchanter and Boggart Trawler have a land on the back: with one real land
+        # they make a keepable hand (the engine plays them as lands when short).
+        faces = sum(1 for c in hand if getattr(c, 'back_face', None) and not c.is_land()
+                    and 'Land' in (c.back_face.get('type_line') or ''))
+        lands = real + (min(faces, 2) if real >= 1 else 0)
         threats = sum(1 for c in hand if c.name in CREATURES)
         interaction = sum(1 for c in hand if c.name in REMOVAL or c.name == THOUGHTSEIZE)
         if lands == 0: return False
@@ -122,6 +127,11 @@ class EsperBlinkMatchAPL(MatchAPL):
         # 2. Solitude pitch on big threats
         if opponent:
             self._try_solitude_pitch(gs, opponent)
+
+        # 2b. Solitude for its full cost when there is nothing white to pitch (or five
+        # lands anyway): it sat in hand with six lands in play while the pilot died.
+        if opponent:
+            self._hard_cast_solitude(gs, opponent)
 
         # 3. Fatal Push on small creatures
         if opponent:
@@ -238,6 +248,21 @@ class EsperBlinkMatchAPL(MatchAPL):
             self._solitude_exile(gs, opponent, "Ephemerate on Solitude")
         else:
             gs.zones.graveyard.append(solitude)       # evoked: sacrificed when it enters
+
+    def _hard_cast_solitude(self, gs, opponent):
+        theirs = [c for c in opponent.zones.battlefield
+                  if not c.is_land() and c.has(Tag.CREATURE) and not has_ward(c)]
+        if not any(_worth_removing(c) for c in theirs):
+            return
+        for c in list(gs.zones.hand):
+            if c.name == SOLITUDE and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                gs.mana_pool.pay(c.mana_cost, c.cmc)
+                gs.zones.hand.remove(c)
+                gs.zones.battlefield.append(c)
+                c.turn_entered = gs.turn
+                c.summoning_sickness = True
+                self._solitude_exile(gs, opponent, "Solitude (cast)")
+                return
 
     def _solitude_exile(self, gs, opponent, why):
         """Solitude's enters trigger: exile their best creature, they gain its power."""

@@ -187,7 +187,8 @@ class IzzetCauldronMatchAPL(MatchAPL):
         for c in list(gs.zones.hand):
             if c.name == ABRADE and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                 gs.cast_spell(c)
-                if safe_toughness(target) <= 3:
+                # The cast itself can already have killed it (the engine resolves Abrade).
+                if safe_toughness(target) <= 3 and target in opponent.zones.battlefield:
                     opponent.zones.battlefield.remove(target)
                     opponent.zones.graveyard.append(target)
                 gs._log(f"  Abrade: remove {target.name}")

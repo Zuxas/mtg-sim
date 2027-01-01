@@ -33,10 +33,11 @@ HEAT = "Unholy Heat"
 PUSH = "Fatal Push"
 THOUGHTSEIZE = "Thoughtseize"
 WHISPERS = "Whispers of Emrakul"
+SPELLBOMB = "Nihil Spellbomb"
 
 CREATURES = (MOONSHADOW, GOYF, MANIPULATOR, FOMO, PHOENIX)       # cast order
 RESOLVED_HERE = frozenset({GOYF, MANIPULATOR, MOONSHADOW, FOMO, PHOENIX, WRAITH, TROLL, BAUBLE,
-                           BOLT, HEAT, PUSH, THOUGHTSEIZE, WHISPERS})
+                           BOLT, HEAT, PUSH, THOUGHTSEIZE, WHISPERS, SPELLBOMB})
 TYPES = ("land", "creature", "instant", "sorcery", "artifact", "enchantment", "planeswalker",
          "kindred", "battle")
 
@@ -174,23 +175,46 @@ class RakdosDeliriumMatchAPL(MatchAPL):
                     self._entered(gs, c)
         self._discard_spells(gs, opponent)
         self._burn(gs, opponent)
+        self._spellbomb(gs, opponent)
+        self._free_cards(gs)
         self._refresh(gs)
 
     def _free_cards(self, gs):
         """Mishra's Bauble (an artifact for the graveyard, a card) and Street Wraith
         (cycling: pay 2 life)."""
+        # Until nothing is left: a Bauble drawn off a Bauble is free as well.
+        again = True
+        while again:
+            again = False
+            for c in list(gs.zones.hand):
+                if c.name == BAUBLE and self._cast(gs, c):
+                    if c in gs.zones.battlefield:
+                        gs.zones.battlefield.remove(c)
+                        gs.zones.graveyard.append(c)
+                    gs.zones.draw(1)
+                    again = True
+                elif c.name == WRAITH and gs.life > 8:
+                    gs.life -= 2
+                    gs.zones.hand.remove(c)
+                    gs.zones.graveyard.append(c)
+                    gs.zones.draw(1)
+                    gs._log("  Street Wraith: cycle (2 life)")
+                    again = True
+
+    def _spellbomb(self, gs, opponent):
+        """Nihil Spellbomb {1}: with mana left over it is an artifact for the graveyard,
+        a card ({B} when it is sacrificed), and the opponent's graveyard is exiled."""
         for c in list(gs.zones.hand):
-            if c.name == BAUBLE and self._cast(gs, c):
+            if c.name == SPELLBOMB and gs.mana_pool.can_pay("{1}{B}", 2) and self._cast(gs, c):
+                gs.mana_pool.pay("{B}", 1)
                 if c in gs.zones.battlefield:
                     gs.zones.battlefield.remove(c)
                     gs.zones.graveyard.append(c)
+                if opponent is not None:
+                    opponent.zones.exile.extend(opponent.zones.graveyard)
+                    opponent.zones.graveyard[:] = []
                 gs.zones.draw(1)
-            elif c.name == WRAITH and gs.life > 8:
-                gs.life -= 2
-                gs.zones.hand.remove(c)
-                gs.zones.graveyard.append(c)
-                gs.zones.draw(1)
-                gs._log("  Street Wraith: cycle (2 life)")
+                gs._log("  Nihil Spellbomb: exile their graveyard, draw")
 
     def _entered(self, gs, card):
         if card.name == MANIPULATOR:

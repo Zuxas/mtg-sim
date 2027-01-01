@@ -52,8 +52,11 @@ def export_position(run) -> dict:
     return pos
 
 
-def _cards_in(entries):
-    """Card objects for a list of position cards, in order."""
+def _cards_in(entries, zone="", strict=True, skipped=None):
+    """Card objects for a list of position cards, in order. Not strict: a card the
+    database does not know and the position does not describe (a token named in a replay)
+    becomes a 1/1 token on the battlefield and is left out anywhere else; its name is
+    added to `skipped`."""
     from data.deck import load_deck_from_text
     names = sorted({e["name"] for e in entries})
     known = {}
@@ -75,8 +78,16 @@ def _cards_in(entries):
             c = Card(name=e["name"], mana_cost=e.get("mana_cost") or "", cmc=e.get("cmc") or 0,
                      type_line=e["type_line"], oracle_text=e.get("oracle_text") or "",
                      power=e.get("power"), toughness=e.get("toughness"), colors=[])
-        else:
+        elif strict:
             raise ValueError("unknown card %r: give its type_line, power and toughness" % e["name"])
+        else:
+            if skipped is not None:
+                skipped.append(e["name"])
+            if zone != "battlefield":
+                continue
+            # ponytail: size unknown, so 1/1. Carry token sizes in the replay data to fix.
+            c = Card(name=e["name"], mana_cost="", cmc=0, type_line="Token Creature",
+                     oracle_text="", power="1", toughness="1", colors=[])
         if "type_line" in e:                       # what it is right now
             changed = any(getattr(c, k) != e.get(k, getattr(c, k)) for k in _FACE)
             for k in _FACE:
@@ -92,11 +103,13 @@ def _cards_in(entries):
     return out
 
 
-def load_position(pos: dict, apl_a, apl_b, max_turns: int = 40, seed: int = 0):
-    """A MatchRun standing at `pos`; continue_match(run) plays it on."""
+def load_position(pos: dict, apl_a, apl_b, max_turns: int = 40, seed: int = 0,
+                  strict: bool = True, skipped: list = None):
+    """A MatchRun standing at `pos`; continue_match(run) plays it on. See _cards_in for
+    `strict` and `skipped`."""
     from engine.match_engine import MatchRun, _reset_apl
     from engine.match_state import MatchGameState
-    zones = {s: {z: _cards_in(pos[s][z]) for z in ZONES} for s in ("a", "b")}
+    zones = {s: {z: _cards_in(pos[s][z], z, strict, skipped) for z in ZONES} for s in ("a", "b")}
     decks = {s: [c for z in ZONES for c in zones[s][z]] for s in ("a", "b")}
     mgs = MatchGameState(decks["a"], decks["b"], on_play=pos["on_play"], seed=seed)
     for seat, gs in (("a", mgs.gs_a), ("b", mgs.gs_b)):

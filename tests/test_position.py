@@ -65,6 +65,14 @@ def main():
         pass
     else:
         raise AssertionError("an unknown card with no description must be refused")
+    # Not strict: the unknown card is a 1/1 token on the battlefield, dropped elsewhere.
+    loose = {**pos, "a": {**pos["a"], "hand": [{"name": "No Such Card Xyzzy"}],
+                          "battlefield": pos["a"]["battlefield"] + [{"name": "Mystery Token"}]}}
+    skipped = []
+    with contextlib.redirect_stdout(io.StringIO()):
+        run = load_position(loose, get_match_apl(A), get_match_apl(B), strict=False, skipped=skipped)
+    assert sorted(skipped) == ["Mystery Token", "No Such Card Xyzzy"]
+    assert run.mgs.gs_a.zones.hand == [] and run.mgs.gs_a.zones.battlefield[-1].power == "1"
     print("ok", checked, "positions written, loaded and played on")
 
 

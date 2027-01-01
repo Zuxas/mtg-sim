@@ -1,7 +1,7 @@
 # Pilot build, step 2: a game that can be copied and continued
 
 Step 2 of `docs/PILOT-GOAL.md`. Written 2027-01-01 from measurements on the worktree, before
-any code. Status: PROPOSED.
+any code. Status: 2a-2c built and measured; main-phase search (2d) is next.
 
 ## Why this step
 
@@ -91,6 +91,24 @@ Blocks are the same shape as attacks. The main phase needs item 2 above, a list 
 land drops, each castable card (through the engine's own handlers only), pass. That is the
 point where the general pilot starts to exist, and where item 3 (cards only a pilot resolves)
 decides which decks it can play. Scope it after 2c has been measured.
+
+## Result (2027-01-01)
+
+2a, 2b, 2c and the block half of 2d are built, and the match loop is cut at the attack and
+the block so a copy continues from inside the turn (the replay-the-turn shortcut in 2c was
+not needed). The test in 2c passed. Same 300 games, 12 playouts a candidate, searching
+pilot against the plain pilot of the same deck:
+
+| deck (searching) | against | plain | searching |
+|---|---|---|---|
+| Boros Energy, attacks | Esper Blink | 59.0 | 65.0 |
+| Boros Energy, attacks + blocks | Esper Blink | 59.0 | 64.7 |
+| Domain Zoo, attacks + blocks | Izzet Prowess | 47.0 | 55.3 |
+| Izzet Prowess, attacks + blocks | Boros Energy | 69.7 | 73.3 |
+| Esper Blink, attacks + blocks | Boros Energy | 39.3 | 41.7 |
+
+One-sigma of each number is 2.9, but the two columns play the same seeds. A searching game
+takes about 1.5 s on one core against 10 ms for a plain one.
 
 ## What each use then needs on top
 

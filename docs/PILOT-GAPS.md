@@ -28,13 +28,16 @@ group; tick an item with the commit that closed it. Add gaps as they are found.
 ## B. The pilot cannot choose (search)
 
 - [x] B1. Copy a game and continue it from a turn boundary (6c82ee6).
-- [ ] B2. Hide what the searching player cannot see in a copy (determinize).
-- [ ] B3. Search the attack.
-- [ ] B4. Search the block.
+- [x] B2. Hide what the searching player cannot see in a copy (determinize) (23cae23).
+- [x] B3. Search the attack (8ab735d). Same 300 games, searching vs plain pilot of the same deck:
+      Energy vs Blink 65.0 vs 59.0; Zoo vs Prowess 55.3 vs 47.0 (with blocks); Prowess vs Energy
+      73.3 vs 69.7 (with blocks); Blink vs Energy 41.7 vs 39.3 (with blocks). 12 playouts a candidate.
+- [x] B4. Search the block (8ab735d).
 - [ ] B5. Search the mulligan (keep or ship, by playing the hand out).
 - [ ] B6. A list of legal main-phase plays, and search over it.
 - [ ] B7. Search removal targets and what to counter.
-- [ ] B8. Continue from inside a turn (today a search replays the turn from its start).
+- [x] B8. Continue from inside a turn, at the attack and at the block (8ab735d). The main
+      phase is still one block of pilot code: see B6.
 - [ ] B9. Remember what the opponent has shown and play around it (known cards, open mana).
 - [ ] B10. A budget: how many playouts per decision, and stop early when one play is clearly best.
 - [ ] B11. Playouts use the scripted pilots, so a search is only as good as those scripts.
@@ -69,6 +72,10 @@ group; tick an item with the commit that closed it. Add gaps as they are found.
 
 - [ ] E1. Practice opponent: a way for a person to make one side's decisions.
 - [ ] E2. Replay review: load a position from a replay into a game the engine can continue.
+      Sim side done: engine/position.py (a position as data), engine/advice.py (win rate
+      from a position, win curve of a game), scripts/win_curve.py (JSON in, JSON out).
+      Missing: the meta-analyzer turning a replay into positions (tapped state and token
+      sizes are not in its replay data), and a pilot for the owner's deck.
 - [ ] E3. Live advice: the same on a live position. Outside assistance at a tournament and
       possibly against a client's terms; check before use on a live account.
 - [ ] E4. Say a play in words ("attack with A and B, hold C back, keep two mana up").

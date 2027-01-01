@@ -625,6 +625,14 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                                         if h.name != n)
                     if has_non_bounce:
                         return 40  # accumulate permanent lands for Scapeshift
+                # With one land drop, a bounce land that does not reach Titan mana this
+                # turn only trades one land for another: the pilot sat on one land for
+                # four turns, bouncing it each turn, with Boseiju and Mirrorpool in hand.
+                # Play the other land and grow instead.
+                if (self._max_land_drops - self._land_drops_used <= 1 and bf_land_count < 4
+                        and any(h is not land and h.is_land() and h.name not in BOUNCE_LANDS
+                                and h.name != LOTUS for h in gs.zones.hand)):
+                    return 45
                 return 90 + am * 5
             if n == LOTUS and am >= 1:   return 85 + am * 3
             if n == VESTIGE:             return 70 + am

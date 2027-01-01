@@ -34,13 +34,14 @@ Mean gap as the fixes in this branch went in:
 | Eldrazi Tron: big spells cost their full mana (the cost came out of the Tron bonus only), no second Ugin or Karn, Devourer before Ugin | 13.4 |
 | Engine: Psychic Frog draws when it connects (it was a plain 1/2 outside the Zoo pilot); Dimir taps its whole budget when a proactive card fits | 13.1 |
 | Engine: Orcish Bowmasters amasses when it enters; Dimir's Psychic Frog discards spare lands to grow. Dimir vs Prowess now overshoots (53 vs 47) | 13.3 |
+| Amulet Titan: with one land drop, plays a land that stays instead of bouncing its only land every turn (kill turn 7.0 -> 6.8; post-ban list 8.9 -> 7.8). Living End itself can be countered | 13.1 (b) |
 
 Now:
 
 | Gap | Pairing (win % of the first deck) | Sim | Recorded (matches) |
 |---|---|---|---|
-| 29.0 | Amulet Titan vs Izzet Prowess | 32.9 | 61.9 (155) |
 | 28.8 | Boros Energy vs Esper Blink | 77.7 | 48.9 (178) |
+| 25.8 | Amulet Titan vs Izzet Prowess | 36.1 | 61.9 (155) |
 | 23.8 | Broodscale Combo vs Izzet Prowess | 36.0 | 59.8 (174) |
 | 20.6 | Izzet Prowess vs W-U-B-G Goryo's | 61.9 | 41.3 (167) |
 | 20.1 | Goryo's Vengeance vs Izzet Prowess | 35.5 | 55.6 (196) |
@@ -59,7 +60,7 @@ Now:
 | 1.8 | Izzet Affinity vs Mono Green Broodscale | 40.7 | 38.9 (198) |
 | 1.8 | Domain Zoo vs Izzet Prowess | 53.8 | 55.6 (180) |
 
-**Mean Gap 13.3 Over 19 Pairs.** A recorded match is best of three with sideboards and the sim number is game one,
+**Mean Gap 13.1 Over 19 Pairs.** A recorded match is best of three with sideboards and the sim number is game one,
 so a few points of gap are expected; twenty are not.
 
 Reading at the start: Izzet Prowess won 75-93% against everything, though its own kill turns were

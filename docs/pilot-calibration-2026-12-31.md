@@ -38,6 +38,7 @@ Mean gap as the fixes in this branch went in:
 | Amulet Titan: Lotus Field pays blue for the Tolaria West transmute; Hanweir Battlements taps for mana unless a Titan can arrive; Crumbling Vestige makes green (kill turn 6.8 -> 6.6). Amulet vs Prowess 36 -> 38 (recorded 62) | 13.0 |
 | Engine: the cleanup discard is the player's choice (Goryo's bins its target, holds a land to reach eight cards, feeds spare cards to the Frog: kill turn 9.2 -> 8.4); a shock land costs life, and a fetch finds an untapped land, only when one more mana lets the hand cast more this turn | 12.4 |
 | Engine: Trinisphere sets a cost floor of three on every spell paid from a mana pool (it was a log line). Eldrazi Tron casts it against decks of one- and two-drops, and Karn's wish finds it (was: draw a card) | 12.2 |
+| Affinity respects Karn, the Great Creator (no Mox Opal mana, no Arcbound Ravager sacrifice while Karn is out). Tron vs Affinity 44 -> 46 (recorded 56) | 12.1 |
 
 Now:
 
@@ -51,10 +52,10 @@ Now:
 | 16.8 | Goryo's Vengeance vs Izzet Prowess | 38.8 | 55.6 (196) |
 | 15.1 | Esper Blink vs Mono Green Broodscale | 62.7 | 47.6 (227) |
 | 14.3 | Eldrazi Tron vs Izzet Prowess | 48.9 | 63.2 (337) |
-| 12.2 | Eldrazi Tron vs Izzet Affinity | 43.7 | 55.9 (220) |
 | 11.9 | Esper Blink vs Izzet Affinity | 53.8 | 41.9 (186) |
 | 10.8 | Eldrazi Tron vs Esper Blink | 58.6 | 47.8 (159) |
 | 10.5 | Izzet Affinity vs Izzet Prowess | 48.4 | 58.9 (341) |
+| 9.9 | Eldrazi Tron vs Izzet Affinity | 46.0 | 55.9 (220) |
 | 8.2 | Dimir Midrange vs Izzet Prowess | 55.1 | 46.9 (160) |
 | 8.2 | Esper Blink vs Izzet Prowess | 42.7 | 50.9 (336) |
 | 5.7 | Boros Energy vs Izzet Affinity | 54.4 | 48.7 (230) |
@@ -63,7 +64,7 @@ Now:
 | 1.7 | Izzet Affinity vs Mono Green Broodscale | 40.6 | 38.9 (198) |
 | 0.1 | Boros Energy vs Eldrazi Tron | 55.2 | 55.1 (198) |
 
-**Mean Gap 12.2 Over 19 Pairs.** A recorded match is best of three with sideboards and the sim number is game one,
+**Mean Gap 12.1 Over 19 Pairs.** A recorded match is best of three with sideboards and the sim number is game one,
 so a few points of gap are expected; twenty are not.
 
 Reading at the start: Izzet Prowess won 75-93% against everything, though its own kill turns were

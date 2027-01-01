@@ -120,6 +120,11 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
                         gs._log(f"  R4 recast {c.name} from warp exile (full value)")
             avail = gs.mana_pool.total()
 
+        # Karn, the Great Creator: "Activated abilities of artifacts your opponents control
+        # can't be activated." Mana abilities too: no Mox Opal mana, no Ravager sacrifice.
+        # The pilot ignored it.
+        karn_lock = opponent is not None and any(
+            c.name == "Karn, the Great Creator" for c in opponent.zones.battlefield)
         pinnacle_on_board = any(c.name == PINNACLE for c in gs.zones.battlefield)
         weapons_on_board = any(c.name == WEAPONS for c in gs.zones.battlefield)
 
@@ -166,7 +171,7 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
                     _on_artifact_cast()
 
         # 1c. Mox Opal's mana, once the cheap artifacts are down.
-        if (self._count_artifacts(gs) >= 3 and not self._opal_used
+        if (self._count_artifacts(gs) >= 3 and not self._opal_used and not karn_lock
                 and any(c.name == MOX_OPAL for c in gs.zones.battlefield)):
             gs.mana_pool.flex += 1
             self._opal_used = True
@@ -258,6 +263,8 @@ class IzzetAffinityMatchAPL(AwareMatchAPL):
                               if x.has(Tag.ARTIFACT) and x != c
                               and x.name not in (KAPPA, PINNACLE, EMRY, RAVAGER)
                               and not x.has(Tag.CREATURE)]
+                if karn_lock:
+                    sac_fodder = []
                 for sac in sac_fodder[:4]:  # sac up to 4 artifacts
                     gs.zones.battlefield.remove(sac)
                     gs.zones.graveyard.append(sac)

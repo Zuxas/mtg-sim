@@ -16658,8 +16658,15 @@ def _trinisphere_etb(gs, card):
     """Trinisphere — {3} Artifact.
     'As long as untapped, each spell that would cost less than 3
      mana costs 3 to cast.'"""
+    # Was a log line only. Every cost paid from a mana pool now has a floor of three,
+    # for both players. ponytail: spells not paid from the pool (plotted, free, paid
+    # with life) slip through; the floor stays if Trinisphere leaves or is tapped.
     gs._trinisphere_active = True
-    gs._log("  Trinisphere: 3-mana floor lock")
+    gs.mana_pool.min_cost = 3
+    opp = getattr(gs, "_match_opp", None)
+    if opp is not None:
+        opp.mana_pool.min_cost = 3
+    gs._log("  Trinisphere: each spell costs at least three")
 
 
 def _utopia_sprawl_etb(gs, card):

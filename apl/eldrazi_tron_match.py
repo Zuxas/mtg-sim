@@ -40,6 +40,7 @@ WAIL       = "Warping Wail"
 ALL_IS_DUST = "All Is Dust"
 EMRAKUL    = "Emrakul, the Promised End"
 CHALICE    = "Chalice of the Void"
+TRINISPHERE = "Trinisphere"
 BOULDER    = "Giant's Boulder"
 
 TRON_PIECES = {"Urza's Tower", "Urza's Mine", "Urza's Power Plant"}
@@ -81,7 +82,20 @@ class EldraziTronMatchAPL(MatchAPL):
     def __init__(self):
         self._tron_online = False
         self._karn_wishes_used = 0
+        self._cheap_deck = None      # is the opponent a deck of one- and two-drops?
         self._tks_on_board_last_turn = 0  # track TKS count for death trigger
+
+    def _opponent_is_cheap(self, opponent):
+        """Average mana value of the opponent's spells is under two (Prowess, Energy,
+        Affinity): Trinisphere is the card against them. Known from the matchup, so every
+        zone is counted."""
+        if self._cheap_deck is None and opponent is not None:
+            z = opponent.zones
+            spells = [c for c in list(z.library) + list(z.hand) + list(z.graveyard)
+                      + list(z.battlefield) if not c.is_land() and "Token" not in c.name]
+            if len(spells) >= 20:
+                self._cheap_deck = sum(getattr(c, "cmc", 0) or 0 for c in spells) / len(spells) < 1.7
+        return bool(self._cheap_deck)
 
     def _count_tron_pieces(self, gs):
         """Count unique Tron pieces on battlefield."""
@@ -142,6 +156,16 @@ class EldraziTronMatchAPL(MatchAPL):
         gs.tap_lands()
         gs.mana_pool.flex += self._tron_mana_bonus(gs)
         avail = gs.mana_pool.total()
+
+        # 0a. Trinisphere ({3}) against a deck of one- and two-drops. The pilot never cast
+        # the copy in its own main deck.
+        if (self._opponent_is_cheap(opponent)
+                and not any(c.name == TRINISPHERE for c in gs.zones.battlefield)):
+            for c in list(gs.zones.hand):
+                if c.name == TRINISPHERE and gs.mana_pool.can_pay("{3}", 3):
+                    gs.cast_spell(c)
+                    avail = gs.mana_pool.total()
+                    break
 
         # 0. Chalice of the Void for X = 1 ({X}{X} = 2 mana): the cheap decks' one-drops.
         # ponytail: always X = 1; our own Expedition Map is then dead too (a real cost).
@@ -267,10 +291,26 @@ class EldraziTronMatchAPL(MatchAPL):
             if (c.name == KARN and avail >= 4
                     and not any(x.name == KARN for x in gs.zones.battlefield)):       # legendary
                 gs.cast_spell(c)
-                # -2: fetch artifact from SB (simulate as draw 1)
-                gs.zones.draw(1)
+                # -2: an artifact from the sideboard. Against a cheap deck that is
+                # Trinisphere, a real card now; otherwise still a drawn card.
+                # ponytail: the sideboard is not visible to the pilot, so the Trinisphere
+                # is assumed to be there (it is in both Tron lists); Ensnaring Bridge and
+                # the other bullets are not modelled.
+                wished = None
+                if (self._opponent_is_cheap(opponent) and not getattr(gs, "last_cast_countered", False)
+                        and not any(x.name == TRINISPHERE
+                                    for x in list(gs.zones.battlefield) + list(gs.zones.hand))):
+                    import contextlib, io
+                    from data.deck import load_deck_from_text
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        wished = load_deck_from_text("1 " + TRINISPHERE)[0][0]
+                    gs.zones.hand.append(wished)
+                    if gs.mana_pool.can_pay("{3}", 3):
+                        gs.cast_spell(wished)
+                else:
+                    gs.zones.draw(1)
                 self._karn_wishes_used += 1
-                gs._log(f"  Karn: fetch silver bullet from SB (wish #{self._karn_wishes_used})")
+                gs._log(f"  Karn: fetch {wished.name if wished else 'a card'} from SB (wish #{self._karn_wishes_used})")
                 # +1 passive: opponent's artifacts can't activate abilities (Stony Silence effect)
                 avail = gs.mana_pool.total()
                 break

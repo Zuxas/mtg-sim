@@ -873,6 +873,11 @@ def _continue(run: MatchRun, until_turn: int = None):
             return None
         mgs.turn = run.turn
         while run.pending:
+            # A pilot that searches (engine/search.py) keeps a copy of the game as it
+            # stands at the start of its own turn.
+            hook = getattr(apl_a if run.pending[0] == 'a' else apl_b, 'on_turn_start', None)
+            if hook is not None:
+                hook(run, run.pending[0])
             result = _play_turn(run, run.pending[0])
             if result is not None:
                 return result

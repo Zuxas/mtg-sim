@@ -9,8 +9,9 @@ wins 50 of 80, kill turn 10.5
 - Hex Magic: castable and left in hand on 70% of its turns in hand (462 of 657)
 - Wrenn's Resolve: castable and left in hand on 75% of its turns in hand (343 of 457)
 - Reckless Impulse: castable and left in hand on 75% of its turns in hand (327 of 435)
+- Hex Magic: held for three turns or more in 56 games, never left the hand in 34
 - Artist's Talent: castable and left in hand on 78% of its turns in hand (86 of 109)
-- Valakut Awakening: held for three turns or more in 37 games, never left the hand in 19
+- Valakut Awakening: held for three turns or more in 37 games, never left the hand in 28
 - Artist's Talent: held for three turns or more in 16 games, never left the hand in 10
 
 ## rubystorm  (decks/ruby_storm_modern.txt)
@@ -24,20 +25,9 @@ wins 53 of 80, kill turn 8.3
 - Glimpse the Impossible: castable and left in hand on 53% of its turns in hand (78 of 147)
 - Wish: castable and left in hand on 27% of its turns in hand (71 of 262)
 - Artist's Talent: held for three turns or more in 19 games, never left the hand in 19
+- Pyretic Ritual: held for three turns or more in 32 games, never left the hand in 18
 - Pyromancer Ascension: held for three turns or more in 16 games, never left the hand in 16
-- lethal on an empty board not attacked for: 9 times
 - needs an opponent to judge (removal, counterspells, hate): Urabrask
-
-## amulettitanpostban  (decks/amulet_titan_postban_modern.txt)
-wins 80 of 80, kill turn 7.7
-
-- Scapeshift: castable and left in hand on 63% of its turns in hand (230 of 364)
-- Spelunking: castable and left in hand on 66% of its turns in hand (148 of 222)
-- Green Sun's Zenith: held for three turns or more in 39 games, never left the hand in 39
-- Scapeshift: held for three turns or more in 46 games, never left the hand in 33
-- Genesis Device: castable and left in hand on 61% of its turns in hand (70 of 113)
-- Arboreal Grazer: castable and left in hand on 91% of its turns in hand (61 of 67)
-- Amulet of Vigor: castable and left in hand on 100% of its turns in hand (32 of 32)
 
 ## amulettitan  (decks/amulet_titan_modern.txt)
 wins 78 of 80, kill turn 6.5
@@ -45,12 +35,24 @@ wins 78 of 80, kill turn 6.5
 - Scapeshift: castable and left in hand on 55% of its turns in hand (162 of 292)
 - Spelunking: castable and left in hand on 61% of its turns in hand (145 of 234)
 - Vexing Bauble: castable and left in hand on 100% of its turns in hand (105 of 105)
-- Green Sun's Zenith: held for three turns or more in 28 games, never left the hand in 24
+- Scapeshift: held for three turns or more in 46 games, never left the hand in 28
 - Arboreal Grazer: castable and left in hand on 100% of its turns in hand (63 of 63)
 - Vexing Bauble: held for three turns or more in 19 games, never left the hand in 19
+- Green Sun's Zenith: held for three turns or more in 28 games, never left the hand in 19
 - Malevolent Rumble: castable and left in hand on 68% of its turns in hand (55 of 80)
 - Amulet of Vigor: castable and left in hand on 94% of its turns in hand (35 of 37)
 - Aftermath Analyst: castable and left in hand on 54% of its turns in hand (19 of 35)
+
+## amulettitanpostban  (decks/amulet_titan_postban_modern.txt)
+wins 80 of 80, kill turn 7.7
+
+- Scapeshift: castable and left in hand on 63% of its turns in hand (230 of 364)
+- Spelunking: castable and left in hand on 66% of its turns in hand (148 of 222)
+- Scapeshift: held for three turns or more in 46 games, never left the hand in 33
+- Genesis Device: castable and left in hand on 61% of its turns in hand (70 of 113)
+- Green Sun's Zenith: held for three turns or more in 39 games, never left the hand in 21
+- Arboreal Grazer: castable and left in hand on 91% of its turns in hand (61 of 67)
+- Amulet of Vigor: castable and left in hand on 100% of its turns in hand (32 of 32)
 
 ## azoriushighnoon  (decks/azorius_high_noon_standard.txt)
 wins 80 of 80, kill turn 11.5
@@ -73,16 +75,6 @@ wins 80 of 80, kill turn 13.2
 - Hooting Mandrills: held for three turns or more in 18 games, never left the hand in 13
 - needs an opponent to judge (removal, counterspells, hate): Ureni, the Song Unending
 
-## azoriuschant  (decks/azorius_chant_postban_modern.txt)
-wins 80 of 80, kill turn 14.0
-
-- Day's Undoing: castable and left in hand on 52% of its turns in hand (183 of 349)
-- Wrath of the Skies: held for three turns or more in 50 games, never left the hand in 46
-- Isochron Scepter: castable and left in hand on 80% of its turns in hand (115 of 143)
-- Razorgrass Ambush: held for three turns or more in 25 games, never left the hand in 25
-- Isochron Scepter: held for three turns or more in 19 games, never left the hand in 17
-- needs an opponent to judge (removal, counterspells, hate): Counterspell, Prismatic Ending, The Mind Stone, Sink into Stupor, Erode, Spell Snare
-
 ## izzetlesson  (decks/izzet_lesson_standard.txt)
 wins 36 of 80, kill turn 12.6
 
@@ -96,20 +88,26 @@ wins 80 of 80, kill turn 19.3
 - Stock Up: castable and left in hand on 56% of its turns in hand (159 of 283)
 - Supreme Verdict: castable and left in hand on 32% of its turns in hand (121 of 377)
 - Day's Undoing: castable and left in hand on 51% of its turns in hand (84 of 163)
-- Day's Undoing: held for three turns or more in 21 games, never left the hand in 20
 - Isochron Scepter: castable and left in hand on 76% of its turns in hand (58 of 76)
-- Lórien Revealed: held for three turns or more in 28 games, never left the hand in 14
 
 ## espervengance  (decks/goryos_vengeance_modern.txt)
 wins 80 of 80, kill turn 8.3
 
-- Nihil Spellbomb: castable and left in hand on 72% of its turns in hand (133 of 183)
-- Pest Control: castable and left in hand on 44% of its turns in hand (109 of 247)
-- Nihil Spellbomb: held for three turns or more in 28 games, never left the hand in 28
-- Pest Control: held for three turns or more in 34 games, never left the hand in 27
-- land in hand and none played on 18% of such turns (64 of 345)
-- Winternight Stories: castable and left in hand on 33% of its turns in hand (46 of 137)
+- Pest Control: castable and left in hand on 44% of its turns in hand (114 of 257)
+- Pest Control: held for three turns or more in 38 games, never left the hand in 32
+- land in hand and none played on 17% of such turns (61 of 344)
+- Nihil Spellbomb: castable and left in hand on 59% of its turns in hand (56 of 94)
+- Winternight Stories: castable and left in hand on 30% of its turns in hand (43 of 142)
+- Winternight Stories: held for three turns or more in 23 games, never left the hand in 13
 - needs an opponent to judge (removal, counterspells, hate): Prismatic Ending, Spell Snare, Force of Negation, March of Otherworldly Light, Teferi, Time Raveler
+
+## azoriuschant  (decks/azorius_chant_postban_modern.txt)
+wins 80 of 80, kill turn 14.0
+
+- Day's Undoing: castable and left in hand on 52% of its turns in hand (183 of 349)
+- Isochron Scepter: castable and left in hand on 80% of its turns in hand (115 of 143)
+- Razorgrass Ambush: held for three turns or more in 25 games, never left the hand in 15
+- needs an opponent to judge (removal, counterspells, hate): The Mind Stone
 
 ## fourcoloroverlords  (decks/four_color_overlords_standard.txt)
 wins 80 of 80, kill turn 13.8
@@ -126,7 +124,7 @@ wins 80 of 80, kill turn 7.6
 - Flow State: castable and left in hand on 50% of its turns in hand (103 of 206)
 - Traumatic Critique: held for three turns or more in 34 games, never left the hand in 27
 - Winternight Stories: held for three turns or more in 28 games, never left the hand in 19
-- Sunderflock: held for three turns or more in 33 games, never left the hand in 17
+- Sunderflock: held for three turns or more in 33 games, never left the hand in 18
 - Sleight of Hand: castable and left in hand on 33% of its turns in hand (18 of 54)
 - needs an opponent to judge (removal, counterspells, hate): Spell Snare, Spell Pierce
 
@@ -154,7 +152,7 @@ wins 80 of 80, kill turn 9.3
 ## golgarikona  (decks/golgari_kona_standard.txt)
 wins 80 of 80, kill turn 10.8
 
-- Vaultborn Tyrant: held for three turns or more in 49 games, never left the hand in 35
+- Vaultborn Tyrant: held for three turns or more in 49 games, never left the hand in 36
 - Valgavoth, Terror Eater: held for three turns or more in 19 games, never left the hand in 18
 - Ghalta, Stampede Tyrant: held for three turns or more in 17 games, never left the hand in 15
 - needs an opponent to judge (removal, counterspells, hate): Armaggon, Future Shark, Summon
@@ -192,17 +190,6 @@ wins 80 of 80, kill turn 8.5
 - Culling Ritual: held for three turns or more in 32 games, never left the hand in 24
 - needs an opponent to judge (removal, counterspells, hate): Flare of Malice, Pick Your Poison, Flare of Denial, Subtlety, Force of Negation
 
-## dimirmidrangepostban  (decks/dimir_midrange_postban_modern.txt)
-wins 80 of 80, kill turn 10.1
-
-- land in hand and none played on 15% of such turns (50 of 325)
-- Psychic Frog: castable and left in hand on 34% of its turns in hand (37 of 108)
-- Murktide Regent: held for three turns or more in 16 games, never left the hand in 9
-- Thoughtseize: castable and left in hand on 37% of its turns in hand (23 of 62)
-- Preordain: castable and left in hand on 38% of its turns in hand (7 of 18)
-- Tamiyo, Inquisitive Student: castable and left in hand on 40% of its turns in hand (6 of 15)
-- needs an opponent to judge (removal, counterspells, hate): Force of Negation, Counterspell, Sink into Stupor, Fatal Push, Sheoldred's Edict, Drown in the Loch, Spell Snare
-
 ## jeskaicontrol  (decks/jeskai_control_standard.txt)
 wins 80 of 80, kill turn 13.8
 
@@ -218,33 +205,25 @@ wins 80 of 80, kill turn 6.3
 - Nurturing Pixie: castable and left in hand on 38% of its turns in hand (17 of 44)
 - needs an opponent to judge (removal, counterspells, hate): Nowhere to Run, Momentum Breaker
 
-## esperblinkpostban  (decks/esper_blink_postban_modern.txt)
-wins 80 of 80, kill turn 7.8
-
-- Pest Control: held for three turns or more in 30 games, never left the hand in 28
-- Boggart Trawler: held for three turns or more in 20 games, never left the hand in 11
-- Thoughtseize: castable and left in hand on 37% of its turns in hand (28 of 74)
-- needs an opponent to judge (removal, counterspells, hate): Solitude, Fatal Push, Ephemerate, Teferi, Time Raveler
-
 ## izzetprowessstandard  (decks/izzet_prowess_standard.txt)
 wins 80 of 80, kill turn 5.8
 
 - Stock Up: held for three turns or more in 40 games, never left the hand in 33
-- Burst Lightning: held for three turns or more in 19 games, never left the hand in 11
+- Burst Lightning: held for three turns or more in 19 games, never left the hand in 12
 - Stormchaser's Talent: castable and left in hand on 34% of its turns in hand (11 of 32)
 - needs an opponent to judge (removal, counterspells, hate): Eddymurk Crab, Three Steps Ahead
+
+## golgaricontrol  (decks/golgari_control_standard.txt)
+wins 80 of 80, kill turn 9.4
+
+- Unholy Annex // Ritual Chamber: held for three turns or more in 42 games, never left the hand in 35
+- Withering Curse: held for three turns or more in 23 games, never left the hand in 13
 
 ## golgari  (decks/golgari_midrange_standard.txt)
 wins 80 of 80, kill turn 8.1
 
 - Unholy Annex // Ritual Chamber: held for three turns or more in 41 games, never left the hand in 35
 - Firdoch Core: held for three turns or more in 20 games, never left the hand in 12
-
-## golgaricontrol  (decks/golgari_control_standard.txt)
-wins 80 of 80, kill turn 9.4
-
-- Unholy Annex // Ritual Chamber: held for three turns or more in 42 games, never left the hand in 34
-- Withering Curse: held for three turns or more in 23 games, never left the hand in 13
 
 ## humans  (decks/humans_legacy.txt)
 wins 80 of 80, kill turn 4.7
@@ -253,7 +232,34 @@ wins 80 of 80, kill turn 4.7
 - Coppercoat Vanguard: held for three turns or more in 19 games, never left the hand in 11
 - Thalia, Guardian of Thraben: held for three turns or more in 18 games, never left the hand in 10
 - Kytheon, Hero of Akros: held for three turns or more in 10 games, never left the hand in 7
-- needs an opponent to judge (removal, counterspells, hate): Adeline, Resplendent Cathar, Urdnan, Dromoka Warrior, Swords to Plowshares, Zack Fair
+- needs an opponent to judge (removal, counterspells, hate): Adeline, Resplendent Cathar, Swords to Plowshares, Urdnan, Dromoka Warrior, Zack Fair
+
+## esperblinkpostban  (decks/esper_blink_postban_modern.txt)
+wins 80 of 80, kill turn 7.8
+
+- Pest Control: held for three turns or more in 30 games, never left the hand in 30
+- Boggart Trawler: held for three turns or more in 20 games, never left the hand in 13
+- needs an opponent to judge (removal, counterspells, hate): Solitude, Fatal Push, Teferi, Time Raveler, Ephemerate, Thoughtseize
+
+## dimirmidrangepostban  (decks/dimir_midrange_postban_modern.txt)
+wins 80 of 80, kill turn 10.1
+
+- land in hand and none played on 15% of such turns (50 of 325)
+- Psychic Frog: castable and left in hand on 34% of its turns in hand (37 of 108)
+- Murktide Regent: held for three turns or more in 16 games, never left the hand in 9
+- Preordain: castable and left in hand on 38% of its turns in hand (7 of 18)
+- Tamiyo, Inquisitive Student: castable and left in hand on 40% of its turns in hand (6 of 15)
+- needs an opponent to judge (removal, counterspells, hate): Force of Negation, Counterspell, Sink into Stupor, Fatal Push, Sheoldred's Edict, Drown in the Loch, Spell Snare
+
+## izzetaffinitypostban  (decks/izzet_affinity_postban_modern.txt)
+wins 80 of 80, kill turn 6.5
+
+- Weapons Manufacturing: castable and left in hand on 29% of its turns in hand (35 of 119)
+- Salvage Titan: held for three turns or more in 11 games, never left the hand in 11
+- Preordain: held for three turns or more in 9 games, never left the hand in 7
+- Pinnacle Emissary: held for three turns or more in 12 games, never left the hand in 6
+- Preordain: castable and left in hand on 29% of its turns in hand (16 of 54)
+- needs an opponent to judge (removal, counterspells, hate): Metallic Rebuke
 
 ## monored  (decks/mono_red_aggro_modern.txt)
 wins 80 of 80, kill turn 5.0
@@ -262,6 +268,21 @@ wins 80 of 80, kill turn 5.0
 - Rift Bolt: held for three turns or more in 22 games, never left the hand in 11
 - Lightning Helix: held for three turns or more in 8 games, never left the hand in 4
 - needs an opponent to judge (removal, counterspells, hate): Searing Blaze, Boros Charm
+
+## grixismidrange  (decks/dimir_murktide_modern.txt)
+wins 80 of 80, kill turn 7.0
+
+- Ragavan, Nimble Pilferer: held for three turns or more in 19 games, never left the hand in 13
+- Dragon's Rage Channeler: castable and left in hand on 43% of its turns in hand (39 of 90)
+- Ragavan, Nimble Pilferer: castable and left in hand on 40% of its turns in hand (34 of 83)
+- needs an opponent to judge (removal, counterspells, hate): Counterspell, Spell Pierce, Stern Scolding, Spell Snare
+
+## monogreenaggro  (decks/mono_green_aggro_standard.txt)
+wins 80 of 80, kill turn 6.0
+
+- land in hand and none played on 19% of such turns (58 of 303)
+- Lumbering Worldwagon: held for three turns or more in 22 games, never left the hand in 18
+- needs an opponent to judge (removal, counterspells, hate): Earthbender Ascension, Archdruid's Charm
 
 ## azoriusblink  (decks/azorius_blink_standard.txt)
 wins 80 of 80, kill turn 8.2
@@ -276,20 +297,19 @@ wins 80 of 80, kill turn 6.9
 - Calamity, Galloping Inferno: held for three turns or more in 20 games, never left the hand in 15
 - needs an opponent to judge (removal, counterspells, hate): Summon
 
-## monogreenaggro  (decks/mono_green_aggro_standard.txt)
-wins 80 of 80, kill turn 6.0
-
-- land in hand and none played on 19% of such turns (58 of 303)
-- Lumbering Worldwagon: held for three turns or more in 22 games, never left the hand in 17
-- needs an opponent to judge (removal, counterspells, hate): Earthbender Ascension, Archdruid's Charm
-
 ## borosenergyvariantjermey  (decks/boros_energy_variant_jermey_2026-04-26.txt)
 wins 80 of 80, kill turn 5.2
 
-- Phlage, Titan of Fire's Fury: held for three turns or more in 37 games, never left the hand in 22
+- Phlage, Titan of Fire's Fury: held for three turns or more in 37 games, never left the hand in 23
 - Seasoned Pyromancer: held for three turns or more in 12 games, never left the hand in 8
 - Screaming Nemesis: held for three turns or more in 9 games, never left the hand in 5
 - needs an opponent to judge (removal, counterspells, hate): Blood Moon
+
+## sultaireanimator  (decks/sultai_reanimator_standard.txt)
+wins 80 of 80, kill turn 10.7
+
+- Bringer of the Last Gift: held for three turns or more in 54 games, never left the hand in 36
+- needs an opponent to judge (removal, counterspells, hate): Witherbloom, the Balancer
 
 ## fourcolorcontrol  (decks/four_color_control_standard.txt)
 wins 80 of 80, kill turn 14.7
@@ -297,14 +317,13 @@ wins 80 of 80, kill turn 14.7
 - Stock Up: castable and left in hand on 26% of its turns in hand (85 of 323)
 - Pest Control: castable and left in hand on 47% of its turns in hand (20 of 42)
 
-## izzetaffinitypostban  (decks/izzet_affinity_postban_modern.txt)
-wins 80 of 80, kill turn 6.5
+## borosaggro  (decks/boros_aggro_standard.txt)
+wins 80 of 80, kill turn 4.7
 
-- Weapons Manufacturing: castable and left in hand on 29% of its turns in hand (35 of 119)
-- Salvage Titan: held for three turns or more in 11 games, never left the hand in 11
-- Preordain: held for three turns or more in 9 games, never left the hand in 7
-- Preordain: castable and left in hand on 29% of its turns in hand (16 of 54)
-- needs an opponent to judge (removal, counterspells, hate): Metallic Rebuke
+- Burst Lightning: held for three turns or more in 19 games, never left the hand in 18
+- Cheeky House-Mouse: held for three turns or more in 8 games, never left the hand in 8
+- Leyline of Resonance: held for three turns or more in 8 games, never left the hand in 7
+- needs an opponent to judge (removal, counterspells, hate): Turn Inside Out, Honor, Might of the Meek
 
 ## izzetblink  (decks/izzet_spellementals_standard.txt)
 wins 80 of 80, kill turn 7.9
@@ -327,6 +346,14 @@ wins 80 of 80, kill turn 6.2
 - Quantum Riddler: held for three turns or more in 31 games, never left the hand in 17
 - Craterhoof Behemoth: held for three turns or more in 14 games, never left the hand in 14
 
+## borosenergylowcurve  (decks/boros_energy_lowcurve_modern.txt)
+wins 80 of 80, kill turn 5.3
+
+- Ranger-Captain of Eos: held for three turns or more in 21 games, never left the hand in 15
+- Reckless Pyrosurfer: held for three turns or more in 16 games, never left the hand in 8
+- Lightning Bolt: held for three turns or more in 13 games, never left the hand in 8
+- needs an opponent to judge (removal, counterspells, hate): Thraben Charm
+
 ## borosenergypostban  (decks/boros_energy_postban_modern.txt)
 wins 80 of 80, kill turn 5.1
 
@@ -334,34 +361,20 @@ wins 80 of 80, kill turn 5.1
 - Captain James T. Kirk: held for three turns or more in 21 games, never left the hand in 12
 - needs an opponent to judge (removal, counterspells, hate): Blood Moon, Thraben Charm
 
+## dimiroculus  (decks/dimir_oculus_modern.txt)
+wins 80 of 80, kill turn 7.5
+
+- Murktide Regent: held for three turns or more in 23 games, never left the hand in 21
+- Shoot the Sheriff: held for three turns or more in 9 games, never left the hand in 9
+- needs an opponent to judge (removal, counterspells, hate): Sink into Stupor, Force of Negation
+
 ## livingendpostban  (decks/living_end_postban_modern.txt)
 wins 80 of 80, kill turn 8.6
 
 - Disciple of Freyalise: held for three turns or more in 19 games, never left the hand in 11
 - Halo Forager: held for three turns or more in 14 games, never left the hand in 10
 - Superior Spider-Man: held for three turns or more in 16 games, never left the hand in 9
-- needs an opponent to judge (removal, counterspells, hate): Force of Negation, Sink into Stupor, Flare of Denial, Mirrorshell Crab
-
-## borosenergylowcurve  (decks/boros_energy_lowcurve_modern.txt)
-wins 80 of 80, kill turn 5.3
-
-- Ranger-Captain of Eos: held for three turns or more in 21 games, never left the hand in 13
-- Reckless Pyrosurfer: held for three turns or more in 16 games, never left the hand in 8
-- Lightning Bolt: held for three turns or more in 13 games, never left the hand in 8
-- needs an opponent to judge (removal, counterspells, hate): Thraben Charm
-
-## dimiroculus  (decks/dimir_oculus_modern.txt)
-wins 80 of 80, kill turn 7.5
-
-- Murktide Regent: held for three turns or more in 23 games, never left the hand in 20
-- Shoot the Sheriff: held for three turns or more in 9 games, never left the hand in 9
-- needs an opponent to judge (removal, counterspells, hate): Sink into Stupor, Force of Negation
-
-## sultaireanimator  (decks/sultai_reanimator_standard.txt)
-wins 80 of 80, kill turn 10.7
-
-- Bringer of the Last Gift: held for three turns or more in 54 games, never left the hand in 29
-- needs an opponent to judge (removal, counterspells, hate): Witherbloom, the Balancer
+- needs an opponent to judge (removal, counterspells, hate): Force of Negation, Living End, Sink into Stupor, Flare of Denial, Mirrorshell Crab
 
 ## affinity  (decks/izzet_affinity_modern.txt)
 wins 80 of 80, kill turn 6.9
@@ -369,6 +382,19 @@ wins 80 of 80, kill turn 6.9
 - Weapons Manufacturing: castable and left in hand on 26% of its turns in hand (56 of 212)
 - Thoughtcast: held for three turns or more in 12 games, never left the hand in 10
 - needs an opponent to judge (removal, counterspells, hate): Metallic Rebuke, Sink into Stupor, Arcbound Ravager
+
+## fourcolorelemental  (decks/four_color_elemental_standard.txt)
+wins 80 of 80, kill turn 8.8
+
+- Vibrance: held for three turns or more in 49 games, never left the hand in 27
+- needs an opponent to judge (removal, counterspells, hate): Deceit
+
+## jeskaiblink  (decks/jeskai_blink_modern.txt)
+wins 80 of 80, kill turn 6.8
+
+- Fable of the Mirror-Breaker: held for three turns or more in 29 games, never left the hand in 16
+- Wrath of the Skies: held for three turns or more in 12 games, never left the hand in 11
+- needs an opponent to judge (removal, counterspells, hate): Solitude, Consign to Memory, Strix Serenade, Prismatic Ending, March of Otherworldly Light
 
 ## rakdosdelirium  (decks/rakdos_delirium_postban_modern.txt)
 wins 80 of 80, kill turn 5.5
@@ -378,31 +404,11 @@ wins 80 of 80, kill turn 5.5
 - Mishra's Bauble: castable and left in hand on 100% of its turns in hand (13 of 13)
 - needs an opponent to judge (removal, counterspells, hate): Unholy Heat, Fatal Push, Blood Moon
 
-## goryospostban  (decks/goryos_vengeance_postban_modern.txt)
-wins 80 of 80, kill turn 7.7
-
-- Otherworldly Gaze: held for three turns or more in 23 games, never left the hand in 20
-- Thoughtseize: castable and left in hand on 39% of its turns in hand (20 of 51)
-- needs an opponent to judge (removal, counterspells, hate): Prismatic Ending, March of Otherworldly Light, Force of Negation, Teferi, Time Raveler
-
 ## azoriuscontrol  (decks/azorius_control_standard.txt)
 wins 80 of 80, kill turn 7.0
 
 - Starfield Shepherd: held for three turns or more in 36 games, never left the hand in 26
 - needs an opponent to judge (removal, counterspells, hate): Elspeth, Storm Slayer
-
-## borosaggro  (decks/boros_aggro_standard.txt)
-wins 80 of 80, kill turn 4.7
-
-- Burst Lightning: held for three turns or more in 19 games, never left the hand in 18
-- Cheeky House-Mouse: held for three turns or more in 8 games, never left the hand in 8
-- needs an opponent to judge (removal, counterspells, hate): Turn Inside Out, Honor, Might of the Meek
-
-## fourcolorelemental  (decks/four_color_elemental_standard.txt)
-wins 80 of 80, kill turn 8.8
-
-- Vibrance: held for three turns or more in 49 games, never left the hand in 26
-- needs an opponent to judge (removal, counterspells, hate): Deceit
 
 ## izzetmaestro  (decks/izzet_maestro_standard.txt)
 wins 80 of 80, kill turn 5.8
@@ -410,31 +416,29 @@ wins 80 of 80, kill turn 5.8
 - Flashback: held for three turns or more in 31 games, never left the hand in 26
 - needs an opponent to judge (removal, counterspells, hate): Vibrant Outburst, Choreographed Sparks, Combustion Technique
 
+## temurlute  (decks/temur_lute_standard.txt)
+wins 80 of 80, kill turn 10.6
+
+- Emeritus of Ideation: held for three turns or more in 36 games, never left the hand in 26
+
 ## fivecolorrhythm  (decks/simic_rhythm_standard.txt)
 wins 80 of 80, kill turn 5.6
 
 - Frostcliff Siege: held for three turns or more in 27 games, never left the hand in 15
 - Craterhoof Behemoth: held for three turns or more in 10 games, never left the hand in 10
-- needs an opponent to judge (removal, counterspells, hate): Spider-Sense
+- needs an opponent to judge (removal, counterspells, hate): Ouroboroid, Spider-Sense
 
-## jeskaiblink  (decks/jeskai_blink_modern.txt)
-wins 80 of 80, kill turn 6.8
+## doomsday  (decks/superior_doomsday_standard.txt)
+wins 77 of 80, kill turn 9.8
 
-- Fable of the Mirror-Breaker: held for three turns or more in 29 games, never left the hand in 16
-- Wrath of the Skies: held for three turns or more in 12 games, never left the hand in 9
-- needs an opponent to judge (removal, counterspells, hate): Solitude, Consign to Memory, Strix Serenade, Prismatic Ending, March of Otherworldly Light
+- Deadly Cover-Up: held for three turns or more in 40 games, never left the hand in 24
 
-## temurlute  (decks/temur_lute_standard.txt)
-wins 80 of 80, kill turn 10.6
+## yawgmoth  (decks/yawgmoth_modern.txt)
+wins 80 of 80, kill turn 7.2
 
-- Emeritus of Ideation: held for three turns or more in 36 games, never left the hand in 25
-
-## grixismidrange  (decks/dimir_murktide_modern.txt)
-wins 80 of 80, kill turn 7.0
-
-- Dragon's Rage Channeler: castable and left in hand on 43% of its turns in hand (39 of 90)
-- Ragavan, Nimble Pilferer: castable and left in hand on 40% of its turns in hand (34 of 83)
-- needs an opponent to judge (removal, counterspells, hate): Counterspell, Spell Pierce, Spell Snare, Stern Scolding
+- Green Sun's Zenith: held for three turns or more in 21 games, never left the hand in 19
+- Endurance: held for three turns or more in 8 games, never left the hand in 5
+- needs an opponent to judge (removal, counterspells, hate): Chord of Calling
 
 ## azoriusmomo  (decks/azorius_momo_standard.txt)
 wins 80 of 80, kill turn 6.5
@@ -448,13 +452,6 @@ wins 80 of 80, kill turn 4.8
 - Lava Dart: held for three turns or more in 25 games, never left the hand in 15
 - Lightning Bolt: held for three turns or more in 13 games, never left the hand in 8
 
-## yawgmoth  (decks/yawgmoth_modern.txt)
-wins 80 of 80, kill turn 7.2
-
-- Green Sun's Zenith: held for three turns or more in 21 games, never left the hand in 18
-- Endurance: held for three turns or more in 8 games, never left the hand in 5
-- needs an opponent to judge (removal, counterspells, hate): Chord of Calling
-
 ## temurprowess  (decks/temur_prowess_standard.txt)
 wins 80 of 80, kill turn 4.7
 
@@ -462,11 +459,10 @@ wins 80 of 80, kill turn 4.7
 - Balustrade Wurm: held for three turns or more in 14 games, never left the hand in 10
 - needs an opponent to judge (removal, counterspells, hate): Overprotect
 
-## domainzoopostban  (decks/domain_zoo_postban_modern.txt)
-wins 80 of 80, kill turn 6.5
+## monogreenlandfall  (decks/mono_green_landfall_standard.txt)
+wins 80 of 80, kill turn 5.7
 
-- Quantum Riddler: held for three turns or more in 32 games, never left the hand in 20
-- needs an opponent to judge (removal, counterspells, hate): Leyline Binding, Stubborn Denial, Teferi, Time Raveler
+- Sapling Nursery: held for three turns or more in 34 games, never left the hand in 20
 
 ## roamingelementals  (decks/roaming_elementals_standard.txt)
 wins 80 of 80, kill turn 8.1
@@ -498,11 +494,6 @@ wins 80 of 80, kill turn 5.4
 - Fable of the Mirror-Breaker: held for three turns or more in 10 games, never left the hand in 8
 - needs an opponent to judge (removal, counterspells, hate): Blood Moon
 
-## monogreenlandfall  (decks/mono_green_landfall_standard.txt)
-wins 80 of 80, kill turn 5.7
-
-- Sapling Nursery: held for three turns or more in 34 games, never left the hand in 19
-
 ## mardudiscard  (decks/mardu_discard_standard.txt)
 wins 80 of 80, kill turn 6.2
 
@@ -531,23 +522,29 @@ wins 80 of 80, kill turn 6.0
 
 - Brightglass Gearhulk: held for three turns or more in 20 games, never left the hand in 16
 
+## goryospostban  (decks/goryos_vengeance_postban_modern.txt)
+wins 80 of 80, kill turn 7.8
+
+- land in hand and none played on 15% of such turns (47 of 309)
+- needs an opponent to judge (removal, counterspells, hate): Prismatic Ending, March of Otherworldly Light, Force of Negation, Teferi, Time Raveler
+
+## esperraffine  (decks/esper_raffine_standard.txt)
+wins 80 of 80, kill turn 7.1
+
+- Go for the Throat: held for three turns or more in 27 games, never left the hand in 15
+- needs an opponent to judge (removal, counterspells, hate): Kaito, Bane of Nightmares
+
 ## glockulous  (decks/glockulous_modern.txt)
 wins 80 of 80, kill turn 7.4
 
 - Troll of Khazad-dûm: held for three turns or more in 26 games, never left the hand in 15
 - needs an opponent to judge (removal, counterspells, hate): Archon of Cruelty
 
-## esperraffine  (decks/esper_raffine_standard.txt)
-wins 80 of 80, kill turn 7.1
-
-- Go for the Throat: held for three turns or more in 27 games, never left the hand in 14
-- needs an opponent to judge (removal, counterspells, hate): Kaito, Bane of Nightmares
-
 ## broodscale  (decks/broodscale_combo_modern.txt)
 wins 80 of 80, kill turn 6.6
 
 - Sire of Seven Deaths: held for three turns or more in 23 games, never left the hand in 13
-- needs an opponent to judge (removal, counterspells, hate): Emrakul, the Promised End, Devourer of Destiny, Kozilek's Command
+- needs an opponent to judge (removal, counterspells, hate): Emrakul, the Promised End, Kozilek's Command, Devourer of Destiny
 
 ## dimirmidrangestd  (decks/dimir_midrange_std_standard.txt)
 wins 80 of 80, kill turn 7.1
@@ -555,17 +552,23 @@ wins 80 of 80, kill turn 7.1
 - Shoot the Sheriff: held for three turns or more in 24 games, never left the hand in 13
 - needs an opponent to judge (removal, counterspells, hate): Kaito, Bane of Nightmares
 
+## dimiragggrostandard  (decks/dimir_aggro_standard.txt)
+wins 80 of 80, kill turn 6.8
+
+- Tishana's Tidebinder: held for three turns or more in 19 games, never left the hand in 12
+- needs an opponent to judge (removal, counterspells, hate): Elspeth, Storm Slayer
+
 ## izzetcontrol  (decks/izzet_control_standard.txt)
 wins 80 of 80, kill turn 6.5
 
 - Roaring Furnace / Steaming Sauna: held for three turns or more in 14 games, never left the hand in 12
 - needs an opponent to judge (removal, counterspells, hate): Eddymurk Crab
 
-## dimiragggrostandard  (decks/dimir_aggro_standard.txt)
-wins 80 of 80, kill turn 6.8
+## domainzoopostban  (decks/domain_zoo_postban_modern.txt)
+wins 80 of 80, kill turn 6.5
 
-- Tishana's Tidebinder: held for three turns or more in 19 games, never left the hand in 11
-- needs an opponent to judge (removal, counterspells, hate): Elspeth, Storm Slayer
+- Leyline of the Guildpact: held for three turns or more in 19 games, never left the hand in 11
+- needs an opponent to judge (removal, counterspells, hate): Leyline Binding, Stubborn Denial, Teferi, Time Raveler
 
 ## livingend  (decks/living_end_modern.txt)
 wins 80 of 80, kill turn 6.2
@@ -611,6 +614,6 @@ wins 80 of 80, kill turn 7.0
 
 - Tiger-Seal: castable and left in hand on 36% of its turns in hand (8 of 22)
 
-## No faults found (18 decks)
+## No faults found (17 decks)
 
-azoriustempo, bantairbending, bantomniscience, borosdiscard, dimirexcruciator, dimirmurktide, domainramp, doomsday, eldrazitron, eldrazitronpostban, grixisdiscard, grixisreanimator, gruulbroodscale, rakdosdiscard, simicjackal, simicomniscience, sultaicontrol, temuomniscience
+azoriustempo, bantairbending, bantomniscience, borosdiscard, dimirexcruciator, dimirmurktide, domainramp, eldrazitron, eldrazitronpostban, grixisdiscard, grixisreanimator, gruulbroodscale, rakdosdiscard, simicjackal, simicomniscience, sultaicontrol, temuomniscience

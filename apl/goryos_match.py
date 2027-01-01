@@ -27,6 +27,8 @@ THOUGHTSEIZE = "Thoughtseize"
 PRISMATIC = "Prismatic Ending"
 FATAL     = "Fatal Push"
 FAITHFUL  = "Faithful Mending"
+GAZE      = "Otherworldly Gaze"
+SPELLBOMB = "Nihil Spellbomb"
 PEST      = "Pest Control"
 MARCH     = "March of Otherworldly Light"
 
@@ -151,6 +153,8 @@ class GoryosMatchAPL(MatchAPL):
         # 2b. Faithful Mending / Psychic Frog: put a reanimation target in the graveyard
         self._faithful_mending(gs)
         self._frog_discard(gs)
+        self._otherworldly_gaze(gs)
+        self._nihil_spellbomb(gs)
 
         # 3. THE COMBO: Goryo's Vengeance ({1}{B}) — reanimate from GY
         gy_targets = [c for c in gs.zones.graveyard if c.name in REANIMATE_TARGETS]
@@ -321,6 +325,61 @@ class GoryosMatchAPL(MatchAPL):
                 gs.noncreature_spells_this_turn += 1
                 self._resolve_mending(gs)
                 return
+
+    def _otherworldly_gaze(self, gs):
+        """Otherworldly Gaze ({U}, flashback {1}{U}): surveil 3. Reanimation targets go to
+        the graveyard, so do lands once four are in play; the rest stay on top."""
+        def surveil():
+            top = gs.zones.library[:3]
+            lands = sum(1 for c in gs.zones.battlefield if c.is_land())
+            for c in top:
+                if c.name in REANIMATE_TARGETS or (c.is_land() and lands >= 4):
+                    gs.zones.library.remove(c)
+                    gs.zones.graveyard.append(c)
+                    gs._log(f"  Otherworldly Gaze: {c.name} to the graveyard")
+
+        if any(c.name in REANIMATE_TARGETS for c in gs.zones.graveyard):
+            return                                    # the graveyard is stocked
+        for c in list(gs.zones.hand):
+            if c.name == GAZE and gs.mana_pool.can_cast(c.mana_cost, c.cmc):
+                keep = gs.resolved_by_pilot
+                gs.resolved_by_pilot = frozenset(keep) | {GAZE}
+                try:
+                    cast = gs.cast_spell(c)
+                finally:
+                    gs.resolved_by_pilot = keep
+                if cast and not getattr(gs, "last_cast_countered", False):
+                    surveil()
+                return
+        for c in list(gs.zones.graveyard):            # ponytail: flashback paid by hand, as Mending's
+            if c.name == GAZE and gs.mana_pool.can_pay("{1}{U}", 2):
+                gs.mana_pool.pay("{1}{U}", 2)
+                gs.zones.graveyard.remove(c)
+                gs.zones.exile.append(c)
+                gs.noncreature_spells_this_turn += 1
+                surveil()
+                return
+
+    def _nihil_spellbomb(self, gs):
+        """Nihil Spellbomb ({1}): cast it, and once there is {B} to spare, sacrifice it for
+        a card. ponytail: the opponent's graveyard is exiled only when it holds a creature."""
+        for c in list(gs.zones.hand):
+            if c.name == SPELLBOMB and gs.mana_pool.can_cast(c.mana_cost, c.cmc) and gs.mana_pool.total() >= 3:
+                gs.cast_spell(c)
+                break
+        for c in list(gs.zones.battlefield):
+            if c.name == SPELLBOMB and c.turn_entered != gs.turn and gs.mana_pool.can_pay("{B}", 1) \
+                    and gs.mana_pool.total() >= 3:
+                gs.mana_pool.pay("{B}", 1)
+                gs.zones.battlefield.remove(c)
+                gs.zones.graveyard.append(c)
+                opp = getattr(gs, "_match_opp", None)
+                if opp is not None and any(x.has(Tag.CREATURE) for x in opp.zones.graveyard):
+                    opp.zones.exile.extend(opp.zones.graveyard)
+                    del opp.zones.graveyard[:]
+                self._draw(gs, 1)
+                gs._log("  Nihil Spellbomb: sacrificed, draw a card")
+                break
 
     def _resolve_mending(self, gs):
         gs.life += 2

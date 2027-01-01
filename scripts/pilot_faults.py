@@ -57,7 +57,8 @@ def _sorcery_speed(card):
 
 _TARGETS = ("target creature", "target permanent", "target nonland", "target artifact",
             "target enchantment", "target planeswalker", "counter target", "target spell",
-            "target player discards", "target opponent", "each opponent", "each creature",
+            "target player discards", "target player reveals", "target opponent", "each opponent",
+            "each creature",
             "nonbasic lands are")
 
 
@@ -65,6 +66,8 @@ def needs_opponent(card):
     """Removal, counterspells, discard, hate: nothing to do against an empty board. Their
     lines are listed apart; they need the audit against a real opponent (not built yet)."""
     text = (card.oracle_text or "").lower()
+    if not (card.mana_cost or ""):
+        return True               # no mana cost (Living End): cannot be cast from hand at all
     return any(t in text for t in _TARGETS)
 
 
@@ -105,9 +108,12 @@ def audit(job):
             untapped = sum(1 for c in them.zones.battlefield
                            if c.is_land() and not getattr(c, "tapped", False))
             have = them.mana_pool.total() + untapped
-            elsewhere = {c.name for z in (them.zones.battlefield, them.zones.graveyard, them.zones.exile)
-                         for c in z}
-            game["left"] |= elsewhere
+            # A card has left the hand when the copy seen at an earlier end step is gone.
+            # (Looking for its name in play or in the graveyard missed cards that go back to
+            # the library, like Green Sun's Zenith, and plotted or suspended cards.)
+            now = {id(c): c.name for c in them.zones.hand}
+            game["left"] |= {name for cid, name in game["held"].items() if cid not in now}
+            game["held"].update(now)
             legends_out = {c.name for c in them.zones.battlefield
                            if "legendary" in (c.type_line or "").lower()}
             for c in them.zones.hand:
@@ -145,7 +151,7 @@ def audit(job):
 
             type(pilot).declare_attackers = watched
             for i in range(n):
-                game["seen"], game["left"] = collections.Counter(), set()
+                game["seen"], game["left"], game["held"] = collections.Counter(), set(), {}
                 r = run_match(pilot, main, Passive(), main, seed=SEED + i, on_play=(i % 2 == 0))
                 if r.winner == "a":
                     res["wins"] += 1

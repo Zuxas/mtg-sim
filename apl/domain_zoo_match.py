@@ -272,6 +272,10 @@ class DomainZooMatchAPL(MatchAPL):
             if c.has(Tag.CREATURE) and c.name not in (PHLAGE, SCION):
                 if gs.mana_pool.can_cast(c.mana_cost, c.cmc):
                     gs.cast_spell(c)
+                elif c.name == "Quantum Riddler":
+                    # Warp {1}{U}: a card now, a 4/6 flier for the turn, cast again later.
+                    # The pilot only hard cast it (five mana) and held it most games.
+                    gs.cast_spell_warp(c)
 
     def _use_removal(self, gs, opponent):
         """Remove opponent's best creature. Priority: Binding (exile any) > Bolt (3 dmg)."""

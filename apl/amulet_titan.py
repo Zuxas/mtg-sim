@@ -264,8 +264,11 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
 
         if land_name == VESTIGE:
             # Vestige ETB: add 1 mana of any color (ALWAYS triggers, independent of Amulet)
-            # Choose R if Hanweir is on BF and needs haste activation
-            if self._hanweir_on_bf and not self._titan_has_haste and not self._hanweir_tapped:
+            # Red only when a Titan is in play and Hanweir can still give it haste. Chosen
+            # whenever Hanweir was in play, it left Arboreal Grazer uncastable for three
+            # turns with Vestige and Hanweir as the only lands.
+            if (self._titan_on_bf and self._hanweir_on_bf and not self._titan_has_haste
+                    and not self._hanweir_tapped):
                 gs.mana_pool.R += 1
             else:
                 gs.mana_pool.G += 1
@@ -664,6 +667,10 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
             if n in ALWAYS_UNTAPPED or n == "Snow-Covered Forest": return 80
             if n == SAGA:                return 60
             if n in BOUNCE_LANDS:        return 20
+            # Lotus Field with no Amulet enters tapped and eats two lands: on turn three
+            # it turned Hanweir + Otawara into one tapped land, and the pilot then sat on
+            # one land for five turns. Any other land first.
+            if n == LOTUS:               return 10
 
         return 40
 

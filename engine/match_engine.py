@@ -765,10 +765,16 @@ def _run_match(apl_a, deck_a, apl_b, deck_b, on_play, max_turns, seed) -> MatchR
 
             # Discard to 7
             if len(gs.zones.hand) > 7:
-                # Discard worst cards
                 excess = len(gs.zones.hand) - 7
-                discards = sorted(gs.zones.hand,
-                                  key=lambda c: getattr(c, 'cmc', 0))[:excess]
+                # The player chooses (MatchAPL.choose_discards). A graveyard deck wants
+                # its reanimation target there; the default below threw away the
+                # cheapest cards, lands first.
+                chooser = getattr(apl, 'choose_discards', None)
+                discards = list(chooser(gs, excess) or []) if chooser else []
+                discards = [d for d in discards if d in gs.zones.hand][:excess]
+                if len(discards) < excess:
+                    rest = [c for c in gs.zones.hand if c not in discards]
+                    discards += sorted(rest, key=lambda c: getattr(c, 'cmc', 0))[:excess - len(discards)]
                 for d in discards:
                     gs.zones.hand.remove(d)
                     gs.zones.graveyard.append(d)

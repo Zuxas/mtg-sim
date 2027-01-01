@@ -400,7 +400,30 @@ class GoryosMatchAPL(MatchAPL):
                  and not getattr(c, 'tapped', False)]
         # A creature Goryo's Vengeance brought back is exiled at end of turn: it attacks.
         hasty = self._goryo_exile.name if self._goryo_exile is not None else None
-        return self.safe_attackers(gs, opponent, ready, always=(hasty,) if hasty else ())
+        attackers = self.safe_attackers(gs, opponent, ready, always=(hasty,) if hasty else ())
+        self._frog_feeds_on_spares(gs, attackers)
+        return attackers
+
+    def _frog_feeds_on_spares(self, gs, attackers):
+        """An attacking Psychic Frog eats the cards the hand cannot use: second and later
+        copies of Ephemerate and Goryo's Vengeance, and lands past the sixth. It attacked
+        for two a turn with four Ephemerates in hand."""
+        frog = next((a for a in attackers if a.name == PSYCHIC), None)
+        if frog is None:
+            return
+        spare, seen = [], set()
+        for c in gs.zones.hand:
+            if c.name in (EPHEMERATE, GORYOS):
+                if c.name in seen:
+                    spare.append(c)
+                seen.add(c.name)
+        in_play = sum(1 for c in gs.zones.battlefield if c.is_land())
+        spare += [c for c in gs.zones.hand if c.is_land()][max(0, 6 - in_play):]
+        for c in spare:
+            gs.zones.hand.remove(c)
+            gs.zones.graveyard.append(c)
+            frog.counters += 1
+            gs._log(f"  Psychic Frog: discard {c.name} (+1/+1 counter)")
 
     def declare_blockers(self, gs, opp, attackers):
         """The default blocks, after Psychic Frog has grown: 'Discard a card: put a +1/+1
@@ -444,9 +467,42 @@ class GoryosMatchAPL(MatchAPL):
             gs.zones.exile.append(target)
             gs._log(f"  Goryo's Vengeance: exile {target.name} at end step")
 
+    def choose_discards(self, gs, n):
+        """Cleanup discard: a reanimation target first (see _discard_choice)."""
+        out, hand = [], list(gs.zones.hand)
+        for _ in range(n):
+            gs.zones.hand[:] = [c for c in hand if c not in out]
+            pick = self._discard_choice(gs)
+            if pick is None:
+                break
+            out.append(pick)
+        gs.zones.hand[:] = hand
+        return out
+
+    def _hold_land_to_discard(self, gs):
+        """Eight cards, Goryo's Vengeance and a target in hand, nothing in the graveyard
+        to bring back and no Frog or Mending to put one there: keep the land, discard the
+        target at cleanup, reanimate next turn. The pilot played every land and sat on
+        two Atraxas, a Griselbrand and a Vengeance for thirteen turns."""
+        hand = gs.zones.hand
+        if len(hand) != 8 or not any(c.name == GORYOS for c in hand):
+            return False
+        if not any(c.name in REANIMATE_TARGETS for c in hand):
+            return False
+        if any(c.name in REANIMATE_TARGETS for c in gs.zones.graveyard):
+            return False
+        if any(c.name == PSYCHIC for c in gs.zones.battlefield):
+            return False
+        if any(c.name in (FAITHFUL, PSYCHIC) for c in hand):
+            return False
+        return sum(1 for c in gs.zones.battlefield if c.is_land()) >= 2
+
     def _play_land_if_able(self, gs):
         lands = [c for c in gs.zones.hand if c.is_land()]
         if not lands or gs.land_played: return
+        if self._hold_land_to_discard(gs):
+            gs._log("  Holding the land: eight cards, a target goes to the graveyard at cleanup")
+            return
         def score(c):
             n = (c.name or '').lower()
             if 'delta' in n or 'strand' in n or 'flats' in n: return 0

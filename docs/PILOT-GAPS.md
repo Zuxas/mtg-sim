@@ -24,6 +24,13 @@ group; tick an item with the commit that closed it. Add gaps as they are found.
 - [ ] A12. The engine draws on the global random generator; safe in processes, not threads.
 - [ ] A13. Ensnaring Bridge, Blood Moon and other lock pieces are partly log-only.
 - [ ] A14. Draw from an empty library only loses at the draw step.
+- [ ] A15. A fetch land picks its land without looking at the hand: the any-deck pilot fetched a
+      tapped three-colour land with no red on turn 1 holding Ragavan, and tapped lands on turn 4
+      with spells to cast.
+- [ ] A16. Alternative costs (warp, evoke, impending, kicker, plot) are known only to the pilots
+      that use them. The any-deck pilot holds two Quantum Riddlers it could warp.
+- [ ] A17. Nothing tells a pilot that a card is reactive: the any-deck pilot casts a counterspell
+      in its own main phase with nothing to counter.
 
 ## B. The pilot cannot choose (search)
 
@@ -34,7 +41,13 @@ group; tick an item with the commit that closed it. Add gaps as they are found.
       73.3 vs 69.7 (with blocks); Blink vs Energy 41.7 vs 39.3 (with blocks). 12 playouts a candidate.
 - [x] B4. Search the block (8ab735d).
 - [ ] B5. Search the mulligan (keep or ship, by playing the hand out).
-- [ ] B6. A list of legal main-phase plays, and search over it.
+- [~] B6. A list of legal main-phase plays, and search over it. First version (8af1801): the
+      any-deck pilot (`engine.search.any_deck_pilot`) searches which land, then cast this card /
+      plain policy / stop, from inside the main phase. 120 games, 6 playouts, own script |
+      generic | any-deck: Rakdos vs Energy 59.2 | 51.7 | 57.5; Prowess vs Energy 74.2 | 45.8 |
+      52.5; Energy vs Prowess 32.5 | 35.8 | 39.2; Blink vs Prowess 57.5 | 32.5 | 37.5; Dimir vs
+      Energy 29.2 | 21.7 | 26.7. Search wins back 3 to 7 points every time; the rest of the gap
+      is A9, A15, A16, A17. Targets and modes are still the handlers' own choice.
 - [ ] B7. Search removal targets and what to counter.
 - [x] B8. Continue from inside a turn, at the attack and at the block (8ab735d). The main
       phase is still one block of pilot code: see B6.
@@ -53,9 +66,14 @@ group; tick an item with the commit that closed it. Add gaps as they are found.
 - [ ] C5. Affinity never casts Salvage Titan by sacrificing three artifacts.
 - [ ] C6. Living End holds Disciple of Freyalise, Halo Forager, Superior Spider-Man.
 - [ ] C7. Eldrazi Ramp misses lethal.
-- [ ] C8. Blocking: every pilot uses one shared rule; chump blocks and double blocks are crude.
+- [ ] C8. Blocking: the shared rule is crude on chump blocks and double blocks, but it beat the
+      two hand-written blocking rules it was tested against: Boros Energy (f6d16a8: 34.7 -> 41.0
+      vs Prowess) and Domain Zoo (cf66880: 30.0 -> 55.3 vs Energy).
 - [ ] C9. Mulligans: each pilot has a hand-written keep rule; none is measured against outcomes.
-- [ ] C10. 103 decks have pilots; decks outside that list cannot be played at all ("any deck").
+- [~] C10. Any deck can now be played by `any_deck_pilot()`, badly where the deck lives on
+      synergies: generic pilot vs own script against Energy, 200 games: Rakdos 52.0 vs 55.5,
+      Prowess 52.5 vs 62.0, Dimir 26.0 vs 40.0, Blink 18.5 vs 35.5, Affinity 7.5 vs 46.5, Tron
+      8.0 vs 45.0, Zoo 4.5 vs 35.5.
 
 ## D. We cannot tell how good it is (measurement)
 
@@ -67,6 +85,11 @@ group; tick an item with the commit that closed it. Add gaps as they are found.
 - [ ] D5. The fault finder judges removal against one opponent (Boros Energy) only.
 - [ ] D6. No check of a pilot's play against a human's play of the same position (replays).
 - [ ] D7. The card-text gate on pull requests has not been read for why it fails.
+- [x] D8. Tell which of a pilot's own rules help: `scripts/pilot_ablate.py` swaps one override
+      at a time for the base rule over the same games (8697bc9). Run on 10 Modern field decks;
+      not yet on the Standard, Pioneer and Legacy pilots.
+- [ ] D9. Search as a measuring stick: where a searching pilot gains most over its script, the
+      script's attacks or blocks are weakest (Zoo +8, Energy +6).
 
 ## E. The three uses
 

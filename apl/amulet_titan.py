@@ -2223,7 +2223,14 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
             # Reserve Hanweir for haste
             if c.name == HANWEIR and not self._hanweir_tapped:
                 has_threat = any(h.name in {TITAN, ZENITH, PACT} for h in gs.zones.hand)
-                if self._titan_on_bf or has_threat:
+                # Only when a Titan can arrive this turn. Held back whenever a Titan, a
+                # Pact or a Zenith was in hand, Hanweir made no mana from turn one: with
+                # three lands the pilot had two mana and sat on Spelunking until turn five.
+                other = gs.mana_pool.total() + sum(
+                    sum(LAND_MANA.get(x.name, {'C': 1}).values())
+                    for x in gs.zones.battlefield
+                    if x.is_land() and x is not c and not getattr(x, 'tapped', False))
+                if self._titan_on_bf or (has_threat and other >= 4):
                     continue
             c.tapped = True
             self._add_land_mana(c.name, gs)

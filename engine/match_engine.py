@@ -387,11 +387,18 @@ class MatchRun:
         return twin
 
     def finish_turn(self, stage: str):
-        """Play the rest of the current turn from a combat decision: 'attack' (attackers
-        are about to be declared) or 'block' (blockers are). For a COPY taken while a pilot
-        was being asked that question. Returns the MatchResult if the game ended; otherwise
-        None, and continue_match() plays on from the next turn."""
+        """Play the rest of the current turn from a decision: 'main' (the pilot is inside
+        its first main phase; its main_phase_match is called again and must cope with a
+        phase already under way), 'attack' (attackers are about to be declared) or 'block'
+        (blockers are). For a COPY taken while a pilot was being asked that question.
+        Returns the MatchResult if the game ended; otherwise None, and continue_match()
+        plays on from the next turn."""
         active = self.pending[0]
+        if stage == 'main':
+            result = _turn_main_to_attack(self, active)
+            if result is not None:
+                return result
+            stage = 'attack'
         if stage == 'attack':
             attackers, boosted = _turn_attack(self, active)
         else:
@@ -466,6 +473,14 @@ def _play_turn(run: MatchRun, active: str):
 
 def _turn_to_attack(run: MatchRun, active: str):
     """Untap to the moment before attackers are declared. MatchResult if the game ended."""
+    result = _turn_to_main(run, active)
+    if result is not None:
+        return result
+    return _turn_main_to_attack(run, active)
+
+
+def _turn_to_main(run: MatchRun, active: str):
+    """Untap, upkeep, draw, tap lands: up to the first main phase."""
     mgs, apl_a, apl_b, on_play = run.mgs, run.apl_a, run.apl_b, run.on_play
     turn_num = run.turn
     mull_a, mull_b = run.mull_a, run.mull_b
@@ -569,6 +584,21 @@ def _turn_to_attack(run: MatchRun, active: str):
     if mgs.check_life('monument_drain'):
         return _finish()
 
+    return None
+
+
+def _turn_main_to_attack(run: MatchRun, active: str):
+    """The first main phase (the pilot's main_phase_match) up to the attack."""
+    mgs, apl_a, apl_b, on_play = run.mgs, run.apl_a, run.apl_b, run.on_play
+    turn_num = run.turn
+    mull_a, mull_b = run.mull_a, run.mull_b
+    hand_a_names, hand_b_names = run.hand_a, run.hand_b
+    _finish = run.finish
+    mgs.active_player = active
+    gs = mgs.active_gs()
+    opp_gs = mgs.reactive_gs()
+    apl = apl_a if active == 'a' else apl_b
+    opp_apl = apl_b if active == 'a' else apl_a
     # --- MAIN PHASE 1 ---
     apl.main_phase_match(gs, opp_gs)
     # SBA (#22): burn/drain/life payment in main phase ends the game now,

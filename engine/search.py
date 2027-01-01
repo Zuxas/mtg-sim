@@ -181,6 +181,70 @@ class _CombatSearch:
         return self._best('block', candidates, arm)
 
 
+class _MainSearch(_CombatSearch):
+    """Main-phase search for a pilot whose main_phase_match can be entered again with the
+    phase under way (the generic pilot: play a land if none was played, cast what it can).
+    One choice at a time: which land, then, again and again, cast one particular card /
+    hand over to the plain policy / stop. Each choice is tried on copies."""
+    __slots__ = ()
+    search_main = True
+    _forced_main = None          # ("land", name) | ("cast", name) | ("plain",) | ("stop",)
+
+    def _do(self, gs, what):
+        """Carry out one forced choice. True if the plain policy should then finish."""
+        if what[0] == "land":
+            card = next((c for c in gs.playable_lands() if c.name == what[1]), None)
+            if card is not None:
+                gs.play_land(card)
+            gs.tap_lands()
+            return True
+        if what[0] == "cast":
+            card = next((c for c in gs.zones.hand if c.name == what[1]
+                         and gs.mana_pool.can_cast(c.mana_cost, c.cmc)), None)
+            if card is not None:
+                gs.cast_spell(card)
+            return True
+        return what[0] == "plain"
+
+    def main_phase_match(self, gs, opponent):
+        plain = super().main_phase_match
+        forced, self._forced_main = self._forced_main, None
+        if forced is not None:
+            if self._do(gs, forced):
+                plain(gs, opponent)
+            return
+        if not self.search_playouts or not self.search_main or self._run is None:
+            return plain(gs, opponent)
+
+        def arm(pilot, key):
+            pilot._forced_main = key
+
+        # Which land: only a question when there are different ones to play.
+        lands = sorted({c.name for c in gs.playable_lands()}) if gs.can_play_land() else []
+        if len(lands) > 1:
+            pick = self._best('main', [(("land", n), ("land", n)) for n in lands[:4]], arm)
+            self._do(gs, pick)
+        elif lands:
+            self._do(gs, ("land", lands[0]))
+        else:
+            gs.tap_lands()
+        for _ in range(8):
+            names = []
+            for c in sorted(gs.zones.hand, key=lambda c: -(getattr(c, 'cmc', 0) or 0)):
+                if (not c.is_land() and c.name not in names and (getattr(c, 'cmc', 0) or 0) > 0
+                        and gs.mana_pool.can_cast(c.mana_cost, c.cmc)):
+                    names.append(c.name)
+            if not names:
+                return
+            options = [("plain",), ("stop",)] + [("cast", n) for n in names[:self.search_candidates - 2]]
+            pick = self._best('main', [(o, o) for o in options], arm)
+            if pick[0] == "plain":
+                return plain(gs, opponent)
+            if pick[0] == "stop":
+                return
+            self._do(gs, pick)
+
+
 _CLASSES = {}
 
 
@@ -200,6 +264,23 @@ def with_search(pilot, playouts: int = 12, candidates: int = 8, blocks: bool = T
     smart.__dict__.update(pilot.__dict__)
     smart.search_playouts, smart.search_candidates, smart.search_blocks = playouts, candidates, blocks
     return smart
+
+
+def any_deck_pilot(playouts: int = 8, candidates: int = 8, main: bool = True, blocks: bool = True):
+    """A pilot for any deck: it knows no deck, takes what the engine's card handlers do,
+    and searches its lands, its casts, its attacks and its blocks on copies of the game.
+    playouts=0 is the plain generic pilot."""
+    from apl.match_apl import GenericMatchAPL
+    name = "AnyDeckPilot"
+    cls = globals().get(name)
+    if cls is None:
+        cls = type(name, (_MainSearch, GenericMatchAPL), {})
+        cls.__module__, cls.__qualname__ = __name__, name
+        globals()[name] = cls
+    pilot = cls()
+    pilot.search_playouts, pilot.search_candidates = playouts, candidates
+    pilot.search_main, pilot.search_blocks = main, blocks
+    return pilot
 
 
 def with_attack_search(pilot, playouts: int = 12, candidates: int = 8):

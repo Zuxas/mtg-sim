@@ -2090,12 +2090,31 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                 return True
         return False
 
+    def _blue_for_transmute(self, gs: GameState) -> bool:
+        """{U}{U} for Tolaria West's transmute. Lotus Field taps for three mana of any ONE
+        colour; the pilot always takes green, so with Lotus Fields as its only lands it
+        held Tolaria West for six turns with 8-11 mana in the pool. If a Lotus Field is in
+        play and three green are still unspent, that Field was tapped for blue instead.
+        ponytail: decided after the fact from what is left in the pool."""
+        pool = gs.mana_pool
+        if pool.total() < 3:
+            return False
+        if pool.U + pool.flex >= 2:
+            if pool.U < 2:                       # flex mana is any colour
+                need = 2 - pool.U
+                pool.flex -= need
+                pool.U += need
+            return True
+        if pool.G >= 3 and any(c.name == LOTUS for c in gs.zones.battlefield):
+            pool.G -= 3
+            pool.U += 3
+            return True
+        return False
+
     def _try_transmute_tolaria(self, gs: GameState) -> bool:
         """Tolaria West: transmute {1}{U}{U} → find MV 0 card (Pact, land)."""
-        if gs.mana_pool.U < 2 or gs.mana_pool.total() < 3:
-            return False
         tw = next((c for c in gs.zones.hand if c.name == TOLARIA), None)
-        if not tw:
+        if not tw or not self._blue_for_transmute(gs):
             return False
         # Pay {1}{U}{U}
         gs.mana_pool.U -= 2
@@ -2444,10 +2463,10 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
 
             # ── 3.3 EARLY TRANSMUTE (when no threat in hand — find Pact for Titan) ──
             # Bible: TWest→Pact→Titan is a PRIMARY line
-            if (gs.mana_pool.U >= 2 and gs.mana_pool.total() >= 3
-                    and not self._titan_on_bf
+            if (not self._titan_on_bf
                     and not any(h.name in {TITAN, PACT, ZENITH} for h in gs.zones.hand)
-                    and any(h.name == TOLARIA for h in gs.zones.hand)):
+                    and any(h.name == TOLARIA for h in gs.zones.hand)
+                    and self._blue_for_transmute(gs)):
                 if self._try_transmute_tolaria(gs):
                     did = True; actions += 1; continue
 
@@ -2598,7 +2617,8 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                     did = True; actions += 1; continue
 
             # ── 14. TOLARIA TRANSMUTE ──
-            if gs.mana_pool.U >= 2 and gs.mana_pool.total() >= 3:
+            if (any(h.name == TOLARIA for h in gs.zones.hand)
+                    and self._blue_for_transmute(gs)):
                 if self._try_transmute_tolaria(gs):
                     did = True; actions += 1; continue
 

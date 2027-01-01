@@ -2545,6 +2545,14 @@ class AmuletTitanAPL(SBPlanMixin, BaseAPL):
                 if should_spelunk:
                     if self._try_cast_spelunking(gs):
                         did = True; actions += 1; continue
+            elif (self._spelunking_cnt >= 1
+                    and not (any(h.name in {TITAN, ZENITH, PACT} for h in gs.zones.hand)
+                             and gs.mana_pool.total() + self._spawn_count >= 6)):
+                # A second Spelunking still draws a card and puts a land into play. The
+                # pilot cast only the first and held the rest (fault finder: castable and
+                # left in hand on two turns in three).
+                if self._try_cast_spelunking(gs):
+                    did = True; actions += 1; continue
 
             # ── 4b. GENESIS DEVICE (ramp) unless the mana is for a Titan this turn ──
             if not (any(h.name in {TITAN, ZENITH, PACT} for h in gs.zones.hand)

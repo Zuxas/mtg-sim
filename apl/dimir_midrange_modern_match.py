@@ -106,9 +106,9 @@ class DimirMidrangeModernMatchAPL(AwareMatchAPL):
         return (lands[4:] + spells)[:n]         # keep up to four lands, bottom the top end
 
     # ---- Mana --------------------------------------------------------------
-    def reserve_mana(self, gs: GameState, opponent: GameState):
-        """Pass with everything up: this deck plays on the opponent's turn."""
-        gs.mana_reserve = sum(1 for c in gs.zones.battlefield if c.is_land())
+    # No reserve_mana of its own: main_phase_match decides what stays untapped. "Pass with
+    # everything up" before it cost about two points against each of four opponents
+    # (scripts/pilot_ablate.py, 300 games, same seeds).
 
     # ---- Own turn ----------------------------------------------------------
     def main_phase_match(self, gs: GameState, opponent: GameState):

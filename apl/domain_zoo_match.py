@@ -384,23 +384,12 @@ class DomainZooMatchAPL(MatchAPL):
         return attackers
 
     def declare_blockers(self, gs, opp, attackers):
-        """Block with Scion's vigilance creatures (they can attack AND block)."""
-        assignments = {}
-        if not attackers: return assignments
-        if self._scion_active:
-            # With Scion: all creatures have vigilance, so they're untapped after attacking
-            blockers = [c for c in gs.zones.battlefield if c.has(Tag.CREATURE)
-                       and not c.is_land() and not getattr(c, 'tapped', False)]
-        else:
-            blockers = [c for c in gs.zones.battlefield if c.has(Tag.CREATURE)
-                       and not c.is_land() and not getattr(c, 'tapped', False)
-                       and safe_power(c) >= 3]
-        if blockers:
-            biggest = max(attackers, key=lambda c: safe_power(c))
-            if safe_power(biggest) >= 3:
-                best_blocker = max(blockers, key=lambda c: safe_toughness(c))
-                assignments[id(biggest)] = [best_blocker]
-        return assignments
+        """The shared blocking rule. This deck used to block one attacker at most (the
+        biggest, and only a three-power one) and so never blocked a wide board: with the
+        shared rule it wins 55.3% against Boros Energy instead of 30.0%, and 5 and 4 points
+        more against Izzet Prowess and Affinity (scripts/pilot_ablate.py, 300 games, same
+        seeds)."""
+        return super().declare_blockers(gs, opp, attackers)
 
     def respond_to_spell(self, gs, opponent, spell):
         """Stubborn Denial — hard counter noncreature spells with ferocious.
